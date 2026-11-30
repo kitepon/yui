@@ -109,3 +109,107 @@ test("a rotation that breaks halfway rolls back whole", async () => {
   assert.equal(storedHomeKey(d), undefined);
   resetHomeSecretsForTests();
 });
+
+test("after rotation, startup waits and retries unwrap until the authentication module is ready", async () => {
+  resetHomeSecretsForTests();
+  const d = db();
+  seed(d, OLD);
+  const m = fakeModule();
+  await initHomeSecrets({ ...ENV, YUI_ROTATE_HOME_KEY: "1" } as never, m, d);
+  const rotated = secretsKeyFromEnv().toString("hex");
+  resetHomeSecretsForTests();
+
+  let attempts = 0;
+  let clock = 0;
+  const delays: number[] = [];
+  const delayedModule = {
+    wrap: m.wrap,
+    unwrap: async (sock: string, blob: string, aad: string) => {
+      attempts++;
+      if (attempts < 4) throw Object.assign(new Error("connect ENOENT /auth/yuihome.sock"), { code: "ENOENT" });
+      return m.unwrap(sock, blob, aad);
+    },
+  };
+
+  const res = await initHomeSecrets(ENV, delayedModule, d, {
+    waitMs: 10_000,
+    retryDelayMs: 1_000,
+    maxRetryDelayMs: 5_000,
+    now: () => clock,
+    sleep: async (ms) => {
+      delays.push(ms);
+      clock += ms;
+    },
+  });
+
+  assert.equal(res, "module");
+  assert.equal(attempts, 4);
+  assert.deepEqual(delays, [1_000, 2_000, 4_000]);
+  assert.equal(secretsKeyFromEnv().toString("hex"), rotated);
+  resetHomeSecretsForTests();
+});
+
+test("after rotation, module failure past the startup wait rejects instead of falling back to old HOME_SECRETS_KEY", async () => {
+  resetHomeSecretsForTests();
+  const d = db();
+  seed(d, OLD);
+  const m = fakeModule();
+  await initHomeSecrets({ ...ENV, YUI_ROTATE_HOME_KEY: "1" } as never, m, d);
+  resetHomeSecretsForTests();
+
+  let attempts = 0;
+  let clock = 0;
+  const delays: number[] = [];
+  const fail = {
+    wrap: async () => { throw new Error("down"); },
+    unwrap: async () => {
+      attempts++;
+      throw new Error("connect ENOENT /auth/yuihome.sock");
+    },
+  };
+
+  await assert.rejects(
+    initHomeSecrets(ENV, fail, d, {
+      waitMs: 6_000,
+      retryDelayMs: 1_000,
+      maxRetryDelayMs: 5_000,
+      now: () => clock,
+      sleep: async (ms) => {
+        delays.push(ms);
+        clock += ms;
+      },
+    }),
+    /ENOENT/,
+  );
+  assert.equal(attempts, 4);
+  assert.deepEqual(delays, [1_000, 2_000, 3_000]);
+  resetHomeSecretsForTests();
+});
+
+test("after rotation, an invalid key returned by the module fails immediately without retrying or falling back", async () => {
+  resetHomeSecretsForTests();
+  const d = db();
+  seed(d, OLD);
+  const m = fakeModule();
+  await initHomeSecrets({ ...ENV, YUI_ROTATE_HOME_KEY: "1" } as never, m, d);
+  resetHomeSecretsForTests();
+
+  let attempts = 0;
+  const badKeyModule = {
+    wrap: m.wrap,
+    unwrap: async () => {
+      attempts++;
+      return "not-a-32-byte-key";
+    },
+  };
+
+  await assert.rejects(
+    initHomeSecrets(ENV, badKeyModule, d, {
+      waitMs: 10_000,
+      retryDelayMs: 1_000,
+      sleep: async () => { throw new Error("should not retry"); },
+    }),
+  );
+  assert.equal(attempts, 1);
+  resetHomeSecretsForTests();
+});

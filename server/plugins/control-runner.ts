@@ -17,8 +17,14 @@ import { startControlRunner } from "../../src/lib/server/runner";
 
 // The home key is unwrapped by the authentication module before the first request and the first tick.
 export default definePlugin(async () => {
-  const result = await initHomeSecrets();
-  startControlRunner();
-  // The backup object is encrypted under the home key: after a rotation the next hourly push would leave the old one unreadable for up to an hour.
-  if (result === "rotated") void pushBackup().catch((err) => console.error("[yui] backup after key rotation failed", err));
+  try {
+    const result = await initHomeSecrets();
+    startControlRunner();
+    // The backup object is encrypted under the home key: after a rotation the next hourly push would leave the old one unreadable for up to an hour.
+    if (result === "rotated") void pushBackup().catch((err) => console.error("[yui] backup after key rotation failed", err));
+  } catch (err) {
+    // Nitro traps unhandled rejections without exiting; exit explicitly so Docker restarts the container.
+    console.error("[yui] home secrets initialization failed; exiting for restart", err);
+    process.exit(1);
+  }
 });

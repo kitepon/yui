@@ -36,21 +36,77 @@ type Module = {
   wrap: (sock: string, keyText: string, aad: string) => Promise<string>;
 };
 
+type InitOptions = {
+  /** Maximum time to wait for the authentication module socket at startup before failing. */
+  waitMs?: number;
+  /** Initial delay between unwrap retries. Doubles up to maxRetryDelayMs. */
+  retryDelayMs?: number;
+  maxRetryDelayMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+};
+
+const DEFAULT_AUTH_WAIT_MS = 120_000;
+const DEFAULT_RETRY_DELAY_MS = 1_000;
+const DEFAULT_MAX_RETRY_DELAY_MS = 5_000;
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function unwrapWithRetry(
+  mod: Module,
+  sock: string,
+  stored: { wrapped: string; aad: string },
+  opts?: InitOptions,
+): Promise<string> {
+  const waitMs = opts?.waitMs ?? DEFAULT_AUTH_WAIT_MS;
+  const maxDelay = opts?.maxRetryDelayMs ?? DEFAULT_MAX_RETRY_DELAY_MS;
+  const sleep = opts?.sleep ?? defaultSleep;
+  const now = opts?.now ?? Date.now;
+  let delay = opts?.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS;
+  const deadline = now() + waitMs;
+  let logged = false;
+
+  for (;;) {
+    try {
+      return await mod.unwrap(sock, stored.wrapped, stored.aad);
+    } catch (err) {
+      const remaining = deadline - now();
+      if (remaining <= 0) throw err;
+      if (!logged) {
+        logged = true;
+        console.warn("[yui] waiting for the authentication module to unwrap the home key...");
+      }
+      await sleep(Math.min(delay, remaining));
+      delay = Math.min(delay * 2, maxDelay);
+    }
+  }
+}
+
 /**
  * At server start, before the first request and tick:
  * - YUI_AUTH_SOCK absent: the environment key, as before (self-hosted).
- * - the database holds a wrapped key: the module unwraps it; it lives in memory only.
+ * - the database holds a wrapped key: wait for the module to unwrap it; it lives in memory only.
+ *   Never falls back to HOME_SECRETS_KEY once rotated (the old key cannot decrypt the database);
+ *   if the module stays unreachable past the startup wait, startup fails so Docker restarts it.
  * - YUI_ROTATE_HOME_KEY=1 (one start, run by hand at the release): a fresh key replaces the old one (HOME_SECRETS_KEY) everywhere, and only the new one is wrapped.
- * If the module cannot answer and HOME_SECRETS_KEY is still in the environment (the transition), that value is used and a warning is logged.
+ * Before rotation (no wrapped key in the database), if the module cannot answer and HOME_SECRETS_KEY is present, that value is used and a warning is logged.
  */
-export async function initHomeSecrets(env = process.env, mod?: Module, db?: import("node:sqlite").DatabaseSync) {
+export async function initHomeSecrets(
+  env = process.env,
+  mod?: Module,
+  db?: import("node:sqlite").DatabaseSync,
+  opts?: InitOptions,
+) {
   const sock = env.YUI_AUTH_SOCK?.trim();
   if (!sock) return "env";
+  let stored: { wrapped: string; aad: string } | undefined;
   try {
     const m = mod ?? (await loadModule());
     const database = db ?? (await import("./sqlite.ts")).getSqlite();
     const { rotateHomeKey, storedHomeKey } = await import("./home-key.ts");
-    const stored = storedHomeKey(database);
+    stored = storedHomeKey(database);
     if (env.YUI_ROTATE_HOME_KEY === "1" && !stored) {
       const oldKey = secretsKeyFromEnv(env.HOME_SECRETS_KEY);
       const { HOME_KEY_AAD_V2 } = await import("./home-key.ts");
@@ -60,12 +116,12 @@ export async function initHomeSecrets(env = process.env, mod?: Module, db?: impo
       return "rotated";
     }
     if (!stored) throw new Error("no wrapped home key is stored");
-    const text = await m.unwrap(sock, stored.wrapped, stored.aad);
+    const text = await unwrapWithRetry(m, sock, stored, opts);
     secretsKeyFromEnv(text); // a value that is not a key is refused before it is kept
     holder[HOME_KEY] = text;
     return "module";
   } catch (err) {
-    if (!env.HOME_SECRETS_KEY?.trim()) throw err;
+    if (stored || !env.HOME_SECRETS_KEY?.trim()) throw err;
     console.warn("[yui] the authentication module could not give the home key; using HOME_SECRETS_KEY from the environment");
     return "env";
   }

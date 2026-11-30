@@ -12,7 +12,7 @@ Scope: the key that encrypts the device credentials of every home (`homes.creden
 ## Functions
 | Function | Job | Input | Output |
 |---|---|---|---|
-| `initHomeSecrets` (home-secrets.ts) | decide the key at server start, before the first request and the first tick (Nitro plugin awaits it) | environment, `home_key` row | `"env"` (no socket, or the module failed and `HOME_SECRETS_KEY` is present: warning logged), `"module"` (key unwrapped into memory), `"rotated"` |
+| `initHomeSecrets` (home-secrets.ts) | decide the key at server start, before the first request and the first tick (Nitro plugin awaits it); retries module `unwrap` while the socket comes up after a host reboot | environment, `home_key` row | `"env"` (no socket, or before rotation when the module failed and `HOME_SECRETS_KEY` is present: warning logged), `"module"` (key unwrapped into memory), `"rotated"` |
 | `unwrapHomeKey` / `wrapHomeKey` (auth-module.ts) | the two socket calls | socket, blob or key text, aad | key text / blob |
 | `rotateHomeKey` (home-key.ts) | replace the key | old key, a `wrap` function | new random 32-byte key in memory; wraps the new key first (failure changes nothing); then one transaction re-encrypts every home and Apple token and stores the new blob; any failure rolls back whole |
 | `secretsKeyFromEnv` | the one reader of the key for every encrypt/decrypt | in-memory key, else `HOME_SECRETS_KEY` | 32-byte Buffer |
@@ -23,6 +23,7 @@ Scope: the key that encrypts the device credentials of every home (`homes.creden
 3. After the rotation the flag is ignored (a row exists), and `HOME_SECRETS_KEY` is removed from the environment.
 
 ## Failure handling
-- Module unreachable or refusing: the old key keeps working while `HOME_SECRETS_KEY` is present (warning in the log); with none, the start fails (nothing could be decrypted anyway).
+- Before rotation (no `home_key` row): if the module is unreachable or refusing, the old key keeps working while `HOME_SECRETS_KEY` is present (warning in the log); with none, the start fails.
+- After rotation (`home_key` row exists): `initHomeSecrets` waits and retries `unwrap` (up to 2 minutes with backoff; an in-flight socket call has its own 20-second timeout) so host reboots where `yuihome` starts ahead of the authentication module recover automatically. If the module is still unreachable after the wait, `initHomeSecrets` rejects instead of falling back to `HOME_SECRETS_KEY` (the old key cannot decrypt the rotated database), and the Nitro startup plugin (`server/plugins/control-runner.ts`) logs the error and calls `process.exit(1)` (Nitro's `trapUnhandledErrors` would otherwise swallow the rejection and keep the process alive), so Docker (`restart: unless-stopped`) restarts the container until the module is up.
 - A value from the module that is not a 32-byte key is refused before it is kept.
 - Running servers hold the key in memory: rotation is done only inside a start, before requests, so no process encrypts with the old key afterwards.
