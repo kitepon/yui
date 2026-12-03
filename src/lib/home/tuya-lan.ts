@@ -136,11 +136,14 @@ function stripVersionHeader(data: Buffer) {
   return data.subarray(0, 3).toString("latin1") === "3.3" ? data.subarray(15) : data;
 }
 
-/** 状態本文を読む。3.1 の状態通知は署名付き base64、通常の読取応答は平文。 */
-export function decodeDps(localKey: string, data: Buffer): Record<string, unknown> {
+/** 状態本文を読む。3.1 の状態通知は署名付き base64、通常の読取応答は平文。3.3 は暗号文のみ受ける（SEC-137）。 */
+export function decodeDps(localKey: string, data: Buffer, version?: string): Record<string, unknown> {
   if (!data.length) throw new Error("Smart Life 直結: 受領応答には状態がありません");
   let text: string;
   if (data.subarray(0, 1).toString("latin1") === "{") {
+    if (version === "3.3") {
+      throw new Error("Smart Life 直結: 3.3 の平文応答は受け付けません");
+    }
     text = data.toString("utf8");
   } else {
     try {
@@ -183,7 +186,7 @@ async function exchange(target: TuyaLanTarget, frames: Buffer[], signal?: AbortS
 /** 機器の dps を読む。 */
 export async function queryDps(target: TuyaLanTarget, signal?: AbortSignal): Promise<Record<string, unknown>> {
   const [frame] = await exchange(target, [buildDpQuery(target)], signal);
-  return decodeDps(target.localKey, frame.data);
+  return decodeDps(target.localKey, frame.data, target.version);
 }
 
 /** 機器へ dps を送る。機器は受け取ると retcode 0 の CONTROL 応答を返す。 */
@@ -229,7 +232,18 @@ export function decodeAnnouncement(datagram: Buffer): TuyaLanAnnouncement {
   return { gwId: json.gwId, ip: json.ip, version: json.version };
 }
 
+const MAX_SEEN_DEVICES = 512;
 const seen = new Map<string, TuyaLanSeen>();
+
+function rememberSeen(gwId: string, entry: TuyaLanSeen) {
+  seen.delete(gwId);
+  seen.set(gwId, entry);
+  while (seen.size > MAX_SEEN_DEVICES) {
+    const oldest = seen.keys().next().value;
+    if (oldest === undefined) break;
+    seen.delete(oldest);
+  }
+}
 const listeningPorts = new Set<number>();
 const discoveryErrors = new Map<number, string>();
 let discovery: ListenLanUdp | undefined;
@@ -263,7 +277,7 @@ export function startTuyaLanDiscovery(): void {
     onMessage: (msg) => {
       try {
         const a = decodeAnnouncement(msg);
-        seen.set(a.gwId, { host: a.ip, version: a.version, seenAt: Date.now() });
+        rememberSeen(a.gwId, { host: a.ip, version: a.version, seenAt: Date.now() });
       } catch {
         /* Tuya 以外の datagram も同じポートへ来うる。読めないものは相手にしない。 */
       }
@@ -473,7 +487,7 @@ export async function tuyaLanControl(
       throw new Error(`${device.name} に送れる操作がありません`);
     }
     const [, confirmed] = await exchange(target, [buildControl(target, dps, 1), buildDpQuery(target, 2)]);
-    const actual = decodeDps(target.localKey, confirmed.data);
+    const actual = decodeDps(target.localKey, confirmed.data, target.version);
     if (cmd.on !== undefined) {
       const switchCode = tuyaSwitchCode(Object.values(target.dps), device.kind);
       const switchId = Object.keys(target.dps).find((id) => target.dps[id] === switchCode);

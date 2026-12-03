@@ -382,6 +382,20 @@ export async function tickHome(homeId: string) {
   pruneAnalysis(homeId);
 }
 
+const TICK_HOME_TIMEOUT_MS = 25_000;
+
+function withTickTimeout<T>(promise: Promise<T>, homeId: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`tickHome timeout (${TICK_HOME_TIMEOUT_MS}ms) for ${homeId}`)), TICK_HOME_TIMEOUT_MS);
+    }),
+  ]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
 /** Cloudflare Cron も同じ関数を呼ぶ。 */
 export async function tickAllHomes() {
   if (ticking) return;
@@ -398,7 +412,7 @@ export async function tickAllHomes() {
         if (!rec) continue;
         const entitlement = await gateEntitlement(rec.ownerUserId);
         if (entitlement && !entitlement.writable) continue;
-        await tickHome(id);
+        await withTickTimeout(tickHome(id), id);
       } catch (err) {
         console.error("[yui] tick home failed", id, err);
       }
