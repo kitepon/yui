@@ -17,26 +17,25 @@ import { renderInstallPage } from "./grok-pwa-plugin.mjs";
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-test("injects before </head>", () => {
+test("injects before </head> without external grok.com script (SEC-129)", () => {
   const out = injectGrokPwaHead("<html><head><title>x</title></head><body></body></html>");
   assert.match(out, /rel="manifest"/);
   assert.match(out, /apple-touch-icon/);
-  assert.match(out, /grok-app-builder\/extensions\.js/);
+  assert.doesNotMatch(out, /grok-app-builder\/extensions\.js/);
   assert.ok(out.indexOf("manifest") < out.indexOf("</head>"));
 });
 
-test("injects the extensions script without a project id", () => {
+test("omits grok extensions script and project meta when project id is empty", () => {
   const out = injectGrokPwaHead("<html><head></head></html>", "Demo", "");
-  assert.match(out, /src="https:\/\/grok\.com\/grok-app-builder\/extensions\.js" defer/);
+  assert.doesNotMatch(out, /grok-app-builder\/extensions\.js/);
   assert.doesNotMatch(out, /grok-project-id/);
   assert.doesNotMatch(out, /data-project-id/);
   assert.doesNotMatch(out, /property="grok:app_id"/);
 });
 
-test("injects project id on the script and meta when provided", () => {
+test("injects grok:app_id meta when project id is provided without external script", () => {
   const out = injectGrokPwaHead("<html><head></head></html>", "Demo", "proj-123");
-  assert.match(out, /name="grok-project-id" content="proj-123"/);
-  assert.match(out, /data-project-id="proj-123"/);
+  assert.doesNotMatch(out, /grok-app-builder\/extensions\.js/);
   assert.match(out, /property="grok:app_id" content="proj-123"/);
 });
 
@@ -101,11 +100,12 @@ test("leaves an existing twitter:card alone", () => {
   assert.equal(out.split('name="twitter:card"').length - 1, 1);
 });
 
-test("does not duplicate the extensions script", () => {
+test("does not inject external grok.com extensions script (SEC-129)", () => {
   const once = injectGrokPwaHead("<html><head></head></html>", "Demo", "proj-123");
   const twice = injectGrokPwaHead(once, "Demo", "proj-123");
   assert.equal(once, twice);
-  assert.equal(twice.split("extensions.js").length - 1, 1);
+  assert.equal(once.includes("extensions.js"), false);
+  assert.equal(once.includes("grok.com"), false);
 });
 
 test("is idempotent", () => {
@@ -163,9 +163,11 @@ test("filters non-document paths", () => {
   assert.equal(isDocumentPath("/logo.png"), false);
 });
 
-test("strips install params from the app link", () => {
+test("strips install params from the app link and rejects cross-origin/backslash redirects (SEC-132)", () => {
   assert.equal(stripInstallParams("/?install=1&platform=ios"), "/");
   assert.equal(stripInstallParams("/app?install=1&platform=ios&tab=2"), "/app?tab=2");
+  assert.equal(stripInstallParams("//evil.example/?install=1"), "/");
+  assert.equal(stripInstallParams("/\\evil.example/?install=1"), "/");
 });
 
 test("names the install page from host slug", () => {

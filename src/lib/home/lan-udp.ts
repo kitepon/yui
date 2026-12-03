@@ -289,16 +289,42 @@ export function tuyaFrameTotal(buf: Buffer): number | undefined {
   return 16 + buf.readUInt32BE(12);
 }
 
-function readRequestJson(req: IncomingMessage): Promise<{ host: string; port: number; frames: string[] }> {
+const MAX_RELAY_BODY_BYTES = 64 * 1024;
+const TUYA_LAN_TCP_PORT = 6668;
+
+function isPrivateLanIpv4(host: string): boolean {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (!m) return false;
+  const [a, b, c, d] = m.slice(1).map(Number);
+  if ([a, b, c, d].some((n) => n < 0 || n > 255)) return false;
+  if (a === 10) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  return false;
+}
+
+function readRequestJson(req: IncomingMessage, allowAnyTarget = false): Promise<{ host: string; port: number; frames: string[] }> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
-    req.on("data", (chunk) => chunks.push(chunk));
+    let total = 0;
+    req.on("data", (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > MAX_RELAY_BODY_BYTES) {
+        req.destroy();
+        reject(new Error("Smart Life 直結: 受け役の要求が大きすぎます"));
+        return;
+      }
+      chunks.push(chunk);
+    });
     req.on("end", () => {
       try {
         const json = JSON.parse(Buffer.concat(chunks).toString("utf8")) as { host?: unknown; port?: unknown; frames?: unknown };
         if (typeof json.host !== "string" || !json.host) throw new Error("host");
         if (typeof json.port !== "number" || !Number.isInteger(json.port) || json.port < 1 || json.port > 65535) {
           throw new Error("port");
+        }
+        if (!allowAnyTarget && (!isPrivateLanIpv4(json.host) || json.port !== TUYA_LAN_TCP_PORT)) {
+          throw new Error("target");
         }
         if (!Array.isArray(json.frames) || !json.frames.length || json.frames.some((frame) => typeof frame !== "string" || !frame)) throw new Error("frames");
         resolve({ host: json.host, port: json.port, frames: json.frames });
@@ -382,9 +408,10 @@ function unixPath(bind: string): string {
 }
 
 /** 容器から届かない LAN の TCP を、ホストの口で中継する。 */
-export function startTuyaLanRelay(bind?: string): ListenLanRelay | undefined {
+export function startTuyaLanRelay(bind?: string, options?: { allowAnyTargetForTests?: boolean }): ListenLanRelay | undefined {
   const raw = bind?.trim();
   if (!raw) return undefined;
+  const allowAnyTarget = options?.allowAnyTargetForTests === true;
   const unix = isUnixBind(raw) ? unixPath(raw) : undefined;
   let listenHost: string | undefined;
   let listenPort = 0;
@@ -399,7 +426,7 @@ export function startTuyaLanRelay(bind?: string): ListenLanRelay | undefined {
   let server: Server | undefined;
   const ready = new Promise<void>((resolve, reject) => {
     server = createServer((req, res) => {
-      void handleRelayRequest(req, res);
+      void handleRelayRequest(req, res, allowAnyTarget);
     });
     server.on("error", reject);
     const onListening = () => {
@@ -408,7 +435,8 @@ export function startTuyaLanRelay(bind?: string): ListenLanRelay | undefined {
         console.error("[yui] smartlife lan relay", err.message);
       });
       if (unix) {
-        chmodSync(unix, 0o666);
+        // Both yuihome and yuihome-tuya-lan run as uid 1001 (yui), so 0600 suffices without world-writable 0666 (SEC-141).
+        chmodSync(unix, 0o600);
         console.error("[yui] smartlife lan relay", unix);
       } else {
         const addr = server?.address();
@@ -456,7 +484,7 @@ export function startTuyaLanRelay(bind?: string): ListenLanRelay | undefined {
   };
 }
 
-async function handleRelayRequest(req: IncomingMessage, res: ServerResponse) {
+async function handleRelayRequest(req: IncomingMessage, res: ServerResponse, allowAnyTarget = false) {
   const abort = new AbortController();
   res.on("close", () => abort.abort());
   const write = (status: number, body: unknown) => {
@@ -469,7 +497,7 @@ async function handleRelayRequest(req: IncomingMessage, res: ServerResponse) {
     return;
   }
   try {
-    const body = await readRequestJson(req);
+    const body = await readRequestJson(req, allowAnyTarget);
     const frames = await exchangeLanTcp(body.host, body.port, body.frames.map((frame) => Buffer.from(frame, "base64")), abort.signal);
     write(200, { frames: frames.map((frame) => frame.toString("base64")) });
   } catch (err) {

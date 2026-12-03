@@ -9,8 +9,14 @@ export const Route = createFileRoute("/login")({ component: Login });
 function safeNext() {
   if (typeof window === "undefined") return "/";
   const next = new URL(window.location.href).searchParams.get("next");
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/";
-  return next;
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/";
+  try {
+    const parsed = new URL(next, window.location.origin);
+    if (parsed.origin !== window.location.origin) return "/";
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return "/";
+  }
 }
 
 function Login() {

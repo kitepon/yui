@@ -72,14 +72,21 @@ export function acceptsHtml(accept) {
   return value === "" || value.includes("text/html") || value.includes("*/*");
 }
 
-/** The same URL without the install-tutorial params (used as the app link). */
+/** The same URL without the install-tutorial params (used as the app link). Anchored to same-origin relative paths only. */
 export function stripInstallParams(url) {
-  const [path = "/", query = ""] = String(url ?? "/").split("?", 2);
-  const params = new URLSearchParams(query);
-  params.delete("install");
-  params.delete("platform");
-  const rest = params.toString();
-  return rest ? `${path}?${rest}` : path;
+  const raw = String(url ?? "/");
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return "/";
+  let parsed;
+  try {
+    parsed = new URL(raw, "https://yui.invalid");
+  } catch {
+    return "/";
+  }
+  if (parsed.origin !== "https://yui.invalid") return "/";
+  parsed.searchParams.delete("install");
+  parsed.searchParams.delete("platform");
+  const rest = parsed.searchParams.toString();
+  return rest ? `${parsed.pathname}?${rest}` : parsed.pathname;
 }
 
 export function renderInstallPageHtml(template, { host, url } = {}) {
@@ -159,19 +166,9 @@ export function grokXCreatorHeadTags(creator = readXCreator(), creatorId = readX
   ];
 }
 
-/** Platform "Created with Grok" banner — injected into every HTML document. */
-export function grokExtensionsHeadTags(projectId = readGrokProjectId()) {
-  const id = escapeHtml(projectId);
-  const tags = [];
-  if (projectId) {
-    tags.push(`<meta name="grok-project-id" content="${id}">`);
-  }
-  tags.push(
-    `<script src="${GROK_EXTENSIONS_SCRIPT_SRC}"${
-      projectId ? ` data-project-id="${id}"` : ""
-    } defer></script>`,
-  );
-  return tags;
+/** External third-party script injection is disabled (SEC-129). */
+export function grokExtensionsHeadTags() {
+  return [];
 }
 
 export function injectGrokPwaHead(

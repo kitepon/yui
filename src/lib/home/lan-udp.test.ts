@@ -196,7 +196,7 @@ test("受け役は Unix ソケットでも同じ中継をする", async () => {
   });
   const dir = mkdtempSync(join(tmpdir(), "yui-relay-"));
   const sock = join(dir, "tuya.sock");
-  const relay = startTuyaLanRelay(sock);
+  const relay = startTuyaLanRelay(sock, { allowAnyTargetForTests: true });
   assert.ok(relay);
   try {
     await relay.ready;
@@ -219,7 +219,7 @@ test("受け役は容器の代わりに機器へ TCP して応答フレームを
   const devicePort = await new Promise<number>((resolve) => {
     device.listen(0, "127.0.0.1", () => resolve((device.address() as { port: number }).port));
   });
-  const relay = startTuyaLanRelay("127.0.0.1:0");
+  const relay = startTuyaLanRelay("127.0.0.1:0", { allowAnyTargetForTests: true });
   assert.ok(relay);
   try {
     await relay.ready;
