@@ -17,6 +17,7 @@ struct JoinWantView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var request: LocalRequest?
     @State private var message: String?
+    @State private var provider: String?
 
     var body: some View {
         ScrollView {
@@ -24,9 +25,25 @@ struct JoinWantView: View {
                 Text("別の端末の家に参加する")
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .foregroundStyle(YuiTheme.fg)
-                Text("すでに結を使っている端末（iPhoneかiPad）で、設定の「別の端末を追加」を開き、この画面のQRを読み取ってください。同じWi-Fiにつないでおきます。")
+                if provider == nil {
+                    Text("参加したい家の親の端末が使っているアカウントを選びます。iPhone・iPad・Macの親ならApple、Androidの親ならGoogleです。")
+                        .font(.system(size: 13))
+                        .foregroundStyle(YuiTheme.muted)
+                    AppleSignInButton { provider = "apple" }
+                        .frame(maxWidth: .infinity).frame(height: 57)
+                    Button { provider = "google" } label: {
+                        Label("Googleで参加する", systemImage: "g.circle")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(YuiTheme.bg)
+                            .frame(maxWidth: .infinity).frame(height: 57)
+                            .background(YuiTheme.accent, in: RoundedRectangle(cornerRadius: 17))
+                    }
+                }
+                if provider != nil {
+                Text("すでに結を使っている親の端末（iPhone・iPad・Android）で、設定の「別の端末を追加」を開き、この画面のQRを読み取ってください。同じWi-Fiにつないでおきます。")
                     .font(.system(size: 13))
                     .foregroundStyle(YuiTheme.muted)
+                }
                 if let request {
                     if let qr = qrImage(request.qr) {
                         qr.interpolation(.none).resizable().scaledToFit()
@@ -56,7 +73,7 @@ struct JoinWantView: View {
             .frame(maxWidth: .infinity)
         }
         .background(YuiTheme.bg.ignoresSafeArea())
-        .task { await wait() }
+        .task(id: provider) { if let provider { await wait(provider) } }
         .onChange(of: session.openedLink) { _, link in
             guard let link else { return }
             session.openedLink = nil
@@ -79,14 +96,17 @@ struct JoinWantView: View {
         }
     }
 
-    private func wait() async {
+    private func wait(_ provider: String) async {
         do {
-            let made = try await Hosted.shared.form.makeRequest(provider: "apple")
+            let made = try await Hosted.shared.form.makeRequest(provider: provider)
             request = made
             await finish(try await made.awaitOutcome())
         } catch {
-            if case let failure as LoginBillingError = error, failure.code == "signin_cancelled" || failure.code == "request_gone" { return }
+            if case let failure as LoginBillingError = error, failure.code == "request_gone" { return }
+            // A cancelled sheet goes back to the choice of the parent's vendor.
+            if case let failure as LoginBillingError = error, failure.code == "signin_cancelled" { self.provider = nil; return }
             message = SessionStore.words(error)
+            self.provider = nil
         }
     }
 }

@@ -26,8 +26,8 @@ settings:
     SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     MARKETING_VERSION: "1.0.3"
-    CURRENT_PROJECT_VERSION: "21"
-    CURRENT_PROJECT_VERSION[sdk=macosx*]: "22"
+    CURRENT_PROJECT_VERSION: "23"
+    CURRENT_PROJECT_VERSION[sdk=macosx*]: "24"
 packages:
   LoginBilling:
     url: https://github.com/kitepon/login-billing.git
@@ -82,8 +82,8 @@ targets:
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
         MARKETING_VERSION: "1.0.3"
-        CURRENT_PROJECT_VERSION: "21"
-        CURRENT_PROJECT_VERSION[sdk=macosx*]: "22"
+        CURRENT_PROJECT_VERSION: "23"
+        CURRENT_PROJECT_VERSION[sdk=macosx*]: "24"
   YuiTests:
     type: bundle.unit-test
     platform: iOS
