@@ -160,7 +160,7 @@ after(() => servers.forEach((c) => c()));
 test("受け役経由でも水温計の温度を読んでクラウドへ回さない", async () => {
   const dev = await fakeDevice({ "1": 261, "9": "c" });
   servers.push(dev.close);
-  const relay = startTuyaLanRelay("127.0.0.1:0");
+  const relay = startTuyaLanRelay("127.0.0.1:0", { allowAnyTargetForTests: true });
   assert.ok(relay);
   servers.push(() => void relay.close());
   await relay.ready;
@@ -412,7 +412,7 @@ test("3.1 の定期読取中に操作が来たら中継先の接続を閉じ、�
   });
   const port = await new Promise<number>((resolve) => device.listen(0, "127.0.0.1", () => resolve((device.address() as { port: number }).port)));
   const dir = mkdtempSync(join(tmpdir(), "yui-priority-"));
-  const relay = startTuyaLanRelay(join(dir, "tuya.sock"));
+  const relay = startTuyaLanRelay(join(dir, "tuya.sock"), { allowAnyTargetForTests: true });
   assert.ok(relay);
   await relay.ready;
   const prev = process.env.YUI_TUYA_LAN_RELAY;

@@ -1,4 +1,5 @@
 import { createAuthClient } from "better-auth/react";
+import { HOSTED_WEB_ENABLED, hostedBrowserSignOut } from "../hosted/browser-child";
 import { GROK_PROVIDERS } from "./providers";
 
 /**
@@ -211,12 +212,26 @@ export async function signInWithGoogle(callbackURL = "/"): Promise<void> {
   if (data?.url) window.location.assign(data.url);
 }
 
-/** Sign out of THIS app's local session, clear the preview token, then redirect. */
+/** Sign out of THIS app's local session, clear local home/preview state, then redirect (SEC-130). */
 export async function signOut(redirectTo = "/"): Promise<void> {
   try {
-    await authClient.signOut();
+    if (HOSTED_WEB_ENABLED) {
+      await hostedBrowserSignOut();
+    } else {
+      await authClient.signOut();
+    }
   } finally {
     setBearerToken(null);
+    try {
+      window.localStorage.removeItem("yui-home");
+    } catch {
+      // Storage unavailable
+    }
+    try {
+      window.indexedDB?.deleteDatabase("yui-phone");
+    } catch {
+      // IndexedDB unavailable
+    }
   }
   window.location.href = redirectTo;
 }

@@ -24,9 +24,20 @@ export function nodeSqliteDialect(getDb: () => DatabaseSync): Dialect {
 }
 
 class NodeSqliteDriver implements Driver {
+  // Serialize Kysely connections on the singleton DatabaseSync so async transactions never interleave (SEC-135).
+  private queue: Promise<void> = Promise.resolve();
+  private releaseCurrent: (() => void) | undefined;
+
   constructor(private readonly getDb: () => DatabaseSync) {}
   async init() {}
   async acquireConnection(): Promise<DatabaseConnection> {
+    const prev = this.queue;
+    let release!: () => void;
+    this.queue = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await prev;
+    this.releaseCurrent = release;
     return new NodeSqliteConnection(this.getDb());
   }
   async beginTransaction(connection: DatabaseConnection, _settings: TransactionSettings) {
@@ -38,7 +49,11 @@ class NodeSqliteDriver implements Driver {
   async rollbackTransaction(connection: DatabaseConnection) {
     await connection.executeQuery(CompiledQuery.raw("ROLLBACK"));
   }
-  async releaseConnection() {}
+  async releaseConnection() {
+    const release = this.releaseCurrent;
+    this.releaseCurrent = undefined;
+    release?.();
+  }
   async destroy() {}
 }
 

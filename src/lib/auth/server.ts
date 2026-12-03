@@ -82,8 +82,8 @@ const grokClientSecret = env("GROK_AUTH_CLIENT_SECRET") ?? (productAuth ? undefi
 const googleClientId = env("GOOGLE_CLIENT_ID");
 const googleClientSecret = env("GOOGLE_CLIENT_SECRET");
 const googleOn = googleAuthConfigured();
-const appleBundleId = "dev.kitepon.yuihome";
-const appleOn = productAuth && !authDisabled;
+const appleBundleId = env("APPLE_APP_ID") ?? "dev.kitepon.yuihome";
+const appleOn = productAuth && !authDisabled && Boolean(env("APPLE_APP_ID") || env("APPLE_SIGNIN_TEAM_ID"));
 
 /** True when a real sign-in method is active. */
 export const authConfigured =
@@ -200,7 +200,7 @@ export const auth = betterAuth({
         ...(googleOn ? (["google"] as const) : []),
         ...(appleOn ? (["apple"] as const) : []),
       ],
-      requireLocalEmailVerified: false,
+      requireLocalEmailVerified: true,
     },
   },
 

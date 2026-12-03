@@ -118,7 +118,12 @@ def run_press(mac: str) -> None:
         ble_loop.run(press(mac))
 
 
+MAX_PRESS_BODY_BYTES = 4096
+
+
 class Handler(BaseHTTPRequestHandler):
+    timeout = 10
+
     def log_message(self, fmt: str, *args: object) -> None:
         print(f"[switchbot-ble] {self.address_string()} {fmt % args}")
 
@@ -130,6 +135,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _authorized(self) -> bool:
+        import hmac
+        token = (os.environ.get("SWITCHBOT_BLE_TOKEN") or "").strip()
+        if not token:
+            return True
+        auth = self.headers.get("Authorization") or ""
+        given = auth[7:] if auth.startswith("Bearer ") else ""
+        return hmac.compare_digest(given, token)
+
     def do_GET(self) -> None:
         if self.path.rstrip("/") == "/health":
             self._send(200, {"ok": True})
@@ -140,7 +154,17 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.rstrip("/") != "/press":
             self._send(404, {"ok": False, "error": "not found"})
             return
-        length = int(self.headers.get("Content-Length") or "0")
+        if not self._authorized():
+            self._send(401, {"ok": False, "error": "unauthorized"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length") or "0")
+        except ValueError:
+            self._send(400, {"ok": False, "error": "invalid content-length"})
+            return
+        if length < 0 or length > MAX_PRESS_BODY_BYTES:
+            self._send(413, {"ok": False, "error": "payload too large"})
+            return
         try:
             payload = json.loads(self.rfile.read(length).decode() or "{}")
             mac = str(payload.get("mac") or "")

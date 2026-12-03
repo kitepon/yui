@@ -10,6 +10,8 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && python -m pip uninstall --yes pip
 RUN python verify_trust_store.py
 COPY server.py .
+RUN useradd --system --uid 1001 yui
+USER yui
 ENV SWITCHBOT_BLE_BIND=127.0.0.1
 ENV SWITCHBOT_BLE_PORT=18862
 EXPOSE 18862

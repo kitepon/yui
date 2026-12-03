@@ -52,21 +52,32 @@ export async function executeDevice(
   }
 }
 
+const IMMUTABLE_DEVICE_FIELDS = new Set(["id", "connector", "kind", "source", "nativeId", "lan"]);
+
+function sanitizeControlPatch(patch: Partial<Device>): Partial<Device> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (!IMMUTABLE_DEVICE_FIELDS.has(k)) out[k] = v;
+  }
+  return out as Partial<Device>;
+}
+
 async function executeCurrentDevice(
   homeId: string,
   snap: HomeSnapshot,
   device: Device,
-  patch: Partial<Device>,
+  rawPatch: Partial<Device>,
   log?: DeviceLog,
 ) {
+  const patch = sanitizeControlPatch(rawPatch);
   const next = { ...device, ...patch };
   if (isMomentaryBot(next)) next.on = false;
   try {
-    if (device.source === "live") {
+    if (next.source === "live") {
       // LAN 直結は宛先をサーバーが持つ。持ち主以外の家に機器が残っていても、
-      // 場面やオートメーション経由で他人の家へ指示が出ないようにする。
+      // 場面やオートメーション経由で他人の家へ指示が出ないようにする（patch 適用後の実効状態で判定、SEC-128）。
       if (
-        (LAN_CONNECTORS.has(device.connector) || switchbotUsesBle(device)) &&
+        (LAN_CONNECTORS.has(next.connector) || switchbotUsesBle(next)) &&
         !homeBelongsToLanOwner(await ownerOf(homeId))
       ) {
         throw new Error(`${device.name} はこの家からは操作できません`);
@@ -155,6 +166,8 @@ export async function executeScene(
       }
     }
     if (!hit) continue;
+    // Never unlock physical door locks via Alexa scenes; only Alexa.LockController.Unlock may unlock (SEC-133).
+    if (source === "alexa" && device.kind === "lock" && patch.on === false) continue;
     try {
       cur = await executeDevice(homeId, cur, device, patch, log);
     } catch {

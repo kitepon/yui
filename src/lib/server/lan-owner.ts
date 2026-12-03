@@ -14,10 +14,21 @@
  * 1 行書く手間はかかるが、書き忘れが「他人に家を明け渡す」side に倒れてはいけない。
  */
 
+import type { DatabaseSync } from "node:sqlite";
 import { getSqlite } from "./sqlite.ts";
 
 function ownerEmail(): string {
   return (process.env.YUI_LAN_OWNER ?? "").trim().toLowerCase();
+}
+
+export function ensureLanOwnerTable(db: DatabaseSync): void {
+  db.exec("CREATE TABLE IF NOT EXISTS lan_owner_entries (entry TEXT PRIMARY KEY)");
+}
+
+/** 引き継ぎで旧メール行を消す前に、その持ち主の hosted entry へ LAN 権限を引き継ぐ。 */
+export function recordLanOwnerEntry(db: DatabaseSync, entry: string): void {
+  ensureLanOwnerTable(db);
+  db.prepare("INSERT OR IGNORE INTO lan_owner_entries (entry) VALUES (?)").run(entry);
 }
 
 /** 宛先が設定され、かつ持ち主が明示されているときだけ LAN 直結は生きている。 */
@@ -39,10 +50,15 @@ export function isLanOwner(email: string | null | undefined): boolean {
  * 場面とオートメーションが持ち主以外の経路で動いてしまう。実際に操作を出す
  * ところでも同じ資格を確かめる。
  */
-export function homeBelongsToLanOwner(ownerUserId: string): boolean {
+export function homeBelongsToLanOwner(ownerUserId: string, db: DatabaseSync = getSqlite()): boolean {
   if (!lanOwnerConfigured()) return false;
-  const row = getSqlite()
+  const trimmed = ownerUserId.trim();
+  if (!trimmed) return false;
+  if (trimmed.toLowerCase() === ownerEmail()) return true;
+  ensureLanOwnerTable(db);
+  if (db.prepare("SELECT 1 FROM lan_owner_entries WHERE entry = ?").get(trimmed)) return true;
+  const row = db
     .prepare('SELECT email FROM "user" WHERE id = ?')
-    .get(ownerUserId) as { email?: string } | undefined;
+    .get(trimmed) as { email?: string } | undefined;
   return isLanOwner(row?.email);
 }

@@ -142,7 +142,10 @@ export function unpackDump(packed: string): HomeDump {
   return dump;
 }
 
-export async function pushBackup() {
+// Serialize backup uploads so an older in-flight snapshot never overwrites a newer deletion tombstone (SEC-136).
+let pushQueue: Promise<unknown> = Promise.resolve();
+
+async function pushBackupOnce() {
   if (!backupConfigured()) throw new Error("バックアップ先が無い");
   const dump = dumpHomeDb();
   const packed = packDump(dump);
@@ -159,6 +162,12 @@ export async function pushBackup() {
   const stored = await pullLatestDump();
   if (stored.takenAt !== dump.takenAt) throw new Error("置いたバックアップが読み戻せない");
   return { keys: [LATEST_KEY], takenAt: dump.takenAt, users: dump.user.length, homes: dump.homes.length };
+}
+
+export function pushBackup() {
+  const run = pushQueue.catch(() => undefined).then(() => pushBackupOnce());
+  pushQueue = run;
+  return run;
 }
 
 export async function pullLatestDump(): Promise<HomeDump> {

@@ -153,6 +153,7 @@ export async function ensureHome(ownerUserId: string): Promise<{ id: string; sna
 }
 
 async function maybeImportLegacy(ownerUserId: string): Promise<{ id: string; snap: HomeSnapshot } | null> {
+  if (process.env.YUI_ALLOW_LEGACY_IMPORT?.trim() !== "1") return null;
   const count = getSqlite().prepare("SELECT COUNT(*) AS n FROM homes").get() as { n: number };
   if (count.n > 0) return null;
   const file = process.env.YUI_IMPORT_JSON?.trim() || process.env.YUI_DATA_FILE?.trim();
@@ -194,10 +195,26 @@ export async function saveHome(ownerUserId: string, patch: Partial<HomeSnapshot>
   return saved;
 }
 
-/** 画面からの保存は `lan` を持たないことがある。サーバーが付けた印を消さない。 */
-function keepLan(prev: HomeSnapshot["devices"], next: HomeSnapshot["devices"]) {
-  const prevLan = new Map(prev.filter((d) => d.lan).map((d) => [d.id, d.lan]));
-  return next.map((d) => (d.lan || !prevLan.has(d.id) ? d : { ...d, lan: prevLan.get(d.id) }));
+/** `lan` と `live` 機器の識別子はサーバー同期・探索だけが付ける。クライアントからの差し替え・偽造を防ぐ（SEC-128）。 */
+function keepServerDeviceIdentity(prev: HomeSnapshot["devices"], next: HomeSnapshot["devices"]) {
+  const prevById = new Map(prev.map((d) => [d.id, d]));
+  return next.map((d) => {
+    const existing = prevById.get(d.id);
+    if (existing?.source === "live") {
+      return {
+        ...d,
+        ...deviceStateOf(existing),
+        source: existing.source,
+        connector: existing.connector,
+        kind: existing.kind,
+        nativeId: existing.nativeId,
+        lan: existing.lan,
+      };
+    }
+    // Never accept client-forged `lan` routing targets on non-live or newly pushed devices.
+    const { lan: _ignoredLan, ...withoutLan } = d;
+    return existing?.lan ? { ...withoutLan, lan: existing.lan } : withoutLan;
+  });
 }
 
 export async function replaceHome(ownerUserId: string, next: HomeSnapshot): Promise<HomeSnapshot> {
@@ -207,10 +224,7 @@ export async function replaceHome(ownerUserId: string, next: HomeSnapshot): Prom
   const prevById = new Map(cur.snap.automations.map((a) => [a.id, a]));
   const snap: HomeSnapshot = {
     ...next,
-    devices: keepLan(cur.snap.devices, next.devices).map((device) => {
-      const live = cur.snap.devices.find((d) => d.id === device.id && d.source === "live");
-      return live ? { ...device, ...deviceStateOf(live) } : device;
-    }),
+    devices: keepServerDeviceIdentity(cur.snap.devices, next.devices),
     credentials: mergeIncomingCredentials(cur.snap.credentials, next.credentials),
     pairPin: cur.snap.pairPin,
     lastRanAutomationId: next.lastRanAutomationId ?? cur.snap.lastRanAutomationId ?? null,

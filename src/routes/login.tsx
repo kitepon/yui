@@ -1,7 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { authClient, authEnabled, signInWithGoogle } from "@/lib/auth/client";
 import { HOSTED_PRICE_COPY } from "@/lib/billing-plan";
+import {
+  HOSTED_WEB_ENABLED,
+  hostedBrowserMe,
+  hostedBrowserRequest,
+  type HostedBrowserRequest,
+} from "@/lib/hosted/browser-child";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/login")({ component: Login });
@@ -9,12 +15,99 @@ export const Route = createFileRoute("/login")({ component: Login });
 function safeNext() {
   if (typeof window === "undefined") return "/";
   const next = new URL(window.location.href).searchParams.get("next");
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/";
-  return next;
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/";
+  try {
+    const parsed = new URL(next, window.location.origin);
+    if (parsed.origin !== window.location.origin) return "/";
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return "/";
+  }
+}
+
+function HostedBrowserLogin({ next }: { next: string }) {
+  const [req, setReq] = useState<HostedBrowserRequest | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const check = async () => {
+      const me = await hostedBrowserMe();
+      if (active && me) window.location.assign(next);
+    };
+    void check();
+    const timer = req ? window.setInterval(() => void check(), 2000) : undefined;
+    return () => {
+      active = false;
+      if (timer) window.clearInterval(timer);
+    };
+  }, [next, req]);
+
+  async function start(provider: "google" | "apple") {
+    setBusy(true);
+    setError(null);
+    try {
+      setReq(await hostedBrowserRequest(provider));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "サインインできませんでした");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto grid min-h-dvh max-w-lg place-items-center bg-bg px-6">
+      <div className="w-full max-w-sm">
+        <p className="text-xs tracking-[0.2em] text-faint">YUI</p>
+        <h1 className="mt-2 font-display text-4xl text-fg">結に入る</h1>
+        <p className="mt-2 text-sm text-muted">
+          iPhone・Android の結アプリから、このブラウザを承認して入ります。
+        </p>
+        <p className="mt-4 mb-6 text-sm text-fg">{HOSTED_PRICE_COPY}</p>
+        {req ? (
+          <div className="space-y-4">
+            <div
+              className="mx-auto w-56 rounded-lg bg-white p-3"
+              // SVG generated locally by @kitepon/login-billing/web qrSvg
+              dangerouslySetInnerHTML={{ __html: req.svg }}
+            />
+            <p className="text-center text-sm text-muted">
+              スマホの結アプリで上の QR コードを読み取ると、自動で画面が開きます。
+            </p>
+            <a
+              href={req.qr}
+              className="block rounded-md border border-border py-2.5 text-center text-sm text-fg"
+            >
+              この端末の結アプリで開く
+            </a>
+            <Button type="button" variant="outline" className="w-full" onClick={() => setReq(null)}>
+              やり直す
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <Button type="button" variant="outline" className="h-12 w-full" disabled={busy} onClick={() => void start("apple")}>
+              Apple でサインインして承認を待つ
+            </Button>
+            <Button type="button" variant="outline" className="h-12 w-full" disabled={busy} onClick={() => void start("google")}>
+              Google でサインインして承認を待つ
+            </Button>
+            {error ? <p className="text-sm text-red-400">{error}</p> : null}
+          </div>
+        )}
+      </div>
+    </main>
+  );
 }
 
 function Login() {
   const next = safeNext();
+  if (HOSTED_WEB_ENABLED) return <HostedBrowserLogin next={next} />;
+  return <SelfHostedLogin next={next} />;
+}
+
+function SelfHostedLogin({ next }: { next: string }) {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

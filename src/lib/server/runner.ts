@@ -14,7 +14,11 @@ import { homeBelongsToLanOwner } from "./lan-owner";
 import { listAutomationHomeIds, loadHomeRecord, saveDeviceGroupStates, saveDeviceReadings, saveHomeRecord } from "./home-db";
 import { executeAction } from "./execute";
 import { startBackupRunner } from "./home-backup";
-import { billingConfigured, loadEntitlement } from "./billing";
+import { gateEntitlement } from "./hosted/entitlement";
+import { hostedEnabled } from "./hosted/config";
+import { purgeTombstones } from "./hosted/entry-events";
+import { purgeUnusedHomes } from "./hosted/paid";
+import { getSqlite } from "./sqlite";
 import { purgeEndedPurchaseAttempts } from "./billing-purchase";
 import { clockInTokyo } from "@/lib/home/clock";
 import { SENSOR_TICK_SECONDS } from "@/lib/home/control-tick";
@@ -378,21 +382,37 @@ export async function tickHome(homeId: string) {
   pruneAnalysis(homeId);
 }
 
+const TICK_HOME_TIMEOUT_MS = 25_000;
+
+function withTickTimeout<T>(promise: Promise<T>, homeId: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`tickHome timeout (${TICK_HOME_TIMEOUT_MS}ms) for ${homeId}`)), TICK_HOME_TIMEOUT_MS);
+    }),
+  ]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
 /** Cloudflare Cron も同じ関数を呼ぶ。 */
 export async function tickAllHomes() {
   if (ticking) return;
   ticking = true;
   try {
     purgeEndedPurchaseAttempts();
+    if (hostedEnabled()) {
+      purgeUnusedHomes(getSqlite());
+      purgeTombstones(getSqlite());
+    }
     for (const id of listAutomationHomeIds()) {
       try {
         const rec = await loadHomeRecord(id);
         if (!rec) continue;
-        if (billingConfigured()) {
-          const entitlement = await loadEntitlement(rec.ownerUserId);
-          if (!entitlement.writable) continue;
-        }
-        await tickHome(id);
+        const entitlement = await gateEntitlement(rec.ownerUserId);
+        if (entitlement && !entitlement.writable) continue;
+        await withTickTimeout(tickHome(id), id);
       } catch (err) {
         console.error("[yui] tick home failed", id, err);
       }

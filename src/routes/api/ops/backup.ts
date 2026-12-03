@@ -1,12 +1,16 @@
+import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { backupConfigured, pushBackup, restoreLatest } from "@/lib/server/home-backup";
 
 function requireOps(request: Request) {
-  const secret = process.env.YUI_BACKUP_SECRET?.trim();
+  // Use a dedicated inbound ops secret separate from outbound R2 YUI_BACKUP_SECRET (SEC-136).
+  const secret = process.env.YUI_OPS_BACKUP_SECRET?.trim();
   if (!secret) return false;
   const header = request.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  return token === secret;
+  const a = Buffer.from(token, "utf8");
+  const b = Buffer.from(secret, "utf8");
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export const Route = createFileRoute("/api/ops/backup")({

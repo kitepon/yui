@@ -5,7 +5,7 @@ import { switchbotSync } from "@/lib/home/switchbot";
 import { tuyaSync } from "@/lib/home/tuya";
 import { odelicSync } from "@/lib/home/odelic";
 import { daikinSync } from "@/lib/home/daikin";
-import { isLanOwner } from "@/lib/server/lan-owner";
+import { homeBelongsToLanOwner, isLanOwner } from "@/lib/server/lan-owner";
 import { moveById, orderedByIds } from "@/lib/home/order";
 import { patchFromAction } from "@/lib/home/device-patch";
 import { parseNativeAutomation, parseNativeDeviceGroup, parseNativeSceneSteps } from "@/lib/server/native-edit";
@@ -15,7 +15,10 @@ import { clientHome, loadHome, replaceHome, saveDeviceReadings, saveHome } from 
 import { executeDevice, executeScene } from "@/lib/server/execute";
 import { fireDeviceOnServer, fireSceneOnServer, startControlRunner } from "@/lib/server/runner";
 import { newWaveId } from "@/lib/server/analysis";
-import { billingConfigured, loadEntitlement, paywall } from "@/lib/server/billing";
+import { paywall } from "@/lib/server/billing";
+import { gateEntitlement } from "@/lib/server/hosted/entitlement";
+import { hostedEnabled } from "@/lib/server/hosted/config";
+import { resolveHostedOwner } from "@/lib/server/hosted/library";
 
 // 本番の着火点は server/plugins/control-runner.ts だけ。このモジュールは server と ssr の
 // 両方の bundle に入るため、ここで無条件に呼ぶと 1 プロセスに runner が 2 つ立つ
@@ -23,15 +26,47 @@ import { billingConfigured, loadEntitlement, paywall } from "@/lib/server/billin
 // dev は nitro plugin が動かないので、ここでだけ起こす。
 if (import.meta.env.DEV) startControlRunner();
 
-async function readJson(request: Request) {
+const MAX_HOME_POST_BYTES = 2 * 1024 * 1024;
+const MAX_DEVICES_PER_HOME = 200;
+
+function isCrossSiteCookieMutation(request: Request): boolean {
+  // Native/hosted clients authenticate with Authorization or Login-Billing-Key headers, not cookies.
+  if (request.headers.get("authorization") || request.headers.get("login-billing-key")) return false;
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") return true;
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      const reqUrl = new URL(request.url);
+      if (new URL(origin).origin !== reqUrl.origin) return true;
+    } catch {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function readJson(request: Request): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; status: number }> {
+  const lenHeader = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(lenHeader) && lenHeader > MAX_HOME_POST_BYTES) {
+    return { ok: false, status: 413 };
+  }
   try {
-    return (await request.json()) as Record<string, unknown>;
+    const text = await request.text();
+    if (Buffer.byteLength(text, "utf8") > MAX_HOME_POST_BYTES) {
+      return { ok: false, status: 413 };
+    }
+    return { ok: true, data: (text ? JSON.parse(text) : {}) as Record<string, unknown> };
   } catch {
-    return {};
+    return { ok: true, data: {} };
   }
 }
 
 async function requireOwner(request: Request) {
+  if (hostedEnabled()) {
+    const owner = await resolveHostedOwner(request);
+    return owner && { id: owner.id, lanOwner: homeBelongsToLanOwner(owner.id) };
+  }
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user?.id) return null;
   return { id: session.user.id, lanOwner: isLanOwner(session.user.email) };
@@ -52,19 +87,24 @@ export const Route = createFileRoute("/api/home")({
         if (!who) return deny();
         const userId = who.id;
         const { snap } = await loadHome(userId);
-        const billing = billingConfigured() ? await loadEntitlement(userId) : null;
+        const billing = await gateEntitlement(userId);
         return Response.json({ ...clientHome(snap, request.headers.get("host"), who.lanOwner), billing });
       },
       POST: async ({ request }) => {
+        if (isCrossSiteCookieMutation(request)) {
+          return Response.json({ error: "許可されていない送信元です" }, { status: 403 });
+        }
         const who = await requireOwner(request);
         if (!who) return deny();
         const userId = who.id;
-        if (billingConfigured()) {
-          const entitlement = await loadEntitlement(userId);
-          if (!entitlement.writable) return paywall();
-        }
+        const entitlement = await gateEntitlement(userId);
+        if (entitlement && !entitlement.writable) return paywall();
         const { id: homeId, snap } = await loadHome(userId);
-        const body = await readJson(request);
+        const parsed = await readJson(request);
+        if (!parsed.ok) {
+          return Response.json({ error: "要求が大きすぎます" }, { status: parsed.status });
+        }
+        const body = parsed.data;
         const op = String(body.op ?? "");
 
         if (op === "credentials") {
@@ -302,6 +342,9 @@ export const Route = createFileRoute("/api/home")({
         if (op === "push") {
           const next = body.state as typeof snap | undefined;
           if (!next) return Response.json({ error: "state がありません" }, { status: 400 });
+          if (Array.isArray(next.devices) && next.devices.length > MAX_DEVICES_PER_HOME) {
+            return Response.json({ error: `機器が多すぎます（上限 ${MAX_DEVICES_PER_HOME} 台）` }, { status: 400 });
+          }
           const saved = await replaceHome(userId, next);
           return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
         }
