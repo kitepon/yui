@@ -42,7 +42,7 @@ function Privacy() {
       <section>
         <h2 className="font-medium text-fg">問い合わせ</h2>
         <p>
-          <a href="mailto:quolu@kitepon.dev">quolu@kitepon.dev</a>
+          <a href="mailto:contact@kitepon.dev">contact@kitepon.dev</a>
         </p>
       </section>
     </LegalPage>
