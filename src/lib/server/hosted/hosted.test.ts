@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { handleEntryEvent, deleteAccountData, purgeTombstones, TOMBSTONE_KEEP_MS } from "./entry-events.ts";
 import { SqliteKeyholeStore } from "./keyhole-store.ts";
 import { claimLegacyHome, ClaimError, endClaimWindow } from "./claim.ts";
+import { homeBelongsToLanOwner } from "../lan-owner.ts";
 import { consumeLinkCode, makeLinkCode, resetLinkCodeFailuresForTests } from "./link-code.ts";
 import { GRACE_MS, homePaid, MAX_AHEAD_MS, PaidDateError, purgeUnusedHomes, statePaidUntil, touchHome } from "./paid.ts";
 import { addHome, addUser, testDb } from "./test-db.ts";
@@ -165,4 +166,25 @@ test("end of the window: unclaimed homes, legacy users, tokens and the emptied t
   assert.equal(count(db, "SELECT COUNT(*) n FROM stripe_webhook_events"), 0);
   assert.equal(count(db, "SELECT COUNT(*) n FROM homes"), 1);
   assert.equal(count(db, "SELECT COUNT(*) n FROM homes WHERE owner_user_id = 'u1'"), 0);
+});
+
+test("claim preserves YUI_LAN_OWNER access for the claimed entry after legacy user deletion", () => {
+  const db = testDb();
+  const prev = process.env.YUI_LAN_OWNER;
+  process.env.YUI_LAN_OWNER = "legacy@x.test";
+  try {
+    addUser(db, "legacy");
+    addHome(db, "legacy");
+    assert.equal(homeBelongsToLanOwner("legacy", db), true);
+    claimLegacyHome(db, "entry-lan", "legacy");
+    assert.equal(homeBelongsToLanOwner("entry-lan", db), true);
+    assert.equal(homeBelongsToLanOwner("other-entry", db), false);
+    handleEntryEvent(db, { type: "joined", from: "entry-lan", into: "entry-joined" });
+    assert.equal(homeBelongsToLanOwner("entry-joined", db), true);
+    handleEntryEvent(db, { type: "emptied", entry: "entry-joined" });
+    assert.equal(homeBelongsToLanOwner("entry-joined", db), false);
+  } finally {
+    if (prev === undefined) delete process.env.YUI_LAN_OWNER;
+    else process.env.YUI_LAN_OWNER = prev;
+  }
 });

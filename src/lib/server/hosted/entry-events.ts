@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { ensureLanOwnerTable } from "../lan-owner.ts";
 
 export type EntryEvent =
   | { type: "joined"; from: string; into: string }
@@ -10,10 +11,12 @@ export const TOMBSTONE_KEEP_MS = 2 * 24 * 60 * 60 * 1000;
 
 /** Delete a home and every way into it. The home's history goes with it (cascade). The tombstone holds only the random id and the date. */
 export function deleteHomeOf(db: DatabaseSync, owner: string, now = Date.now()) {
+  ensureLanOwnerTable(db);
   const gone = Number(db.prepare("DELETE FROM homes WHERE owner_user_id = ?").run(owner).changes);
   db.prepare("DELETE FROM alexa_tokens WHERE user_id = ?").run(owner);
   db.prepare("DELETE FROM alexa_auth_codes WHERE user_id = ?").run(owner);
   db.prepare("DELETE FROM link_codes WHERE entry_id = ?").run(owner);
+  db.prepare("DELETE FROM lan_owner_entries WHERE entry = ?").run(owner);
   if (gone) db.prepare("INSERT OR IGNORE INTO deleted_users (user_id, deleted_at) VALUES (?, ?)").run(owner, new Date(now).toISOString());
   return gone > 0;
 }
@@ -33,10 +36,12 @@ export function handleEntryEvent(db: DatabaseSync, event: EntryEvent, now = Date
       if (db.prepare("SELECT 1 FROM homes WHERE owner_user_id = ?").get(into)) {
         deleteHomeOf(db, from, now);
       } else {
+        ensureLanOwnerTable(db);
         db.prepare("UPDATE homes SET owner_user_id = ? WHERE owner_user_id = ?").run(into, from);
         db.prepare("UPDATE alexa_tokens SET user_id = ? WHERE user_id = ?").run(into, from);
         db.prepare("UPDATE alexa_auth_codes SET user_id = ? WHERE user_id = ?").run(into, from);
         db.prepare("UPDATE link_codes SET entry_id = ? WHERE entry_id = ?").run(into, from);
+        db.prepare("UPDATE OR IGNORE lan_owner_entries SET entry = ? WHERE entry = ?").run(into, from);
       }
     }
     db.exec("COMMIT");

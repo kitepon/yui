@@ -5,7 +5,7 @@ import { switchbotSync } from "@/lib/home/switchbot";
 import { tuyaSync } from "@/lib/home/tuya";
 import { odelicSync } from "@/lib/home/odelic";
 import { daikinSync } from "@/lib/home/daikin";
-import { isLanOwner } from "@/lib/server/lan-owner";
+import { homeBelongsToLanOwner, isLanOwner } from "@/lib/server/lan-owner";
 import { moveById, orderedByIds } from "@/lib/home/order";
 import { patchFromAction } from "@/lib/home/device-patch";
 import { parseNativeAutomation, parseNativeDeviceGroup, parseNativeSceneSteps } from "@/lib/server/native-edit";
@@ -65,7 +65,7 @@ async function readJson(request: Request): Promise<{ ok: true; data: Record<stri
 async function requireOwner(request: Request) {
   if (hostedEnabled()) {
     const owner = await resolveHostedOwner(request);
-    return owner && { id: owner.id, lanOwner: false };
+    return owner && { id: owner.id, lanOwner: homeBelongsToLanOwner(owner.id) };
   }
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user?.id) return null;

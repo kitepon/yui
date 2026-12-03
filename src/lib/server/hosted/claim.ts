@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { isLanOwner, recordLanOwnerEntry } from "../lan-owner.ts";
 import { deleteHomeOf } from "./entry-events.ts";
 
 export class ClaimError extends Error {
@@ -18,6 +19,8 @@ export function claimLegacyHome(db: DatabaseSync, entry: string, legacyUserId: s
   try {
     if (db.prepare("SELECT 1 FROM homes WHERE owner_user_id = ?").get(entry)) throw new ClaimError(409, "entry already has a home");
     if (!db.prepare("SELECT 1 FROM homes WHERE owner_user_id = ?").get(legacyUserId)) throw new ClaimError(404, "no legacy home");
+    const legacyUser = db.prepare('SELECT email FROM "user" WHERE id = ?').get(legacyUserId) as { email?: string } | undefined;
+    if (isLanOwner(legacyUser?.email)) recordLanOwnerEntry(db, entry);
     db.prepare("UPDATE homes SET owner_user_id = ? WHERE owner_user_id = ?").run(entry, legacyUserId);
     db.prepare("UPDATE alexa_tokens SET user_id = ? WHERE user_id = ?").run(entry, legacyUserId);
     db.prepare("UPDATE alexa_auth_codes SET user_id = ? WHERE user_id = ?").run(entry, legacyUserId);
