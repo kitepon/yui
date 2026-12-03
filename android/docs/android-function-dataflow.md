@@ -2,7 +2,7 @@
 
 Scope: the Android app of hosted 結 (Yui), package `dev.kitepon.yuihome`, .NET 10 MAUI (Android only), minSdk 26, targetSdk 36. Owner of this file: the Android app role. The overall diagram and the server side are `docs/hosted-login-billing-contract.md` (target); this file is the app's own part and must agree with it.
 Status: TARGET. Library: Kitepon.LoginBilling.Android 0.28.0 (private; android/scripts/fetch-library.sh). The library answers (Mint, 0.28.0) are settled below.
-First version (v1): sign-in, home control, vendor credentials, paid date, admit another device, claim, Alexa link code, export, account deletion. Later (v2): scene and automation editors, device groups, room management, analysis. The app points only at `https://yuihome.kitepon.dev` and carries no secret in the build beyond what the library needs.
+First version (v1): sign-in, home control, vendor credentials, paid date, admit another device, claim, Alexa link code, export, account deletion. Later (v2): scene and automation editors, device groups, room management, analysis. The Release app points only at `https://yuihome.kitepon.dev`; the Debug build (`Account.Origin`, `#if DEBUG`, with cleartext allowed in `MainApplication`) points at `http://127.0.0.1:18869` (the library accepts http for loopback only), which `adb reverse tcp:18869` and `socat TCP-LISTEN:18869,bind=127.0.0.1,fork TCP:192.168.1.2:18869` on the build host carry to the staging container and carries no secret in the build beyond what the library needs.
 
 ## 1. Connections
 

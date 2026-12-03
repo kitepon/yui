@@ -9,7 +9,12 @@ public enum SessionState { SignedOut, NoEntry, Ready }
 /// <summary>This device's sign-in, key and the signed client of Yui: the library's LocalForm and Keyholes under one storage name, so they share one device key.</summary>
 public sealed class Account : IRequestSigner
 {
+#if DEBUG
+	// Debug builds talk to the isolated staging container; the library allows http only for loopback, so reach it through adb reverse + a relay on the build host (docs). Release never does.
+	public const string Origin = "http://127.0.0.1:18869";
+#else
 	public const string Origin = "https://yuihome.kitepon.dev";
+#endif
 	public const string AppId = "dev.kitepon.yuihome";
 	public const string ProductId = "dev.kitepon.yuihome.hosted";
 	/// <summary>The yui-hosted Google Web client: the library's audience and the serverClientId of the claim token.</summary>
