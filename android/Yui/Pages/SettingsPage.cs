@@ -20,10 +20,13 @@ public sealed class SettingsPage : ContentPage
 	private readonly VerticalStackLayout subscription = new() { Spacing = 8 };
 	private readonly Label subscriptionStatus = new();
 	private readonly Label codeLabel = new() { FontSize = 28, FontAttributes = FontAttributes.Bold };
+	private readonly Button recover;
 	private readonly VerticalStackLayout body = new() { Spacing = 10, Padding = 16 };
 
 	public SettingsPage()
 	{
+		recover = Button("親の端末を失った（この端末を親にする）", Recover);
+		recover.IsVisible = false;
 		body.Children.Add(Ui.Title("家電とつなぐ"));
 		body.Children.Add(Ui.Note("認証情報は結のサーバーに暗号化して保存されます。この端末には残りません。"));
 		foreach (var (key, label) in Fields)
@@ -47,6 +50,7 @@ public sealed class SettingsPage : ContentPage
 
 		body.Children.Add(Ui.Title("他の端末"));
 		body.Children.Add(Button("他の端末を追加（QR）", () => Navigation.PushModalAsync(new AdmitPage())));
+		body.Children.Add(recover);
 		body.Children.Add(Button("前の結のデータを引き継ぐ", () => Navigation.PushModalAsync(new ClaimPage())));
 
 		body.Children.Add(Ui.Title("データ"));
@@ -64,7 +68,16 @@ public sealed class SettingsPage : ContentPage
 	{
 		base.OnAppearing();
 		await LoadSubscription();
+		await Ui.RunAsync(this, async () => recover.IsVisible = (await Account.Current.Api.MeAsync())?.Role == "child");
 	}
+
+	/// <summary>Child to parent (contract 1.69 c): only a child sees the button; the prior parent devices are signed out.</summary>
+	private Task Recover() => Ui.RunAsync(this, async () =>
+	{
+		if (!await DisplayAlertAsync("この端末を親にする", "親の端末をなくした場合だけ使います。もう一度ログインして、この端末の鍵を結んだアカウントと同じか確かめます。以前の親の端末はログアウトされ、ほかの子の端末はそのまま残ります。", "続ける", "やめる")) return;
+		await Account.Current.RecoverParentAsync(Ui.Activity);
+		Ui.Restart();
+	});
 
 	private static Button Button(string text, Func<Task> click)
 	{
@@ -101,6 +114,7 @@ public sealed class SettingsPage : ContentPage
 			var label = (offer.BasePlanId == "annual" ? "年額 " : "月額 ") + phase.FormattedPrice;
 			subscription.Children.Add(Button(label + " で購読", () => Ui.RunAsync(this, async () =>
 			{
+				if (!await DisplayAlertAsync("購入の前にお読みください", PurchaseWarning, "理解して購入する", "やめる（先に端末を登録する）")) return;
 				if (await Account.Current.Local.PurchaseAsync(Ui.Activity, Account.ProductId, offer.OfferToken) is null) return; // cancelled or pending
 				await PaidDate.ReportAsync();
 				await LoadSubscription();
@@ -118,6 +132,10 @@ public sealed class SettingsPage : ContentPage
 		await File.WriteAllTextAsync(path, json);
 		await Share.Default.RequestAsync(new ShareFileRequest("結のデータ", new ShareFile(path)));
 	});
+
+	/// <summary>Contract 1.69 (a): said before the store purchase, a disclaimer and a strong recommendation.</summary>
+	private const string PurchaseWarning =
+		"運営サーバーに個人を特定できる情報を、暗号化の有無にかかわらず一切持たないという個人情報保護の方針のため、結のサーバーは、個人情報もアカウントの識別子も持っていません。そのため、親の端末と、登録したすべての子の端末の両方を失うと、結のサーバー上の家のデータは、誰にも復元できません（結は責任を負えません）。\n\n購読そのものは、Google Play から復元できます。\n\nもう1台の端末（スマホ、iPad、Mac）を子として登録しておくことを、強くおすすめします。親の端末を失っても、その子の端末から親の役目を取り戻せます。「他の端末を追加（QR）」から登録できます。";
 
 	private const string LastDevice = "この端末が最後の1台なら、ログアウトすると結のサーバーから家のデータが今すぐ消えます。";
 
