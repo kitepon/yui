@@ -1,5 +1,10 @@
 import SwiftUI
 
+/// Shown on layer 1 (Contract 1.68 addendum): the App Store free trial, announced before sign-in.
+enum LoginNotice {
+    static let freeTrial = "初回 1 か月無料（無料期間のあとは月額 100 円 / 年額 1,000 円。App Store でいつでも解約できます）"
+}
+
 /// Sign in with Apple, then (when the server knows no key of this device) start a new entry or join one.
 struct LoginView: View {
     @EnvironmentObject private var session: SessionStore
@@ -29,13 +34,18 @@ struct LoginView: View {
                         .font(.system(size: 14))
                         .foregroundStyle(YuiTheme.muted)
                         .padding(.top, 7)
+                    Text(LoginNotice.freeTrial)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(YuiTheme.mint)
+                        .padding(.top, 14)
+                        .accessibilityIdentifier("free-trial-banner")
                     AppleSignInButton {
                         Task { await session.signInWithApple() }
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 57)
                     .disabled(session.busy)
-                    .padding(.top, 29)
+                    .padding(.top, 14)
                     Text("すでに結を使っている方（Androidの方を含む）は、ここでは新しく始めず、下のボタンからお使いの家に参加してください。")
                         .font(.system(size: 13))
                         .foregroundStyle(YuiTheme.muted)
