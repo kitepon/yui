@@ -26,6 +26,7 @@ final class SessionStore: ObservableObject {
     @Published var home: HomeSnapshot?
     @Published var error: String?
     @Published var busy = false
+    @Published var recoveryNote: String?
     @Published var syncPhases: [String: ConnectionSyncPhase] = [:]
     @Published var homeRefreshError: String?
     @Published var analysis: AnalysisData?
@@ -109,6 +110,16 @@ final class SessionStore: ObservableObject {
         await run {
             _ = try await Hosted.shared.client.sendAdd(add)
             await self.enter()
+        }
+    }
+
+    /// Contract 1.69 §11.13: a registered child takes the parent role after a fresh same-account sign-in; the former parents leave.
+    func recoverParent() async {
+        recoveryNote = nil
+        guard let kept = await Hosted.shared.form.keptSignIn() else { error = "ログインが見つかりません。もう一度ログインしてください"; return }
+        await run {
+            let entry = try await Hosted.shared.form.recoverParent(kept.provider, using: Hosted.shared.client)
+            self.recoveryNote = entry.role == .parent ? "この端末が親になりました" : "この端末は子のままです"
         }
     }
 

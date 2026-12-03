@@ -1,5 +1,10 @@
 import SwiftUI
 
+/// Contract 1.69: shown before every purchase.
+enum PurchaseNotice {
+    static let text = "運営サーバーに個人を特定できる情報を、暗号化の有無にかかわらず一切持たないという個人情報保護の方針のため、親の端末と、登録したすべての子の端末をなくすと、サーバー上の家の設定と記録は運営でも復元できません（App Storeの契約は、購入の復元で戻せます）。子の端末を1台以上登録しておくと、親の端末をなくしても、その子の端末を親にして家を取り戻せます。子の端末の登録を強くおすすめします。"
+}
+
 struct SettingsView: View {
     @EnvironmentObject private var session: SessionStore
     @State private var natureToken = ""
@@ -13,6 +18,8 @@ struct SettingsView: View {
     @State private var showRooms = false
     @State private var confirmDelete = false
     @State private var showAnswer = false
+    @State private var pendingProduct: String?
+    @State private var confirmRecover = false
 
     private var newCredentials: [String: String] {
         [
@@ -184,6 +191,23 @@ struct SettingsView: View {
         .sheet(isPresented: $showAnswer) {
             JoinAnswerView()
         }
+        .confirmationDialog("購入の前にご確認ください", isPresented: Binding(get: { pendingProduct != nil }, set: { if !$0 { pendingProduct = nil } }), titleVisibility: .visible) {
+            Button("内容を理解して購入へ進む") {
+                if let id = pendingProduct { Task { await session.purchase(productId: id) } }
+            }
+            #if !targetEnvironment(macCatalyst)
+            Button("先に子の端末を登録する") { showAnswer = true }
+            #endif
+            Button("やめる", role: .cancel) {}
+        } message: {
+            Text(PurchaseNotice.text)
+        }
+        .confirmationDialog("この端末を親にしますか？", isPresented: $confirmRecover, titleVisibility: .visible) {
+            Button("この端末を親にする") { Task { await session.recoverParent() } }
+            Button("やめる", role: .cancel) {}
+        } message: {
+            Text("同じアカウントで、もう一度ログインして確かめます。親になると、以前の親の端末はこの家から外れ、操作できなくなります。")
+        }
         .task {
             tuyaRegion = session.home?.tuyaRegion ?? "auto"
         }
@@ -263,6 +287,18 @@ struct SettingsView: View {
                     .foregroundStyle(YuiTheme.bg)
             }
             #endif
+            Text("親の端末をなくした・壊れたときは、登録済みの子の端末から親に昇格できます。以前の親の端末は家から外れます。")
+                .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
+            Button { confirmRecover = true } label: {
+                Label("この端末を親にする", systemImage: "person.badge.key")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(YuiTheme.accent)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .disabled(session.busy)
+            if let note = session.recoveryNote {
+                Text(note).font(.system(size: 12)).foregroundStyle(YuiTheme.mint)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
@@ -330,7 +366,7 @@ struct SettingsView: View {
 
     private func billingButton(_ title: String, productId: String) -> some View {
         Button {
-            Task { await session.purchase(productId: productId) }
+            pendingProduct = productId
         } label: {
             Text(title)
                 .font(.system(size: 12, weight: .semibold))
