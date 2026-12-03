@@ -18,6 +18,7 @@ struct JoinWantView: View {
     @State private var request: LocalRequest?
     @State private var message: String?
     @State private var provider: String?
+    @State private var handOver = false
 
     var body: some View {
         ScrollView {
@@ -29,6 +30,10 @@ struct JoinWantView: View {
                     Text("参加したい家の親の端末が使っているアカウントを選びます。iPhone・iPad・Macの親ならApple、Androidの親ならGoogleです。")
                         .font(.system(size: 13))
                         .foregroundStyle(YuiTheme.muted)
+                    if session.phase == .choosing {
+                        Toggle("親の役割を引き継ぐ（いまの親の端末が使えるとき）", isOn: $handOver)
+                            .font(.system(size: 13)).foregroundStyle(YuiTheme.fg).tint(YuiTheme.accent)
+                    }
                     AppleSignInButton { provider = "apple" }
                         .frame(maxWidth: .infinity).frame(height: 57)
                     Button { provider = "google" } label: {
@@ -98,7 +103,7 @@ struct JoinWantView: View {
 
     private func wait(_ provider: String) async {
         do {
-            let made = try await Hosted.shared.form.makeRequest(provider: provider)
+            let made = try await Hosted.shared.form.makeRequest(provider: provider, handOver: handOver)
             request = made
             await finish(try await made.awaitOutcome())
         } catch {
@@ -114,9 +119,11 @@ struct JoinWantView: View {
 @MainActor
 final class JoinAsker: ObservableObject {
     @Published var asking = false
+    @Published var role: KeyholeRole?
     private var continuation: CheckedContinuation<Bool, Never>?
 
-    func ask() async -> Bool {
+    func ask(_ role: KeyholeRole?) async -> Bool {
+        self.role = role
         asking = true
         return await withCheckedContinuation { continuation = $0 }
     }
@@ -177,11 +184,11 @@ struct JoinAnswerView: View {
             text = link
             await answer(link)
         }
-        .alert("この端末を同じ家に追加しますか？", isPresented: Binding(get: { asker.asking }, set: { _ in })) {
+        .alert(asker.role == .parent ? "この端末へ親の役割を渡しますか？" : "この端末を同じ家に追加しますか？", isPresented: Binding(get: { asker.asking }, set: { _ in })) {
             Button("追加する") { asker.answer(true) }
             Button("やめる", role: .cancel) { asker.answer(false) }
         } message: {
-            Text("追加した端末は、この家を見たり操作したりできます。心当たりのない端末は追加しないでください。")
+            Text(asker.role == .parent ? "相手の端末が、この家の親になります。心当たりのない端末へは渡さないでください。" : "追加した端末は、この家を見たり操作したりできます。心当たりのない端末は追加しないでください。")
         }
     }
 
@@ -193,9 +200,16 @@ struct JoinAnswerView: View {
         busy = true
         defer { busy = false }
         do {
-            switch try await Hosted.shared.form.answer(qr: payload, confirm: { _ in await asker.ask() }) {
+            switch try await Hosted.shared.form.answer(qr: payload, confirm: { role in await asker.ask(role) }) {
             case .sent: message = "追加しました。相手の端末で家が開きます"
-            case .noPurchase: message = "この端末では契約を確認できません。契約してからもう一度お試しください"
+            case .noPurchase:
+                // 1.65: a recovered parent without the store purchase answers a replacement code key-only.
+                if let link = try await Hosted.shared.form.answerReplacementCode(payload, confirm: { role in await asker.ask(role) }) {
+                    message = "相手の端末へ戻って続けてください"
+                    returnLink = URL(string: link)
+                } else {
+                    message = "この端末では契約を確認できません。契約してからもう一度お試しください"
+                }
             case .declined: message = "追加をやめました"
             case .returnLink(let link, let cause):
                 message = cause.flatMap(LocalWords.ja) ?? "相手の端末へ戻って続けてください"

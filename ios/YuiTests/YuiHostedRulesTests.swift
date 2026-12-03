@@ -9,4 +9,9 @@ final class YuiHostedRulesTests: XCTestCase {
             "916284233737-09v748ukr3f48v56fgfqj8et7kgqt15d.apps.googleusercontent.com",
         ])
     }
+
+    func testPurchaseNoticeNamesThePrivacyReasonAndChildRegistration() {
+        XCTAssertTrue(PurchaseNotice.text.contains("運営サーバーに個人を特定できる情報を、暗号化の有無にかかわらず一切持たないという個人情報保護の方針のため"))
+        XCTAssertTrue(PurchaseNotice.text.contains("子の端末の登録を強くおすすめします"))
+    }
 }
