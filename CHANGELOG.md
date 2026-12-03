@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-11-30（夜）
+
+本番 image `yuihome:20261130-d026ad1`（Webアプリ・Tuya LAN の受け役・準備用の容器）と `yuihome-switchbot-ble:20261130-d026ad1`。全容器を作り直した（PR #17）。
+
+- ホスト再起動時に `yuihome` が認証モジュールソケット `/auth/yuihome.sock` より先に起動した際、1回目の `unwrap` 失敗で旧 `HOME_SECRETS_KEY` へフォールバックしていた障害を修正した（`home_key` 行があるローテーション済み DB では最大 2 分バックオフ付きでリトライし、上限超過時はフォールバックせず Nitro プラグインから `process.exit(1)` で終了して Docker の再起動ポリシーで自動復旧させる）。
+- 本番の `op.env` から `HOME_SECRETS_KEY` を削除し、コンテナに `HOME_SECRETS_KEY` が無い状態で `/auth/yuihome.sock` から鍵を解いて起動すること・`backup ok`（homes 16）・復号エラー 0 件・`/` `/login` `/privacy` `/terms` の HTTP 200 を確認した。
+- 鍵作り直し前の控え `/data/pre-rotation-20261128.sqlite` を本番容器から削除した。
+
+## 2026-11-28（深夜）
+
+本番 image `yuihome:20261128-a328437` → `yuihome:20261128-f91be74`。
+
+- 家の鍵（`HOME_SECRETS_KEY`）を認証仲介の `wrapkey yui-home` で包む新しい鍵へ作り直した（15軒と Apple 更新トークン 5件を再暗号化、`home_key` 行 `yuihome:home-secrets-v2`）。
+- ビルドで `home-secrets.ts` が複数チャンクに複製され API 側が解いた鍵を見られなかった不具合を、`globalThis` 共有で直した（`f91be74`）。
+
+## 2026-11-28（夜）
+
+本番 image `yuihome:20261128-cf7e3e7`（Webアプリ・Tuya LAN の受け役・準備用の容器）と `yuihome-switchbot-ble:20261128-cf7e3e7`。全容器を作り直した。
+
+- 依存の脆弱性を直した。TanStack Start のサーバー関数の反射型XSS（重大）と、better-auth の他人としてログインされるおそれ（重大・高）、vite・zod・seroval。`npm audit` は 0 件。
+- better-auth 1.7 へ上げると、起動時のスキーマ確認が結の SQLite の接続口で表を読めず、ログインが全部止まっていた。行を返す文の見分け方を直した。
+- 切替後に、容器3つの稼働（再起動 0）、公開ページ 200、未ログインの家の API 401、Google のログイン開始（scope は email profile openid のまま）、間違ったパスワード 401、よその origin 403 を確認した。実際のアカウントでのログインは試していない。
+
+## 2026-11-28
+
+本番 image `yuihome:20261128-4b281e6`（Webアプリ・Tuya LAN の受け役・準備用の容器）と `yuihome-switchbot-ble:20261128-4b281e6`。全容器を作り直した。
+
+- トップページの読み込み中の表示に、サービス名「Yui（結）」と目的の1文を足した。JavaScript を動かさない巡回（Google のブランド確認など）にも読める。
+- プライバシーポリシーに「Googleでのログイン」の段落を足した。受け取るのは本人確認用の識別子・メール・名前で、Google のトークンは保存しない。
+- 切替後に、容器3つの稼働（再起動 0）、公開ページの本文、/login の 200 を確認した。
+
 ## 2026-11-26
 
 - `deploy/up.sh` takes the host's keys from the BellTeam authentication broker (`~/.local/bin/auth exec <full path of up.sh> -- <arguments>`) instead of `dotagents-op-run`, which no longer works there (the old 1Password items are archived). Ordinary self-hosts keep the `op run` path. Same change as the main-server copy Sakura installed; the launcher-only change does not rebuild or restart containers.
