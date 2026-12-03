@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { HOSTED_WEB_ENABLED, hostedBrowserMe } from "../hosted/browser-child";
 import { authClient, authEnabled } from "./client";
 
 /** Normalized user shape used across the app, auth on or off. */
@@ -54,8 +56,37 @@ export type CurrentUserState = {
  * `authEnabled` is a module-level constant fixed at load, so the guarded hook
  * call keeps a stable hook order across every render of a given component.
  */
-export function useCurrentUserState(): CurrentUserState {
-  if (!authEnabled) return { user: DEV_USER, isPending: false };
+function useHostedBrowserUserState(): CurrentUserState {
+  const [state, setState] = useState<CurrentUserState>({ user: null, isPending: true });
+  useEffect(() => {
+    let active = true;
+    void hostedBrowserMe().then((me) => {
+      if (!active) return;
+      setState({
+        user: me
+          ? {
+              id: me.entry,
+              displayName: "結（ブラウザ）",
+              primaryEmail: null,
+              profileImageUrl: null,
+              isDevFallback: false,
+            }
+          : null,
+        isPending: false,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return state;
+}
+
+function useDisabledUserState(): CurrentUserState {
+  return { user: DEV_USER, isPending: false };
+}
+
+function useBetterAuthUserState(): CurrentUserState {
   const { data, isPending } = authClient.useSession();
   const user = data?.user;
   return {
@@ -71,6 +102,12 @@ export function useCurrentUserState(): CurrentUserState {
     isPending,
   };
 }
+
+export const useCurrentUserState: () => CurrentUserState = !authEnabled
+  ? useDisabledUserState
+  : HOSTED_WEB_ENABLED
+    ? useHostedBrowserUserState
+    : useBetterAuthUserState;
 
 /**
  * Convenience view of `useCurrentUserState().user` for display (e.g.

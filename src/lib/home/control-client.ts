@@ -1,3 +1,4 @@
+import { HOSTED_WEB_ENABLED, hostedSignedHeaders } from "../hosted/browser-child";
 import type { HomeSnapshot } from "./snapshot";
 import type { Brand, Credentials, Device } from "./types";
 
@@ -28,13 +29,17 @@ function endpoint() {
 }
 
 async function call(op: string, extra?: Record<string, unknown>) {
-  const res = await fetch(endpoint(), {
+  const url = endpoint();
+  const body = JSON.stringify({ op, ...extra });
+  const signed = HOSTED_WEB_ENABLED ? await hostedSignedHeaders("POST", url, body) : {};
+  const res = await fetch(url, {
     method: "POST",
-    credentials: "include",
+    credentials: HOSTED_WEB_ENABLED ? "omit" : "include",
     headers: {
       "content-type": "application/json",
+      ...signed,
     },
-    body: JSON.stringify({ op, ...extra }),
+    body,
   });
   const json = (await res.json()) as HomeSnapshot & { error?: string; runner?: boolean; host?: string };
   if (res.status === 401) throw new Error("ログインが必要です");
@@ -44,8 +49,11 @@ async function call(op: string, extra?: Record<string, unknown>) {
 }
 
 export async function pullHome() {
-  const res = await fetch(endpoint(), {
-    credentials: "include",
+  const url = endpoint();
+  const signed = HOSTED_WEB_ENABLED ? await hostedSignedHeaders("GET", url) : {};
+  const res = await fetch(url, {
+    credentials: HOSTED_WEB_ENABLED ? "omit" : "include",
+    headers: signed,
   });
   const json = (await res.json()) as HomeSnapshot & { error?: string; runner?: boolean; host?: string };
   if (res.status === 401) throw new Error("ログインが必要です");
@@ -71,8 +79,11 @@ export async function serverScene(sceneId: string) {
 }
 
 export async function pullAnalysis(from: string, to: string) {
-  const res = await fetch(`${getControlUrl()}/api/analysis?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, {
-    credentials: "include",
+  const url = `${getControlUrl()}/api/analysis?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+  const signed = HOSTED_WEB_ENABLED ? await hostedSignedHeaders("GET", url) : {};
+  const res = await fetch(url, {
+    credentials: HOSTED_WEB_ENABLED ? "omit" : "include",
+    headers: signed,
   });
   const json = (await res.json()) as {
     error?: string;
