@@ -1,5 +1,8 @@
 import type { DatabaseSync } from "node:sqlite";
-import { ensureLanOwnerTable } from "../lan-owner.ts";
+
+function ensureLanOwnerTable(db: DatabaseSync): void {
+  db.exec("CREATE TABLE IF NOT EXISTS lan_owner_entries (entry TEXT PRIMARY KEY)");
+}
 
 export type EntryEvent =
   | { type: "joined"; from: string; into: string }
