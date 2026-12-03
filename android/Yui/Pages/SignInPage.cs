@@ -2,6 +2,7 @@ using Yui.Services;
 
 namespace Yui.Pages;
 
+/// <summary>Layer 1: the parent signs in with Google and starts a home; a person who already has one on another device (iPhone, Mac, another phone) joins from layer 2 without signing in first.</summary>
 public sealed class SignInPage : ContentPage
 {
 	public SignInPage()
@@ -12,6 +13,8 @@ public sealed class SignInPage : ContentPage
 			await Account.Current.SignInAsync(Ui.Activity);
 			Ui.Restart();
 		});
+		var join = new Button { Text = "別の端末から参加する" };
+		join.Clicked += (_, _) => Application.Current!.Windows[0].Page = new JoinPage(handOver: false);
 		Content = new VerticalStackLayout
 		{
 			VerticalOptions = LayoutOptions.Center, Spacing = 16, Padding = 24,
@@ -20,6 +23,8 @@ public sealed class SignInPage : ContentPage
 				new Label { Text = "結", FontSize = 40, HorizontalTextAlignment = TextAlignment.Center },
 				Ui.Note("結のサーバーはGoogleのアカウントもメールアドレスも持ちません。ログインはこの端末の中で完結します。"),
 				button,
+				Ui.Note("すでにiPhone・Mac・ほかのスマホで結を使っている場合は、ログインせずに下のボタンから参加してください。ここでログインすると、別の新しい家ができてしまいます。"),
+				join,
 			},
 		};
 	}
