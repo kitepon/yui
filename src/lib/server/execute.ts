@@ -166,6 +166,8 @@ export async function executeScene(
       }
     }
     if (!hit) continue;
+    // Never unlock physical door locks via Alexa scenes; only Alexa.LockController.Unlock may unlock (SEC-133).
+    if (source === "alexa" && device.kind === "lock" && patch.on === false) continue;
     try {
       cur = await executeDevice(homeId, cur, device, patch, log);
     } catch {

@@ -1,9 +1,18 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { alexaTokenHash } from "./alexa-token-hash";
 import { getSqlite } from "./sqlite";
 
+function safeEqual(a: string, b: string): boolean {
+  const ba = Buffer.from(a, "utf8");
+  const bb = Buffer.from(b, "utf8");
+  return ba.length === bb.length && timingSafeEqual(ba, bb);
+}
+
 export function alexaOAuthConfigured() {
-  return Boolean(process.env.ALEXA_CLIENT_ID?.trim() && process.env.ALEXA_CLIENT_SECRET?.trim());
+  return Boolean(
+    process.env.ALEXA_CLIENT_ID?.trim() &&
+      (process.env.ALEXA_CLIENT_SECRET_SHA256?.trim() || process.env.ALEXA_CLIENT_SECRET?.trim()),
+  );
 }
 
 export function alexaClientId() {
@@ -79,7 +88,12 @@ export function refreshAlexaTokens(refreshToken: string) {
 }
 
 export function verifyAlexaClient(id: string, secret?: string) {
-  if (id !== alexaClientId()) return false;
-  if (secret !== undefined && secret !== alexaClientSecret()) return false;
-  return true;
+  if (!safeEqual(id, alexaClientId())) return false;
+  if (secret === undefined) return true;
+  const expectedHash = process.env.ALEXA_CLIENT_SECRET_SHA256?.trim().toLowerCase();
+  if (expectedHash) {
+    const actualHash = createHash("sha256").update(secret, "utf8").digest("hex");
+    return safeEqual(actualHash, expectedHash);
+  }
+  return safeEqual(secret, alexaClientSecret());
 }

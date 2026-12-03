@@ -50,14 +50,13 @@ services:
     image: yuihome-switchbot-ble:local
     container_name: yuihome-switchbot-ble
     restart: unless-stopped
-    cap_add:
-      - NET_ADMIN
-      - NET_RAW
+    user: "1001"
+    cap_drop:
+      - ALL
     security_opt:
-      - apparmor:unconfined
+      - no-new-privileges:true
     volumes:
-      - /run/dbus:/run/dbus
-      - /var/run/dbus:/var/run/dbus
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
     environment:
       TZ: ${TZ:-Asia/Tokyo}
       SWITCHBOT_BLE_BIND: "0.0.0.0"

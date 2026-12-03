@@ -158,7 +158,6 @@ export const SCENES: Scene[] = [
       { match: { kind: "light", room: "リビング" }, patch: { on: true, brightness: 80 } },
       { match: { kind: "ac", room: "リビング" }, patch: { on: true, mode: "cool", targetTemp: 26 } },
       { match: { kind: "curtain" }, patch: { on: true, position: 70 } },
-      { match: { kind: "lock" }, patch: { on: false } },
     ],
   },
   {
