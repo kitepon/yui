@@ -13,6 +13,15 @@ final class Hosted {
     static let googleClientId = "916284233737-09v748ukr3f48v56fgfqj8et7kgqt15d.apps.googleusercontent.com"
     static let productIds = ["dev.kitepon.yuihome.subscription.monthly", "dev.kitepon.yuihome.subscription.annual"]
 
+    /// The home server. Debug builds take `-yui-origin <url>` (staging over a loopback forward; the library allows cleartext only for 127.0.0.1/localhost).
+    nonisolated static let origin: URL = {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-yui-origin"), i + 1 < args.count, let url = URL(string: args[i + 1]) { return url }
+        #endif
+        return URL(string: "https://yuihome.kitepon.dev")!
+    }()
+
     let keys: DeviceKeys
     let client: KeyholeClient
     let form: LocalForm
@@ -21,7 +30,7 @@ final class Hosted {
     private init() {
         let keys = DeviceKeys()
         // The constants are fixed in this file; a throw here is a typo in them, not a runtime state.
-        let client = try! KeyholeClient(origin: URL(string: "https://yuihome.kitepon.dev/api/")!, appId: Self.appId, keys: keys)
+        let client = try! KeyholeClient(origin: Self.origin.appending(path: "api/"), appId: Self.appId, keys: keys)
         let apple = AppleRules(bundleIds: [Self.appId], products: Self.productIds)
         let rules = LocalRules(apple: apple, audiences: [Self.appId, Self.servicesId], appId: Self.appId)
         let keyholes = try! LocalKeyholes(

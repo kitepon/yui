@@ -66,3 +66,5 @@ Removed with this change: `GoogleSignIn.swift` and `AppleSignIn.swift` (server-m
 - A refund or cancel is seen only when the date runs out (the stated limit of the contract).
 - The local network is denied: `local_network_denied` is shown with `LocalWords.ja` and a Settings button.
 - A library `LoginBillingError` is shown by its code; no token, subject, e-mail or name is logged.
+
+Debug only: `Hosted.origin` takes the launch argument `-yui-origin <url>` (staging through a loopback forward, `http://127.0.0.1:18869`); Release always uses `https://yuihome.kitepon.dev`. `Hosted.client` and `YuiClient` read the same origin.

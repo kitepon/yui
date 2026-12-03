@@ -2,7 +2,7 @@ import Foundation
 
 struct YuiClient {
     static let shared = YuiClient()
-    let origin = URL(string: "https://yuihome.kitepon.dev")!
+    let origin = Hosted.origin
 
     func home() async throws -> HomeSnapshot {
         try await send(path: "/api/home", method: "GET")
