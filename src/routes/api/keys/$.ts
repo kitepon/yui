@@ -15,7 +15,7 @@ function corsFor(request: Request, res: Response) {
   return res;
 }
 
-// keys/start, accept, admit, others, leave, me (the library matches the end of the path).
+// keys/start, accept, admit, others, leave, me, recovery, recover (the library matches the end of the path).
 async function serve(request: Request) {
   if (!hostedEnabled()) return new Response("Not Found", { status: 404 });
   if (request.method === "OPTIONS") return corsFor(request, new Response(null, { status: 204 }));
