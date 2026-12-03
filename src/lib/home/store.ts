@@ -443,7 +443,8 @@ export const useHome = create<HomeState>()(
         return {
           ...current,
           ...p,
-          credentials: { ...EMPTY_CREDENTIALS, ...p.credentials },
+          // Never rehydrate plaintext vendor credentials from browser storage (SEC-130).
+          credentials: { ...EMPTY_CREDENTIALS },
           rooms: p.rooms?.length ? p.rooms : [...DEFAULT_ROOMS],
           overrides: p.overrides ?? {},
           deviceOrder: p.deviceOrder ?? {},
@@ -456,7 +457,7 @@ export const useHome = create<HomeState>()(
         };
       },
       partialize: (s) => ({
-        credentials: s.credentials,
+        // Omit credentials from localStorage/IndexedDB persistence (SEC-130).
         devices: s.devices,
         climate: s.climate,
         connectors: s.connectors,
