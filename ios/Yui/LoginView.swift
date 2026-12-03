@@ -25,7 +25,7 @@ struct LoginView: View {
                 if session.phase == .choosing {
                     choosing
                 } else {
-                    Text("Appleでログインして始めます。以前の結のアカウントがある方も、まずここから入って引き継ぎます。")
+                    Text("はじめての方は、Appleでログインして始めます。以前の結のアカウントがある方も、まずここから入って引き継ぎます。")
                         .font(.system(size: 14))
                         .foregroundStyle(YuiTheme.muted)
                         .padding(.top, 7)
@@ -36,6 +36,16 @@ struct LoginView: View {
                     .frame(height: 57)
                     .disabled(session.busy)
                     .padding(.top, 29)
+                    Text("すでに結を使っている方（Androidの方を含む）は、ここでは新しく始めず、下のボタンからお使いの家に参加してください。")
+                        .font(.system(size: 13))
+                        .foregroundStyle(YuiTheme.muted)
+                        .padding(.top, 22)
+                    Button("別の端末から参加する") { joining = true }
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(YuiTheme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .padding(.top, 4)
+                        .disabled(session.busy)
                 }
 
                 if let error = session.error {

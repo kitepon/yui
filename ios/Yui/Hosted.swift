@@ -10,7 +10,10 @@ final class Hosted {
     static let shared = Hosted()
     static let appId = "dev.kitepon.yuihome"
     static let servicesId = "dev.kitepon.yuihome.web"
+    static let googleWebClientId = "916284233737-d1526ubmm33ba181rsk68vk91jk3248c.apps.googleusercontent.com"
     static let googleClientId = "916284233737-09v748ukr3f48v56fgfqj8et7kgqt15d.apps.googleusercontent.com"
+    /// Cross-OS join: the Services ID answers a browser/Android Apple request, both Google clients answer Android and iOS Google requests.
+    static let audiences = [appId, servicesId, googleWebClientId, googleClientId]
     static let productIds = ["dev.kitepon.yuihome.subscription.monthly", "dev.kitepon.yuihome.subscription.annual"]
 
     /// The home server. Debug builds take `-yui-origin <url>` (staging over a loopback forward; the library allows cleartext only for 127.0.0.1/localhost).
@@ -32,7 +35,7 @@ final class Hosted {
         // The constants are fixed in this file; a throw here is a typo in them, not a runtime state.
         let client = try! KeyholeClient(origin: Self.origin.appending(path: "api/"), appId: Self.appId, keys: keys)
         let apple = AppleRules(bundleIds: [Self.appId], products: Self.productIds)
-        let rules = LocalRules(apple: apple, audiences: [Self.appId, Self.servicesId], appId: Self.appId)
+        let rules = LocalRules(apple: apple, audiences: Self.audiences, googleClientId: Self.googleClientId, appId: Self.appId)
         let keyholes = try! LocalKeyholes(
             appId: Self.appId, keys: keys,
             leave: { try await client.leave() },
