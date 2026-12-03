@@ -56,6 +56,9 @@ public sealed class Account : IRequestSigner
 	/// <summary>The parent's add for this device's key, taken from a QR or a return link: sent to the entry's keys/accept, then this key is in the entry.</summary>
 	public Task<KeyholeEntry> SendAddAsync(KeyholeAdd add) => keyholes.SendAddAsync(add);
 
+	/// <summary>Contract 1.69 (c): a registered child promotes itself to parent. The library checks a fresh same-account sign-in against the account bound to this device's key; the prior parent devices are signed out, the other children stay.</summary>
+	public Task RecoverParentAsync(Android.App.Activity activity) => Local.RecoverParentAsync(activity, Local.KeptSignIn()!.Provider, keyholes);
+
 	/// <summary>Sign out: the key leaves its entry (the last device leaving deletes the home at once), then the sign-in is dropped.</summary>
 	public async Task SignOutAsync()
 	{

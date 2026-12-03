@@ -65,7 +65,7 @@ public sealed class JoinPage : ContentPage
 			qr.IsVisible = copy.IsVisible = true;
 			var png = new PngByteQRCode(new QRCodeGenerator().CreateQrCode(request.Qr, QRCodeGenerator.ECCLevel.M)).GetGraphic(8);
 			qr.Source = ImageSource.FromStream(() => new MemoryStream(png));
-			code.Text = request.Code;
+			code.Text = await request.BoundCodeAsync(Ui.Activity); // a keyed request has no plain code (contract 1.65)
 			status.Text = "親の端末の結で「他の端末を追加」を開き、このQRを読み取ってください。";
 			await Finish(await request.AwaitOutcomeAsync());
 		});

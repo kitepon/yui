@@ -22,6 +22,15 @@ public sealed class AdmitPage : ContentPage
 		var code = new Entry { Placeholder = "参加コード（リンク）を貼り付け" };
 		var paste = new Button { Text = "コードで参加させる" };
 		paste.Clicked += async (_, _) => await Ui.RunAsync(this, () => Joins.AnswerAsync(this, code.Text?.Trim() ?? ""));
+		var replace = new Button { Text = "置き換える端末のコードに答える（親の復旧後）" };
+		replace.Clicked += async (_, _) => await Ui.RunAsync(this, async () =>
+		{
+			var link = await Account.Current.Local.AnswerReplacementCodeAsync(Ui.Activity, code.Text?.Trim() ?? "", async _ =>
+				await MainThread.InvokeOnMainThreadAsync(() => DisplayAlertAsync("端末を置き換える", "心当たりのある端末だけ許可してください。許可すると、相手の端末がこの家の子として加わります。", "許可する", "やめる")));
+			if (link is null) return;
+			await Clipboard.SetTextAsync(link.ToString());
+			await DisplayAlertAsync("返信のリンクをコピーしました", "置き換える端末で、そのリンクを開いてください。", "OK");
+		});
 		var close = new Button { Text = "閉じる" };
 		close.Clicked += async (_, _) => await Navigation.PopModalAsync();
 		Content = new ScrollView
@@ -33,7 +42,7 @@ public sealed class AdmitPage : ContentPage
 				{
 					Ui.Title("他の端末を追加"),
 					Ui.Note("追加したい端末（別のスマホ、iPad、Mac、ブラウザ）の結に出るQRを読み取ります。ブラウザの結は、ここで許可した端末だけが使えます。"),
-					scan, code, paste, close,
+					scan, code, paste, replace, close,
 				},
 			},
 		};
