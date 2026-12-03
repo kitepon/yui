@@ -89,10 +89,10 @@ export async function odelicControl(device: Device, cmd: { on?: boolean }) {
     throw new Error(`${device.name} はオンとオフだけを操作できます`);
   }
   const address = device.nativeId?.trim();
-  if (!address) {
+  if (!address || address.includes("/") || address.includes("..")) {
     throw new Error(`${device.name} の宛先が分かりません。接続タブで一度同期してください。`);
   }
-  const result = (await bridgeFetch(`/lights/${address}/${cmd.on ? "on" : "off"}`, {
+  const result = (await bridgeFetch(`/lights/${encodeURIComponent(address)}/${cmd.on ? "on" : "off"}`, {
     method: "POST",
   })) as { sent?: boolean; deferred?: boolean };
 

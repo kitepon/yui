@@ -404,8 +404,12 @@ export function buildDaikinWrite(device: Device, cmd: DaikinCmd): DsiotWrite[] {
 
 export async function daikinControl(device: Device, cmd: DaikinCmd) {
   const host = device.nativeId?.trim();
-  if (!host) {
+  if (!host || /[/?#@\s]/.test(host)) {
     throw new Error(`${device.name} の宛先が分かりません。接続タブで一度同期してください。`);
+  }
+  const configured = configuredAddrs();
+  if (configured.length > 0 && !configured.some((c) => c.host === host)) {
+    throw new Error(`${device.name} の宛先は許可されたダイキン一覧にありません`);
   }
   const entities = buildDaikinWrite(device, cmd);
   if (!entities.length) return;
