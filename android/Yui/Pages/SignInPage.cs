@@ -23,6 +23,7 @@ public sealed class SignInPage : ContentPage
 				new Label { Text = "結", FontSize = 40, HorizontalTextAlignment = TextAlignment.Center },
 				Ui.Note("結のサーバーはGoogleのアカウントもメールアドレスも持ちません。ログインはこの端末の中で完結します。"),
 				button,
+				Ui.Note("初回 1 か月無料（無料期間のあとは月額 100 円 / 年額 1,000 円。Google Play でいつでも解約できます）"),
 				Ui.Note("すでにiPhone・Mac・ほかのスマホで結を使っている場合は、ログインせずに下のボタンから参加してください。ここでログインすると、別の新しい家ができてしまいます。"),
 				join,
 			},
