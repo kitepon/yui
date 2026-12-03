@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { auth } from "@/lib/auth/server";
 import { revokeAppleLogin } from "@/lib/server/apple-login";
 import { ClaimError, claimLegacyHome } from "@/lib/server/hosted/claim";
+import { verifySocialClaimUserId } from "@/lib/server/hosted/claim-proof";
 import { hostedEnabled } from "@/lib/server/hosted/config";
 import { resolveHostedOwner } from "@/lib/server/hosted/library";
 import { getSqlite } from "@/lib/server/sqlite";
@@ -12,23 +13,25 @@ function windowOpen() {
   return Number.isFinite(until) && Date.now() < until;
 }
 
-/** The old login, once: Apple or Google identity token, or e-mail + password. Better Auth is the legacy checker; whatever it creates for an unknown person is removed. */
+/** The old login, once: Apple or Google identity token (verified with JWKS + nonce), or e-mail + password via Better Auth. */
 async function legacyUserId(proof: Record<string, unknown>) {
   const db = getSqlite();
-  const before = new Set((db.prepare('SELECT id FROM "user"').all() as { id: string }[]).map((r) => r.id));
-  let id: string | undefined;
+  if (proof.method === "apple" || proof.method === "google") {
+    const idToken = typeof proof.idToken === "string" ? proof.idToken : "";
+    const nonce = typeof proof.nonce === "string" ? proof.nonce : undefined;
+    return verifySocialClaimUserId(db, proof.method, idToken, nonce);
+  }
   if (proof.method === "password") {
+    const before = new Set((db.prepare('SELECT id FROM "user"').all() as { id: string }[]).map((r) => r.id));
     const res = await auth.api.signInEmail({ body: { email: String(proof.email ?? ""), password: String(proof.password ?? "") } });
-    id = res?.user?.id;
-  } else if (proof.method === "apple" || proof.method === "google") {
-    const res = await auth.api.signInSocial({ body: { provider: proof.method, idToken: { token: String(proof.idToken ?? "") } } });
-    id = (res as { user?: { id?: string } } | undefined)?.user?.id;
+    const id = res?.user?.id;
+    if (id && !before.has(id)) {
+      db.prepare('DELETE FROM "user" WHERE id = ?').run(id); // a stranger's sign-in made a new user: nothing to claim, and nothing to keep
+      return undefined;
+    }
+    return id;
   }
-  if (id && !before.has(id)) {
-    db.prepare('DELETE FROM "user" WHERE id = ?').run(id); // a stranger's sign-in made a new user: nothing to claim, and nothing to keep
-    return undefined;
-  }
-  return id;
+  return undefined;
 }
 
 export const Route = createFileRoute("/api/claim")({
