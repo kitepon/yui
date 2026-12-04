@@ -19,6 +19,8 @@ struct JoinWantView: View {
     @State private var message: String?
     @State private var provider: String?
     @State private var handOver = false
+    @State private var code: String?
+    @State private var issuing = false
 
     var body: some View {
         ScrollView {
@@ -57,10 +59,19 @@ struct JoinWantView: View {
                             .background(.white, in: RoundedRectangle(cornerRadius: 12))
                             .accessibilityLabel("参加用のQRコード")
                     }
-                    if let code = request.code {
-                        Text("カメラで読めない場合は、このリンクを開くか、コピーして貼り付けます")
-                            .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
-                        Button("リンクをコピー") { UIPasteboard.general.string = code }
+                    Text("カメラで読めない場合は、参加コードを親の端末へ貼り付けます")
+                        .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
+                    if let code {
+                        Text(code)
+                            .font(.system(size: 11, design: .monospaced)).foregroundStyle(YuiTheme.fg)
+                            .textSelection(.enabled)
+                            .padding(12).background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 14))
+                        Button("参加コードをコピー") { UIPasteboard.general.string = code }
+                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(YuiTheme.accent)
+                    } else {
+                        // A keyed request's code needs one more sign-in (SEC-116), so it is issued on request.
+                        Button("参加コードを表示（もう一度サインインします）") { Task { await issue(request) } }
+                            .disabled(issuing)
                             .font(.system(size: 14, weight: .semibold)).foregroundStyle(YuiTheme.accent)
                     }
                     ProgressView("読み取りを待っています").tint(YuiTheme.accent)
@@ -101,10 +112,23 @@ struct JoinWantView: View {
         }
     }
 
+    private func issue(_ request: LocalRequest) async {
+        issuing = true
+        defer { issuing = false }
+        do {
+            code = try await request.boundCode()
+            message = nil
+        } catch {
+            if case let failure as LoginBillingError = error, failure.code == "signin_cancelled" || failure.code == "request_gone" { return }
+            message = SessionStore.words(error)
+        }
+    }
+
     private func wait(_ provider: String) async {
         do {
             let made = try await Hosted.shared.form.makeRequest(provider: provider, handOver: handOver)
             request = made
+            code = made.code
             await finish(try await made.awaitOutcome())
         } catch {
             if case let failure as LoginBillingError = error, failure.code == "request_gone" { return }
@@ -161,10 +185,10 @@ struct JoinAnswerView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                 }
                 #endif
-                TextField("参加リンクを貼り付け", text: $text)
+                TextField("参加コードを貼り付け", text: $text)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .padding(14).background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                Button("このリンクで追加") { Task { await answer(text) } }
+                Button("このコードで追加") { Task { await answer(text) } }
                     .disabled(busy || text.isEmpty)
                     .font(.system(size: 14, weight: .semibold)).foregroundStyle(YuiTheme.accent)
                 if let message { Text(message).font(.system(size: 13)).foregroundStyle(YuiTheme.mint) }
@@ -194,7 +218,7 @@ struct JoinAnswerView: View {
 
     private func answer(_ payload: String) async {
         guard isLibraryQR(payload) else {
-            message = "読み取れない形式です。追加する端末に出ているQRかリンクを使ってください"
+            message = "読み取れない形式です。追加する端末に出ているQRか参加コードを使ってください"
             return
         }
         busy = true
