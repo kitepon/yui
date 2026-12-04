@@ -1,6 +1,6 @@
 # Yui Apple app (ios/): function and data-flow diagram (target)
 
-Module: `docs/architecture/modules/apple-app/module.json`. Overall contract: `docs/hosted-login-billing-contract.md` (section numbers below are its). Library: login-billing Swift part, tag v0.29.5 exact (SwiftPM, product `LoginBilling`).
+Module: `docs/architecture/modules/apple-app/module.json`. Overall contract: `docs/hosted-login-billing-contract.md` (section numbers below are its). Library: login-billing Swift part, tag v0.30.1 exact (SwiftPM, product `LoginBilling`).
 Status: TARGET. The code at main (Better Auth bearer token, server billing, `ApplePurchaseRecovery`) is replaced by this; this file is the source of truth for the change and is updated before the code.
 Scope: one app (iPhone, iPad, Mac Catalyst), hosted origin `https://yuihome.kitepon.dev` only. Self-hosters use the Web UI. No secret in the build beyond what the library needs (Services ID, bundle id, Google iOS client id are public identifiers).
 

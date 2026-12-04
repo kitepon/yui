@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/kitepon/login-billing.git",
       "state" : {
-        "revision" : "30f8aa4751910d3f2df8b3b4c00ee8a80324131f",
-        "version" : "0.29.5"
+        "revision" : "57d901f8142000ca50a6aa3869cd433ec63f27df",
+        "version" : "0.30.1"
       }
     }
   ],
