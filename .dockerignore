@@ -12,3 +12,6 @@
 !src/lib/home
 !src/lib/home/lan-udp.ts
 !src/lib/home/tuya-lan-forward.ts
+!node_modules
+!node_modules/@kitepon
+!node_modules/@kitepon/**

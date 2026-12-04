@@ -29,6 +29,7 @@ function HostedBrowserLogin({ next }: { next: string }) {
   const [req, setReq] = useState<HostedBrowserRequest | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -81,7 +82,21 @@ function HostedBrowserLogin({ next }: { next: string }) {
             >
               この端末の結アプリで開く
             </a>
-            <Button type="button" variant="outline" className="w-full" onClick={() => setReq(null)}>
+            <div className="space-y-2">
+              <p className="text-sm text-muted">
+                カメラが使えない時は、このコードをコピーして、スマホの結アプリ「他の端末を追加」に貼り付けます。
+              </p>
+              <p className="select-all break-all rounded-md border border-border p-2 font-mono text-xs text-fg">{req.qr}</p>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => void navigator.clipboard.writeText(req.qr).then(() => setCopied(true))}
+              >
+                {copied ? "コピーしました" : "コードをコピー"}
+              </Button>
+            </div>
+            <Button type="button" variant="outline" className="w-full" onClick={() => { setReq(null); setCopied(false); }}>
               やり直す
             </Button>
           </div>
