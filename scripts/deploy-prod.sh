@@ -50,6 +50,9 @@ SHA=$(git -C "$ROOT" rev-parse --short HEAD)
 TAG=$(date +%Y%m%d)-$SHA
 IMAGE="$NAME:$TAG"
 
+# 結のサーバーが使う共通ライブラリ（非公開）を、決めた版と sha256 で node_modules に置く。
+"$ROOT/scripts/fetch-login-billing.sh"
+
 echo "[deploy] vite build (node-server)"
 export NITRO_PRESET=node-server
 export VITE_AUTH_ENABLED=true
@@ -70,7 +73,7 @@ if [ -n "$BUILD_ON_HOST" ]; then
   echo "[deploy] image $IMAGE on $HOST ($PLATFORM)"
   ssh "$HOST" "rm -rf $CONTEXT && mkdir -p $CONTEXT"
   tar -C "$ROOT" -cf - Dockerfile .dockerignore .output package.json certs/apple \
-    scripts/hosted-metrics.mjs src/lib/home/lan-udp.ts src/lib/home/tuya-lan-forward.ts |
+    scripts/hosted-metrics.mjs src/lib/home/lan-udp.ts src/lib/home/tuya-lan-forward.ts node_modules/@kitepon |
     ssh "$HOST" "tar -C $CONTEXT -xf -"
   ssh "$HOST" "docker build --pull --platform $PLATFORM -t $IMAGE $CONTEXT"
   ssh "$HOST" "rm -rf $CONTEXT"
