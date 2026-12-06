@@ -287,15 +287,17 @@ struct SettingsView: View {
                     .foregroundStyle(YuiTheme.bg)
             }
             #endif
-            Text("親の端末をなくした・壊れたときは、登録済みの子の端末から親に昇格できます。以前の親の端末は家から外れます。")
-                .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
-            Button { confirmRecover = true } label: {
-                Label("この端末を親にする", systemImage: "person.badge.key")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(YuiTheme.accent)
-                    .frame(maxWidth: .infinity, minHeight: 50)
+            if session.role != .parent {
+                Text("親の端末をなくした・壊れたときは、登録済みの子の端末から親に昇格できます。以前の親の端末は家から外れます。")
+                    .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
+                Button { confirmRecover = true } label: {
+                    Label("この端末を親にする", systemImage: "person.badge.key")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(YuiTheme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .disabled(session.busy)
             }
-            .disabled(session.busy)
             if let note = session.recoveryNote {
                 Text(note).font(.system(size: 12)).foregroundStyle(YuiTheme.mint)
             }
