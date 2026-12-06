@@ -50,6 +50,13 @@ public sealed class Account : IRequestSigner
 	/// <summary>The parent button of layer 1: Google only. Apple is offered on the join screen, where the other device's account decides.</summary>
 	public Task SignInAsync(Android.App.Activity activity) => Local.SignInLocalAsync(activity, "google");
 
+	/// <summary>Layer 1 in one tap: sign in, then start the entry when this key is in none (single sign-in, §11.12).</summary>
+	public async Task SignInAndStartAsync(Android.App.Activity activity)
+	{
+		await SignInAsync(activity);
+		if (await StateAsync() == SessionState.NoEntry) await StartHereAsync();
+	}
+
 	/// <summary>"Start here" on the first device: a new entry with this device as its parent.</summary>
 	public Task<KeyholeEntry> StartHereAsync() => keyholes.StartAsync();
 
