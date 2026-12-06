@@ -13,8 +13,6 @@ enum ConnectionSyncPhase: Equatable {
 enum EntryPhase: Equatable {
     /// No kept sign-in.
     case signedOut
-    /// Signed in with Apple, but the server knows no key of this device: start here or join an entry.
-    case choosing
     /// Started a new entry; the legacy claim is offered before the first home is made.
     case claiming
     case ready
@@ -27,6 +25,8 @@ final class SessionStore: ObservableObject {
     @Published var error: String?
     @Published var busy = false
     @Published var recoveryNote: String?
+    /// This device's role in its entry (nil until known).
+    @Published var role: KeyholeRole?
     @Published var syncPhases: [String: ConnectionSyncPhase] = [:]
     @Published var homeRefreshError: String?
     @Published var analysis: AnalysisData?
@@ -75,29 +75,33 @@ final class SessionStore: ObservableObject {
     func signInWithApple() async {
         await run {
             try await Hosted.shared.form.signInLocal("apple")
-            await self.enter()
+            await self.enter(startIfNew: true)
         }
     }
 
-    /// Loads the home. An entry that does not know this device's key answers 401: the person chooses start or join.
-    func enter() async {
+    /// Loads the home. An entry that does not know this device's key answers 401: after the Layer 1 sign-in it starts a new entry
+    /// at once (§11.12: no second choice); anywhere else the device is signed out (joining goes through Layer 2).
+    func enter(startIfNew: Bool = false) async {
         do {
             home = try await YuiClient.shared.home()
+            role = try? await Hosted.shared.client.me().role // unknown role only keeps the parent-promotion button visible
             phase = .ready
             await reportPaidUntil()
             await loadProducts()
         } catch YuiError.unauthorized {
             home = nil
-            phase = .choosing
+            if startIfNew {
+                do {
+                    _ = try await Hosted.shared.client.start()
+                    phase = .claiming
+                } catch {
+                    self.error = Self.words(error)
+                }
+            } else {
+                phase = .signedOut
+            }
         } catch {
             self.error = Self.words(error)
-        }
-    }
-
-    func startHere() async {
-        await run {
-            _ = try await Hosted.shared.client.start()
-            self.phase = .claiming
         }
     }
 
@@ -119,6 +123,7 @@ final class SessionStore: ObservableObject {
         guard let kept = await Hosted.shared.form.keptSignIn() else { error = "ログインが見つかりません。もう一度ログインしてください"; return }
         await run {
             let entry = try await Hosted.shared.form.recoverParent(kept.provider, using: Hosted.shared.client)
+            self.role = entry.role
             self.recoveryNote = entry.role == .parent ? "この端末が親になりました" : "この端末は子のままです"
         }
     }
@@ -437,16 +442,17 @@ final class SessionStore: ObservableObject {
         Task { try? await Hosted.shared.form.signOutLocal() }
     }
 
-    /// The server does not know this device's key: offer start or join.
+    /// The server does not know this device's key: back to Layer 1.
     private func lostEntry() {
         forget()
-        phase = .choosing
+        phase = .signedOut
     }
 
     private func forget() {
         homeRevision += 1
         homeRefreshError = nil
         home = nil
+        role = nil
         syncPhases = [:]
         analysis = nil
         products = []

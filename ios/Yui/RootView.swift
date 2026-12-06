@@ -9,7 +9,7 @@ struct RootView: View {
             switch session.phase {
             case .ready: MainTabs()
             case .claiming: ClaimView()
-            case .choosing, .signedOut: LoginView()
+            case .signedOut: LoginView()
             }
         }
         .environmentObject(session)
