@@ -22,41 +22,37 @@ struct LoginView: View {
                     .tracking(3.5)
                     .foregroundStyle(YuiTheme.accent)
                     .padding(.top, 6)
-                Text(session.phase == .choosing ? "この端末を、家につなぎます。" : "家に、ただいま。")
+                Text("家に、ただいま。")
                     .font(.system(size: 32, weight: .semibold, design: .rounded))
                     .foregroundStyle(YuiTheme.fg)
                     .padding(.top, 12)
 
-                if session.phase == .choosing {
-                    choosing
-                } else {
-                    Text("はじめての方は、Appleでログインして始めます。以前の結のアカウントがある方も、まずここから入って引き継ぎます。")
-                        .font(.system(size: 14))
-                        .foregroundStyle(YuiTheme.muted)
-                        .padding(.top, 7)
-                    Text(LoginNotice.freeTrial)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(YuiTheme.mint)
-                        .padding(.top, 14)
-                        .accessibilityIdentifier("free-trial-banner")
-                    AppleSignInButton {
-                        Task { await session.signInWithApple() }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 57)
-                    .disabled(session.busy)
+                Text("はじめての方は、Appleでログインして始めます。以前の結のアカウントがある方も、まずここから入って引き継ぎます。")
+                    .font(.system(size: 14))
+                    .foregroundStyle(YuiTheme.muted)
+                    .padding(.top, 7)
+                Text(LoginNotice.freeTrial)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(YuiTheme.mint)
                     .padding(.top, 14)
-                    Text("すでに結を使っている方（Androidの方を含む）は、ここでは新しく始めず、下のボタンからお使いの家に参加してください。")
-                        .font(.system(size: 13))
-                        .foregroundStyle(YuiTheme.muted)
-                        .padding(.top, 22)
-                    Button("別の端末から参加する") { joining = true }
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(YuiTheme.accent)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                        .padding(.top, 4)
-                        .disabled(session.busy)
+                    .accessibilityIdentifier("free-trial-banner")
+                AppleSignInButton {
+                    Task { await session.signInWithApple() }
                 }
+                .frame(maxWidth: .infinity)
+                .frame(height: 57)
+                .disabled(session.busy)
+                .padding(.top, 14)
+                Text("すでに結を使っている方（Androidの方を含む）は、ここでは新しく始めず、下のボタンからお使いの家に参加してください。")
+                    .font(.system(size: 13))
+                    .foregroundStyle(YuiTheme.muted)
+                    .padding(.top, 22)
+                Button("別の端末から参加する") { joining = true }
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(YuiTheme.accent)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .padding(.top, 4)
+                    .disabled(session.busy)
 
                 if let error = session.error {
                     Text(error)
@@ -73,36 +69,6 @@ struct LoginView: View {
         .background(YuiTheme.bg.ignoresSafeArea())
         .sheet(isPresented: $joining) {
             JoinWantView().environmentObject(session)
-        }
-    }
-
-    private var choosing: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("はじめての方は「ここから始める」を選びます。すでに別の端末で結を使っている方は、その端末から参加します。")
-                .font(.system(size: 14))
-                .foregroundStyle(YuiTheme.muted)
-            choice("ここから始める", systemImage: "house") { Task { await session.startHere() } }
-            choice("別の端末の家に参加する", systemImage: "qrcode") { joining = true }
-            Button("別のAppleアカウントでログインする") { session.signOut() }
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(YuiTheme.muted)
-                .frame(maxWidth: .infinity, minHeight: 50)
-        }
-        .padding(.top, 7)
-        .disabled(session.busy)
-    }
-
-    private func choice(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Spacer()
-                Label(title, systemImage: systemImage)
-                Spacer()
-            }
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(YuiTheme.bg)
-            .frame(height: 57)
-            .background(YuiTheme.accent, in: RoundedRectangle(cornerRadius: 17))
         }
     }
 

@@ -22,7 +22,7 @@ iPadはiPadシミュレーターをdestinationに指定する。Macは`platform=
 
 ## ログインと端末
 
-ログインは共通ライブラリ login-billing（SwiftPM、タグ v0.28.0 を固定）の Sign in with Apple だけで行う。端末の鍵は Keychain（この端末のみ）に置き、家への呼び出しはすべて `Login-Billing-Key` の署名つきで送る。サーバーはメールもトークンも持たない。
+ログインは共通ライブラリ login-billing（SwiftPM、タグ v0.30.1 を固定）の Sign in with Apple だけで行う。端末の鍵は Keychain（この端末のみ）に置き、家への呼び出しはすべて `Login-Billing-Key` の署名つきで送る。サーバーはメールもトークンも持たない。
 
 - 初めての端末は「ここから始める」、すでに結を使っている人は別の端末の QR を読んで参加する。iPad と Mac も自分で始められる。Mac は QR を出す側だけで、読み取りと追加は iPhone・iPad で行う。
 - 以前の結のアカウントは、始めた直後の画面で Apple・Google・メールのどれかで確かめて引き継ぐ（Google は yui-hosted の iOS クライアントでこの画面だけに使う）。

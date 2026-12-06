@@ -9,7 +9,7 @@ public sealed class JoinPage : ContentPage
 	private readonly bool handOver;
 	private Kitepon.LoginBilling.LocalRequest? request;
 	private readonly Image qr = new() { HeightRequest = 280, WidthRequest = 280, HorizontalOptions = LayoutOptions.Center, IsVisible = false };
-	private readonly Label code = new() { FontSize = 11, LineBreakMode = LineBreakMode.CharacterWrap };
+	private readonly Editor code = new() { FontSize = 11, IsReadOnly = true, AutoSize = EditorAutoSizeOption.TextChanges, IsVisible = false }; // selectable text beside the QR for a device with no camera (contract 1.70 §11.12)
 	private readonly Button copy;
 	private readonly Label status = new() { Text = "" };
 	private readonly VerticalStackLayout choice = new() { Spacing = 10 };
@@ -36,8 +36,8 @@ public sealed class JoinPage : ContentPage
 				{
 					Ui.Title(handOver ? "別の端末から引き継ぐ" : "別の端末から参加する"),
 					Ui.Note(handOver
-						? "前の端末の結で「他の端末を追加」を開き、ここのQRを読み取ってください。親の役目がこの端末に移ります。前の端末と同じWi-Fiにつないでおいてください。"
-						: "前の端末の結で「他の端末を追加」を開き、ここのQRを読み取ってください。前の端末と同じWi-Fiにつないでおいてください。"),
+						? "前の端末の結で「他の端末を追加」を開き、ここのQRを読み取ってください。親の役目がこの端末に移ります。前の端末と同じネットワーク（同じLAN）につないでおいてください。"
+						: "前の端末の結で「他の端末を追加」を開き、ここのQRを読み取ってください。前の端末と同じネットワーク（同じLAN）につないでおいてください。"),
 					Ui.Note("参加したい家の親の端末で使っているアカウント（AppleまたはGoogle）を選んでください。"), choice, qr, status, code, copy, close,
 				},
 			},
@@ -62,7 +62,7 @@ public sealed class JoinPage : ContentPage
 			request?.Dispose();
 			request = await Account.Current.Local.MakeRequestAsync(Ui.Activity, provider, handOver);
 			choice.IsVisible = false;
-			qr.IsVisible = copy.IsVisible = true;
+			qr.IsVisible = copy.IsVisible = code.IsVisible = true;
 			var png = new PngByteQRCode(new QRCodeGenerator().CreateQrCode(request.Qr, QRCodeGenerator.ECCLevel.M)).GetGraphic(8);
 			qr.Source = ImageSource.FromStream(() => new MemoryStream(png));
 			code.Text = await request.BoundCodeAsync(Ui.Activity); // a keyed request has no plain code (contract 1.65)
