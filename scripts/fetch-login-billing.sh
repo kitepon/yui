@@ -3,8 +3,8 @@
 # The package is private (no npm feed): the release asset is fetched with gh and checked against the pin.
 # One version for the server and both apps (docs/hosted-apps.md); change both lines together.
 set -eu
-VERSION=0.30.1
-SHA256=bf2301d5e508e3b9c7db1f2ad16d55a7c53033285e05b88ea6c7267ad60fe8b8
+VERSION=0.31.1
+SHA256=a9542aa167597af17668abe49df359acfc278d9da1318376fd37da6e3a3af9fb
 
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 DEST="$ROOT/node_modules/@kitepon/login-billing"
