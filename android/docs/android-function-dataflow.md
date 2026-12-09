@@ -21,6 +21,7 @@ First version (v1): sign-in, home control, vendor credentials, paid date, admit 
 
 | Function | Job | Input | Output / connection |
 |---|---|---|---|
+| Android launch branding | Draw the Yui lantern on the launcher and the startup screen | Play Store artwork and a dark warm background | Android launcher (including adaptive masks) and `Maui.SplashTheme` |
 | `Account.StateAsync` | signed-in state | `KeptSignIn()`, `Keyholes.PublicKey()`, `POST keys/me` (`{}`, signed; 200 `{entry, role}`, 401 = key in no entry) | SignedOut → sign-in; NoEntry (a kept sign-in whose key is in no entry, e.g. after a relaunch) → the "start here" screen, which offers nothing else; Ready → tabs. A failed check shows the reason and a retry |
 | `SignIn` | layer 1 (contract 1.68): the parent button signs in with Google (a note under it announces the store's first month free, then JPY 100 a month or 1,000 a year, cancel any time in Google Play: text only, the offer itself is a Play Console base-plan offer), then, in the same tap, starts the entry when the key is in none (`StartAsync`; no choice screen after sign-in, §11.12 Layer 1 item 1); next to it the Layer 2 buttons "別の端末から参加する" and "別の端末から引き継ぐ" need no sign-in and open `JoinRequest` (handOver false / true) | user tap | `SignInLocalAsync` binds the device key to the account; the Google token never reaches Yui and the app never sees it |
 | `YuiApi` | the only place that sends a request to Yui: builds the URL and body, adds the `Login-Billing-Key` value from `Keyholes.Header`, maps status codes; on 401 `{"error":"time_off","now":ms}` it calls `UseServerTime(now)` and signs once more, never a second retry | op + fields | `HomeSnapshot` or typed error; 401 → signed out, 403/409/404/400 → typed message |
@@ -48,6 +49,7 @@ First version (v1): sign-in, home control, vendor credentials, paid date, admit 
 5. **Admit.** QR scan or join link → `AdmitDevice` → library `keys/admit`.
 6. **Alexa.** `MakeLinkCode` → code on screen → person types it on the linking page.
 7. **Deletion.** `LeaveWarning` → `DeleteAccount` (order above).
+8. **Launch branding.** The canonical [Play Store PNG](../../docs/assets/play-store-icon-512.png) → MAUI adaptive foreground and splash image. The foreground occupies the central 72 dp of the 108 dp layer so the normal launcher viewport preserves the store composition. The dark warm backing fills the surrounding area. Android applies its launcher shape at display time.
 
 ## 4. Data ownership on the device
 
