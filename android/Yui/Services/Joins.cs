@@ -29,21 +29,42 @@ public static class Joins
 	public static bool IsAnswerable(string text) => LocalForm.IsLibraryQR(text) || text.Contains("#lbc1:", StringComparison.Ordinal);
 
 	/// <summary>This phone answers a QR or a join code: the person confirms, then the library sends the answer.</summary>
-	public static async Task AnswerAsync(Page page, string text)
+	public static async Task AnswerAsync(Page page, string text, Label status)
 	{
-		if (!IsAnswerable(text)) { await page.DisplayAlertAsync("結のコードではありません", "結の参加用のQRやコードを読み取ってください。", "OK"); return; }
-		var answered = await Account.Current.Local.AnswerAsync(Ui.Activity, text, async (string? role) =>
+		if (!IsAnswerable(text))
+		{
+			status.Text = "結の参加用のQRやコードを読み取ってください。";
+			return;
+		}
+
+		var account = Account.Current;
+		if ((await account.Api.MeAsync())?.Role != "parent")
+		{
+			status.Text = "親の端末の設定から、このQRまたはコードを読み取ってください。";
+			return;
+		}
+
+		if (account.Local.KeptSignIn() is null) await account.SignInAsync(Ui.Activity);
+		var answered = await account.Local.AnswerAsync(Ui.Activity, text, async (string? role) =>
 			await MainThread.InvokeOnMainThreadAsync(() => page.DisplayAlertAsync(
 				role == "parent" ? "親の役目を渡す" : "端末を参加させる",
 				role == "parent" ? "この端末の親の役目を、相手の端末に渡します。" : "この端末のホームに、相手の端末を参加させます。心当たりのある端末だけ許可してください。",
 				"許可する", "やめる")));
 		switch (answered.Answered)
 		{
-			case LocalAnswered.Taken: await page.DisplayAlertAsync("完了", "相手の端末が受け取りました。", "OK"); break;
-			case LocalAnswered.NoPurchase: await page.DisplayAlertAsync("応答を送りました", "この端末に購読はないと伝えました。", "OK"); break;
+			case LocalAnswered.Taken:
+				status.Text = "相手の端末が受け取りました。";
+				break;
+			case LocalAnswered.NoPurchase:
+				status.Text = "この端末に購読がないと相手の端末に伝えました。";
+				break;
+			case LocalAnswered.Declined:
+				status.Text = "追加を取り消しました。";
+				break;
 			case LocalAnswered.ReturnLink:
 				await Clipboard.SetTextAsync(answered.ReturnLink);
-				await page.DisplayAlertAsync("相手の端末に届きませんでした", (LocalWords.Ja(answered.Cause ?? "") ?? "") + "\n返信のリンクをコピーしました。参加したい端末で、そのリンクを開いてください。", "OK");
+				var cause = LocalWords.Ja(answered.Cause ?? "");
+				status.Text = (cause is null ? "" : cause + "\n") + "返信リンクをコピーしました。参加したい端末で開いてください。";
 				break;
 		}
 	}

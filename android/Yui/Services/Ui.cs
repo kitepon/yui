@@ -9,6 +9,10 @@ public static class Ui
 	public static string Describe(Exception e) => e switch
 	{
 		YuiApiException y => y.Message,
+		LoginBillingException { Code: "other_account" } => "親の端末と同じ Apple または Google アカウントで、もう一度お試しください。",
+		LoginBillingException { Code: "signer_not_parent" } => "親の端末の設定から、このQRまたはコードを読み取ってください。",
+		LoginBillingException { Code: "billing_unavailable" } => "Google Play に接続できません。通信と Google Play の設定を確認してください。",
+		LoginBillingException { Code: "purchase_failed" } => "Google Play の購入画面を開けませんでした。もう一度お試しください。",
 		LoginBillingException l => (LocalWords.Ja(l.Code) ?? "処理できませんでした") + "（" + l.Code + (l.Reason is { } r ? " " + r : "") + "）",
 		HttpRequestException => "結のサーバーに接続できません。通信を確かめてください",
 		_ => e.Message,
@@ -22,6 +26,23 @@ public static class Ui
 		catch (Exception e) when (e is YuiApiException or LoginBillingException or HttpRequestException)
 		{
 			await page.DisplayAlertAsync("できませんでした", Describe(e), "OK");
+		}
+	}
+
+	public static async Task RunInlineAsync(VisualElement action, ActivityIndicator progress, Label status, Func<Task> work)
+	{
+		action.IsEnabled = false;
+		progress.IsRunning = progress.IsVisible = true;
+		status.Text = "";
+		try { await work(); }
+		catch (Exception e) when (e is YuiApiException or LoginBillingException or HttpRequestException)
+		{
+			status.Text = Describe(e);
+		}
+		finally
+		{
+			progress.IsRunning = progress.IsVisible = false;
+			action.IsEnabled = true;
 		}
 	}
 

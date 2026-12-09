@@ -10,11 +10,16 @@ public sealed class TabsPage : TabbedPage
 		Children.Add(new SettingsPage { Title = "設定" });
 	}
 
-	// A join link tapped while the app is open (or before it opened) is answered here.
+	// A join link opens the same Settings screen as scanning or pasting it.
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
-		Joins.Handler = text => Ui.RunAsync(this, () => Joins.AnswerAsync(this, text));
+		Joins.Handler = async text =>
+		{
+			if (!Joins.IsAnswerable(text)) return;
+			CurrentPage = Children.Single(page => page is SettingsPage);
+			await Navigation.PushModalAsync(new AdmitPage(text));
+		};
 	}
 
 	protected override void OnDisappearing()
