@@ -22,9 +22,9 @@ iPadはiPadシミュレーターをdestinationに指定する。Macは`platform=
 
 ## ログインと端末
 
-ログインは共通ライブラリ login-billing（SwiftPM、タグ v0.30.1 を固定）の Sign in with Apple だけで行う。端末の鍵は Keychain（この端末のみ）に置き、家への呼び出しはすべて `Login-Billing-Key` の署名つきで送る。サーバーはメールもトークンも持たない。
+認証と契約は共通ライブラリ login-billing の Swift 部分を使う。端末の鍵は Keychain（この端末のみ）に置き、家への呼び出しはすべて `Login-Billing-Key` の署名つきで送る。サーバーはメールもトークンも持たない。
 
-- 初めての端末は「ここから始める」、すでに結を使っている人は別の端末の QR を読んで参加する。iPad と Mac も自分で始められる。Mac は QR を出す側だけで、読み取りと追加は iPhone・iPad で行う。
+- 「この端末で始める・再開」から、Apple でのログインを挟まずに利用を始める。既存の家には「別の端末から参加する」から入る。親の端末は設定から QR を読むか、参加コードを貼り付けて承認する。Mac では参加コードを使う。親の引き継ぎは、登録済みの端末の設定から行う。
 - 以前の結のアカウントは、始めた直後の画面で Apple・Google・メールのどれかで確かめて引き継ぐ（Google は yui-hosted の iOS クライアントでこの画面だけに使う）。
 - 契約は端末の StoreKit で読み、終わりの日を `/api/home/paid-until` へ送る（起動時、前面に戻った時、購入・復元後）。サーバーは Apple も Google も呼ばない。
 - 構造とデータの流れの正本は [`docs/apple-function-dataflow.md`](docs/apple-function-dataflow.md)、契約は [`../docs/hosted-login-billing-contract.md`](../docs/hosted-login-billing-contract.md)。

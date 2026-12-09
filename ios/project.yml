@@ -31,7 +31,7 @@ settings:
 packages:
   LoginBilling:
     url: https://github.com/kitepon/login-billing.git
-    exactVersion: 0.30.1
+    exactVersion: 0.31.1
 targets:
   Yui:
     type: application

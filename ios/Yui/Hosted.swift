@@ -50,10 +50,8 @@ final class Hosted {
         UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first ?? ASPresentationAnchor()
     }
 
-    /// True when the device holds a kept sign-in and a key (it may still hold no entry on the server).
-    var hasKey: Bool {
-        get async { await form.keptSignIn() != nil && ((try? keys.publicKey()) ?? nil) != nil }
-    }
+    /// A device can hold a key before its first provider sign-in.
+    var hasKey: Bool { (try? keys.publicKey()) != nil }
 
     /// The Login-Billing-Key value for one call of the product's own HTTP stack; nil without a key.
     func header(method: String, url: URL, body: Data) -> String? {
