@@ -11,7 +11,7 @@ final class YuiHostedRulesTests: XCTestCase {
     }
 
     func testStartScreenExplainsLossOfAllRegisteredDevices() {
-        XCTAssertTrue(LoginNotice.dataLoss.contains("登録した端末をすべて失う"))
+        XCTAssertTrue(LoginNotice.dataLoss.contains("登録端末をすべて失う"))
         XCTAssertTrue(LoginNotice.dataLoss.contains("家のデータは復元できません"))
     }
 }
