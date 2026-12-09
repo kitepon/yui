@@ -2,25 +2,50 @@ using Yui.Services;
 
 namespace Yui.Pages;
 
-/// <summary>Signed in, but this key is in no entry (a relaunch before the start finished): start a new one. Join and hand-over live on layer 2 of the sign-in screen, not after sign-in.</summary>
+/// <summary>Layer 1: start through Google Play or join an existing home.</summary>
 public sealed class StartPage : ContentPage
 {
 	public StartPage()
 	{
-		var start = new Button { Text = "この端末で新しく始める" };
-		start.Clicked += async (_, _) => await Ui.RunAsync(this, async () =>
+		var start = new Button { Text = "この端末で始める・再開する" };
+		var progress = new ActivityIndicator { IsVisible = false };
+		var status = new Label();
+		var join = new Button { Text = "別の端末から参加する" };
+		join.Clicked += (_, _) => Application.Current!.Windows[0].Page = new JoinPage(handOver: false);
+		var choices = new VerticalStackLayout
 		{
-			await Account.Current.StartHereAsync();
-			Ui.Restart();
-		});
-		Content = new VerticalStackLayout
-		{
-			VerticalOptions = LayoutOptions.Center, Spacing = 16, Padding = 24,
+			Spacing = 10,
 			Children =
 			{
-				Ui.Title("はじめる"),
-				Ui.Note("この端末はログイン済みですが、まだ家に入っていません。新しく始めます。前の家の中身は、結のサーバーが180日後に消します。結は、それ以外の取り戻し方を用意していません。"),
-				start,
+				start, Ui.Note("月額100円（対象の方は初回1か月無料）"), join, progress, status,
+			},
+		};
+		start.Clicked += async (_, _) => await Ui.RunInlineAsync(choices, progress, status, async () =>
+		{
+			if (await Account.Current.StartHereAsync(Ui.Activity))
+				Application.Current!.Windows[0].Page = new TabsPage();
+			else
+				status.Text = "購入は完了していません。続けるには、もう一度お試しください。";
+		});
+
+		var terms = new Button { Text = "利用規約" };
+		terms.Clicked += async (_, _) => await Launcher.OpenAsync(Account.PublicOrigin + "/terms");
+		var privacy = new Button { Text = "プライバシー" };
+		privacy.Clicked += async (_, _) => await Launcher.OpenAsync(Account.PublicOrigin + "/privacy");
+		Content = new ScrollView
+		{
+			Content = new VerticalStackLayout
+			{
+				VerticalOptions = LayoutOptions.Center,
+				Spacing = 12,
+				Padding = 24,
+				Children =
+				{
+					new Label { Text = "結", FontSize = 40, HorizontalTextAlignment = TextAlignment.Center },
+					choices,
+					Ui.Note("個人情報は保存しません。全端末を失うと家のデータは復元できません。\n購読は Google Play で復元できます。"),
+					new HorizontalStackLayout { Spacing = 8, Children = { terms, privacy } },
+				},
 			},
 		};
 	}

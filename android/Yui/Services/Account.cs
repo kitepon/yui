@@ -4,7 +4,7 @@ using Yui.Core;
 
 namespace Yui.Services;
 
-public enum SessionState { SignedOut, NoEntry, Ready }
+public enum SessionState { NoEntry, Ready }
 
 /// <summary>This device's sign-in, key and the signed client of Yui: the library's LocalForm and Keyholes under one storage name, so they share one device key.</summary>
 public sealed class Account : IRequestSigner
@@ -13,9 +13,12 @@ public sealed class Account : IRequestSigner
 	// Debug builds talk to the isolated staging container; the library allows http only for loopback, so reach it through adb reverse + a relay on the build host (docs). Release never does.
 	public const string Origin = "http://127.0.0.1:18869";
 #else
-	public const string Origin = "https://yuihome.kitepon.dev";
+	public const string Origin = PublicOrigin;
 #endif
+	public const string PublicOrigin = "https://yuihome.kitepon.dev";
 	public const string AppId = "dev.kitepon.yuihome";
+	public const string MonthlyBasePlan = "monthly";
+	public const string AnnualBasePlan = "annual";
 	public const string ProductId = "dev.kitepon.yuihome.hosted";
 	/// <summary>The yui-hosted Google Web client: the library's audience and the serverClientId of the claim token.</summary>
 	public const string WebClientId = "916284233737-d1526ubmm33ba181rsk68vk91jk3248c.apps.googleusercontent.com";
@@ -43,22 +46,45 @@ public sealed class Account : IRequestSigner
 
 	public async Task<SessionState> StateAsync()
 	{
-		if (Local.KeptSignIn() is null || keyholes.PublicKey() is null) return SessionState.SignedOut;
+		if (keyholes.PublicKey() is null) return SessionState.NoEntry;
 		return await Api.MeAsync() is null ? SessionState.NoEntry : SessionState.Ready;
 	}
 
-	/// <summary>The parent button of layer 1: Google only. Apple is offered on the join screen, where the other device's account decides.</summary>
 	public Task SignInAsync(Android.App.Activity activity) => Local.SignInLocalAsync(activity, "google");
 
-	/// <summary>Layer 1 in one tap: sign in, then start the entry when this key is in none (single sign-in, §11.12).</summary>
-	public async Task SignInAndStartAsync(Android.App.Activity activity)
+	public async Task<bool> StartHereAsync(Android.App.Activity activity)
 	{
-		await SignInAsync(activity);
-		if (await StateAsync() == SessionState.NoEntry) await StartHereAsync();
+		var purchase = (await Local.OwnPurchasesAsync()).FirstOrDefault(p => p.Products.Contains(ProductId));
+		if (purchase is null)
+		{
+			var offer = (await SubscriptionOffersAsync()).FirstOrDefault(offer => offer.BasePlanId == MonthlyBasePlan);
+			if (offer is null) throw new YuiApiException(503, "Google Play の月額プランを取得できませんでした。");
+			purchase = await Local.PurchaseAsync(activity, ProductId, offer.OfferToken);
+			if (purchase is null) return false;
+		}
+
+		if (!purchase.Products.Contains(ProductId))
+			throw new YuiApiException(502, "Google Play の購入内容を確認できませんでした。");
+
+		keyholes.EnsureUnboundKey();
+		if (await StateAsync() == SessionState.NoEntry) await keyholes.StartAsync();
+		await PaidDate.ReportPurchaseAsync(this);
+		return true;
 	}
 
-	/// <summary>"Start here" on the first device: a new entry with this device as its parent.</summary>
-	public Task<KeyholeEntry> StartHereAsync() => keyholes.StartAsync();
+	public async Task<Offer[]> SubscriptionOffersAsync()
+	{
+		var product = (await Local.ProductDetailsAsync([ProductId], subscription: true))
+			.FirstOrDefault(p => p.ProductId == ProductId);
+		return (product?.Offers ?? [])
+			.Where(offer => offer.BasePlanId is MonthlyBasePlan or AnnualBasePlan)
+			.GroupBy(offer => offer.BasePlanId)
+			.Select(plan => plan.OrderByDescending(offer => offer.Phases.Any(phase => phase.PriceMicros == 0))
+				.ThenBy(offer => offer.OfferId is not null).First())
+			.ToArray();
+	}
+
+	public Task<int> SignOutOthersAsync() => keyholes.SignOutOthersAsync();
 
 	/// <summary>The parent's add for this device's key, taken from a QR or a return link: sent to the entry's keys/accept, then this key is in the entry.</summary>
 	public Task<KeyholeEntry> SendAddAsync(KeyholeAdd add) => keyholes.SendAddAsync(add);

@@ -28,8 +28,8 @@
 		<YuiLaunchBackground>#1C120C</YuiLaunchBackground>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>1.0.4</ApplicationDisplayVersion>
-		<ApplicationVersion>6</ApplicationVersion>
+		<ApplicationDisplayVersion>1.0.5</ApplicationDisplayVersion>
+		<ApplicationVersion>7</ApplicationVersion>
 
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
 	</PropertyGroup>
@@ -54,7 +54,7 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
-		<PackageReference Include="Kitepon.LoginBilling.Android" Version="0.30.1" />
+		<PackageReference Include="Kitepon.LoginBilling.Android" Version="0.31.1" />
 		<PackageReference Include="QRCoder" Version="1.9.0" />
 		<PackageReference Include="Xamarin.AndroidX.Work.Runtime" Version="2.12.0" />
 		<!-- MAUI's Navigation.Fragment 2.9.2.1 pulls old *.Ktx packages; the library's newer AndroidX bases already hold their classes, so the build fails with duplicate classes. Pin each Ktx to the version of its base. Drop when MAUI's Navigation.Fragment catches up. -->

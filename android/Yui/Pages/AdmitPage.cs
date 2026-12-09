@@ -5,53 +5,67 @@ using Yui.Services;
 
 namespace Yui.Pages;
 
-/// <summary>This phone answers another device: scan its QR, or paste its join code.</summary>
+/// <summary>The parent uses this Settings screen to scan a QR or paste its text.</summary>
 public sealed class AdmitPage : ContentPage
 {
-	public AdmitPage()
+	private readonly Entry code = new() { Placeholder = "参加コード（リンク）を貼り付け" };
+	private readonly VerticalStackLayout actions = new() { Spacing = 10 };
+	private readonly ActivityIndicator progress = new() { IsVisible = false };
+	private readonly Label status = new();
+
+	public AdmitPage(string? incomingCode = null)
 	{
+		code.Text = incomingCode;
 		var scan = new Button { Text = "QRを読み取る" };
-		scan.Clicked += async (_, _) => await Ui.RunAsync(this, async () =>
+		scan.Clicked += async (_, _) => await Run(async () =>
 		{
 			var options = new GmsBarcodeScannerOptions.Builder().SetBarcodeFormats(Barcode.FormatQrCode).Build();
 			string? text;
 			try { text = (await GmsBarcodeScanning.GetClient(Ui.Activity, options).StartScan().AsAsync<Barcode>()).RawValue; }
 			catch (OperationCanceledException) { return; }
-			if (text is not null) await Joins.AnswerAsync(this, text);
+			if (text is not null) await Joins.AnswerAsync(this, text, status);
 		});
-		var code = new Entry { Placeholder = "参加コード（リンク）を貼り付け" };
-		var paste = new Button { Text = "コードで参加させる" };
-		paste.Clicked += async (_, _) => await Ui.RunAsync(this, () => Joins.AnswerAsync(this, code.Text?.Trim() ?? ""));
-		var replace = new Button { Text = "置き換える端末のコードに答える（親の復旧後）" };
-		replace.Clicked += async (_, _) => await Ui.RunAsync(this, async () =>
+		var paste = new Button { Text = "貼り付けたコードを読み取る" };
+		paste.Clicked += async (_, _) => await Run(() => Joins.AnswerAsync(this, code.Text?.Trim() ?? "", status));
+		var replace = new Button { Text = "復旧後に端末を置き換える" };
+		replace.Clicked += async (_, _) => await Run(async () =>
 		{
-			var link = await Account.Current.Local.AnswerReplacementCodeAsync(Ui.Activity, code.Text?.Trim() ?? "", async _ =>
-				await MainThread.InvokeOnMainThreadAsync(() => DisplayAlertAsync("端末を置き換える", "心当たりのある端末だけ許可してください。許可すると、相手の端末がこの家の子として加わります。", "許可する", "やめる")));
+			var link = await Account.Current.Local.AnswerReplacementCodeAsync(Ui.Activity, code.Text?.Trim() ?? "", role =>
+				MainThread.InvokeOnMainThreadAsync(() => DisplayAlertAsync(
+					role == "parent" ? "親の役目を渡す" : "端末を置き換える",
+					role == "parent" ? "この端末の親の役目を、相手の端末に渡します。" : "相手の端末をこの家の子として追加します。",
+					"許可する", "やめる")));
 			if (link is null) return;
 			await Clipboard.SetTextAsync(link.ToString());
-			await DisplayAlertAsync("返信のリンクをコピーしました", "置き換える端末で、そのリンクを開いてください。", "OK");
+			status.Text = "返信リンクをコピーしました。置き換える端末で開いてください。";
 		});
+		foreach (var view in new View[] { scan, code, paste, replace }) actions.Children.Add(view);
+
 		var close = new Button { Text = "閉じる" };
 		close.Clicked += async (_, _) => await Navigation.PopModalAsync();
+		var intro = Account.Current.Local.KeptSignIn() is null
+			? "最初に端末を追加するときは、参加する端末と同じ Google アカウントでログインしてください。"
+			: "追加したい端末の結に出るQRを読み取るか、コピーしたコードを貼り付けてください。";
 		Content = new ScrollView
 		{
 			Content = new VerticalStackLayout
 			{
 				Spacing = 10, Padding = 16,
-				Children =
-				{
-					Ui.Title("他の端末を追加"),
-					Ui.Note("追加したい端末（別のスマホ、iPad、Mac、ブラウザ）の結に出るQRを読み取ります。ブラウザの結は、ここで許可した端末だけが使えます。"),
-					scan, code, paste, replace, close,
-				},
+				Children = { Ui.Title("他の端末を追加"), Ui.Note(intro), actions, progress, status, close },
 			},
 		};
 	}
 
+	private Task Run(Func<Task> work) => Ui.RunInlineAsync(actions, progress, status, work);
+
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
-		Joins.Handler = text => Ui.RunAsync(this, () => Joins.AnswerAsync(this, text));
+		Joins.Handler = text =>
+		{
+			if (Joins.IsAnswerable(text)) code.Text = text;
+			return Task.CompletedTask;
+		};
 	}
 
 	protected override void OnDisappearing()

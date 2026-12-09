@@ -28,7 +28,6 @@ public sealed class BootPage : ContentPage
 		{
 			Page next = await Account.Current.StateAsync() switch
 			{
-				SessionState.SignedOut => new SignInPage(),
 				SessionState.NoEntry => new StartPage(),
 				_ => new TabsPage(),
 			};
