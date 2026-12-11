@@ -62,6 +62,7 @@ targets:
         BGTaskSchedulerPermittedIdentifiers:
           - dev.kitepon.yuihome.paid-until
         NSLocalNetworkUsageDescription: 同じネットワークにある別の端末と、参加の確認をするために使います。
+        NSCameraUsageDescription: 別の端末を追加するとき、相手の端末に出ているQRコードを読み取るために使います。
         UIAppFonts:
           - GoogleSans.ttf
     sources:

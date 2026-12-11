@@ -45,6 +45,8 @@
 	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.lifestyle</string>
+	<key>NSCameraUsageDescription</key>
+	<string>別の端末を追加するとき、相手の端末に出ているQRコードを読み取るために使います。</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>同じネットワークにある別の端末と、参加の確認をするために使います。</string>
 	<key>UIAppFonts</key>
