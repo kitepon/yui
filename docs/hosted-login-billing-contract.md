@@ -17,6 +17,7 @@ Source of truth for structure; the code follows it.
 | 60-second runner | in-process | reads the home's paid date |
 | Legacy login (Better Auth) | in, hosted only for the claim window | proofs used by `POST /api/claim` only |
 | SQLite | in/out | see section 4 |
+| kitepon.dev metrics collector | out | `docker exec yuihome node /app/scripts/hosted-metrics.mjs` prints `yui.hosted_metrics.v1`: counts only (`registered_users`, `homes`, `homes_updated_30d`, `automation_enabled_homes`, `paid_homes` = homes whose paid date plus 7 days is ahead). No store or contract counts; no ids |
 | Self-hosted build | n/a | `YUI_HOSTED` off: Better Auth cookie/bearer, e-mail + password, no billing check (`billingConfigured()` false), no library loaded |
 
 ## 2. Functions
