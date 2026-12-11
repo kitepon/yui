@@ -47,7 +47,11 @@ final class Hosted {
     }
 
     static func anchor() -> ASPresentationAnchor {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first ?? ASPresentationAnchor()
+        // The panel anchors to the topmost presented controller's window: on Mac Catalyst a panel anchored beneath our own sheet waits behind it.
+        let key = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        var top = key?.rootViewController
+        while let next = top?.presentedViewController { top = next }
+        return top?.view.window ?? key ?? ASPresentationAnchor()
     }
 
     /// A device can hold a key before its first provider sign-in.

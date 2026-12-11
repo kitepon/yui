@@ -66,6 +66,8 @@ struct JoinWantView: View {
                     ProgressView("読み取りを待っています").tint(YuiTheme.accent)
                 } else if message == nil, provider != nil || handOver {
                     ProgressView("ログインを確認しています").tint(YuiTheme.accent)
+                    Button("やめる") { if handOver { dismiss() } else { provider = nil } }
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(YuiTheme.accent)
                 }
                 if let message {
                     Text(message).font(.system(size: 13)).foregroundStyle(YuiTheme.warning)
