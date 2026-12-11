@@ -22,7 +22,7 @@ public sealed class Account : IRequestSigner
 	public const string ProductId = "dev.kitepon.yuihome.hosted";
 	/// <summary>The yui-hosted Google Web client: the library's audience and the serverClientId of the claim token.</summary>
 	public const string WebClientId = "916284233737-d1526ubmm33ba181rsk68vk91jk3248c.apps.googleusercontent.com";
-	/// <summary>The iOS/Mac Google client and the Apple Services ID: audiences too, so this phone can answer an iPhone or Mac join QR (contract 1.68).</summary>
+	/// <summary>The iOS/Mac Google client, the Apple Services ID and the iOS bundle id (native Apple's audience): audiences too, so this phone can answer an iPhone or Mac join QR (contract 1.68).</summary>
 	private const string IosClientId = "916284233737-09v748ukr3f48v56fgfqj8et7kgqt15d.apps.googleusercontent.com";
 	public const string AppleServicesId = "dev.kitepon.yuihome.web";
 	private const string AppleReturnUrl = "https://login-billing.kitepon.dev/apple-return";
@@ -37,7 +37,7 @@ public sealed class Account : IRequestSigner
 	{
 		keyholes = new Keyholes(context, Origin + "/api/", AppId);
 		// Play stays null: this phone checks its own store only (Mint, 0.28.0).
-		Local = new LocalForm(context, WebClientId, new LocalConfig([WebClientId, IosClientId, AppleServicesId], AppleWeb: new LocalAppleWeb(AppleServicesId, AppleReturnUrl), AppId: AppId), keyholes: new LocalKeyholes(AppId));
+		Local = new LocalForm(context, WebClientId, new LocalConfig([WebClientId, IosClientId, AppleServicesId, AppId], AppleWeb: new LocalAppleWeb(AppleServicesId, AppleReturnUrl), AppId: AppId), keyholes: new LocalKeyholes(AppId));
 		Api = new YuiApi(new HttpClient(), this, new Uri(Origin));
 	}
 
