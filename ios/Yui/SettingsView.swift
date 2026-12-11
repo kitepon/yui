@@ -184,10 +184,10 @@ struct SettingsView: View {
             Text("この家の設定と記録がすぐに消え、この家につながっている端末はすべて外れます。家に残る端末がこの1台だけの場合、消えた家は元に戻せません。App Storeの契約はAppleのサブスクリプション管理で別途解約してください。削除後もAppleから請求される場合があります。")
         }
         .sheet(isPresented: $showAnswer, onDismiss: { Task { await session.refreshRole() } }) {
-            JoinAnswerView()
+            JoinAnswerView().environmentObject(session)
         }
         .sheet(isPresented: $showHandOver) {
-            JoinWantView(handOver: true)
+            JoinWantView(handOver: true).environmentObject(session)
         }
         .confirmationDialog("この端末を親にしますか？", isPresented: $confirmRecover, titleVisibility: .visible) {
             Button("この端末を親にする") { Task { await session.recoverParent() } }
