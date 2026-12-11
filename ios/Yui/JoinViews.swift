@@ -198,7 +198,12 @@ struct JoinAnswerView: View {
                 Text("追加する端末で「別の端末の家に参加する」を開き、出てきたQRを読み取ります。同じネットワーク（同じLAN）につないでおきます。")
                     .font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
                 if !ready {
-                    Button("Appleでログインして端末を追加") { Task { await bindParent() } }
+                    Text("この家で初めて端末を追加します。端末の追加に使うアカウントを選んでください。")
+                        .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
+                    Button("Appleでログインして端末を追加") { Task { await bindParent("apple") } }
+                        .disabled(busy)
+                        .foregroundStyle(YuiTheme.accent)
+                    Button("Googleでログインして端末を追加") { Task { await bindParent("google") } }
                         .disabled(busy)
                         .foregroundStyle(YuiTheme.accent)
                 }
@@ -231,7 +236,8 @@ struct JoinAnswerView: View {
         }
         .background(YuiTheme.bg.ignoresSafeArea())
         .task {
-            await bindParent()
+            // Only a parent that already holds a sign-in goes straight on; the first sign-in is the person's choice (§11.12).
+            if await Hosted.shared.form.keptSignIn() != nil { await bindParent(nil) }
             if let link {
                 text = link
                 if ready { await answer(link) }
@@ -245,13 +251,13 @@ struct JoinAnswerView: View {
         }
     }
 
-    private func bindParent() async {
+    private func bindParent(_ provider: String?) async {
         busy = true
         message = nil
         defer { busy = false }
         do {
-            if await Hosted.shared.form.keptSignIn() == nil {
-                try await Hosted.shared.form.signInLocal("apple")
+            if let provider, await Hosted.shared.form.keptSignIn() == nil {
+                try await Hosted.shared.form.signInLocal(provider)
             }
             ready = true
         } catch {

@@ -48,6 +48,13 @@ extension SessionStore {
                 pending: HomeDeviceGroupPending(automationId: "auto-1", actionIds: ["action-1"], at: now)
             )]
         }
+        if arguments.contains("-yui-preview-role-parent") { store.role = .parent }
+        if arguments.contains("-yui-preview-role-child") { store.role = .child }
+        if arguments.contains("-yui-preview-google") { store.signedInProvider = "google" }
+        if arguments.contains("-yui-preview-action-errors") {
+            store.actionErrors = ["others": "ほかの端末をログアウトできませんでした（表示確認用）", "leave": "この家から外れられませんでした（表示確認用）", "delete": "削除できませんでした（表示確認用）"]
+            store.pending = "export"
+        }
         if arguments.contains("-yui-preview-sync-loading") {
             store.syncPhases = Dictionary(uniqueKeysWithValues: ["nature", "switchbot", "smartlife", "daikin", "odelec"].map { ($0, .syncing) })
             store.busy = true
