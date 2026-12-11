@@ -48,9 +48,9 @@ public sealed class SettingsPage : ContentPage
 			body.Children.Add(entries[key]);
 		}
 		body.Children.Add(region);
-		body.Children.Add(Button("認証情報を保存", Save));
+		body.Children.Add(Action("認証情報を保存", Save).Row);
 		foreach (var (id, label) in new[] { ("nature", "Nature Remo"), ("switchbot", "SwitchBot"), ("smartlife", "Smart Life") })
-			body.Children.Add(Button(label + " を同期", () => Ui.RunAsync(this, async () => await Account.Current.Api.SyncAsync(id))));
+			body.Children.Add(Action(label + " を同期", _ => Account.Current.Api.SyncAsync(id)).Row);
 
 		body.Children.Add(Ui.Title("購読"));
 		body.Children.Add(subscriptionStatus);
@@ -60,7 +60,7 @@ public sealed class SettingsPage : ContentPage
 		body.Children.Add(Ui.Title("Alexa"));
 		body.Children.Add(Ui.Note("Alexaのアプリでスキルを有効にし、出てきた画面にこのコードを入力します。10分だけ使えます。"));
 		body.Children.Add(codeLabel);
-		body.Children.Add(Button("リンクコードを出す", MakeCode));
+		body.Children.Add(Action("リンクコードを出す", MakeCode).Row);
 
 		body.Children.Add(Ui.Title("他の端末"));
 		foreach (var view in new View[] { roleStatus, backup, addDevice, signOutOthers, handOver, recover, deviceProgress, deviceStatus })
@@ -69,13 +69,13 @@ public sealed class SettingsPage : ContentPage
 		body.Children.Add(Button("前の結のデータを引き継ぐ", () => Navigation.PushModalAsync(new ClaimPage())));
 
 		body.Children.Add(Ui.Title("データ"));
-		body.Children.Add(Button("データを書き出す", Export));
+		body.Children.Add(Action("データを書き出す", Export).Row);
 
 		body.Children.Add(Ui.Title("アカウント"));
-		body.Children.Add(Button("ログアウト", SignOut));
-		var delete = Button("アカウントを削除", Delete);
-		delete.TextColor = Colors.OrangeRed;
-		body.Children.Add(delete);
+		body.Children.Add(Action("ログアウト", SignOut).Row);
+		var delete = Action("アカウントを削除", Delete);
+		delete.Button.TextColor = Colors.OrangeRed;
+		body.Children.Add(delete.Row);
 		Content = new ScrollView { Content = body };
 	}
 
@@ -115,15 +115,25 @@ public sealed class SettingsPage : ContentPage
 		return b;
 	}
 
-	private Task Save() => Ui.RunAsync(this, async () =>
+	/// <summary>A button with its spinner and its error beside it (not an alert); a 401 still returns to the start.</summary>
+	private static (Button Button, View Row) Action(string text, Func<Label, Task> work)
+	{
+		var b = new Button { Text = text };
+		var spin = new ActivityIndicator { IsVisible = false };
+		var note = new Label { FontSize = 13 };
+		b.Clicked += async (_, _) => await Ui.RunInlineAsync(b, spin, note, () => work(note), restartOnGone: true);
+		return (b, new VerticalStackLayout { Spacing = 4, Children = { new HorizontalStackLayout { Spacing = 8, Children = { b, spin } }, note } });
+	}
+
+	private async Task Save(Label note)
 	{
 		var fields = entries.Where(e => !string.IsNullOrWhiteSpace(e.Value.Text)).ToDictionary(e => e.Key, e => e.Value.Text.Trim());
 		if (region.SelectedIndex > 0) fields["tuyaRegion"] = Regions[region.SelectedIndex].Id;
-		if (fields.Count == 0) { await DisplayAlertAsync("保存", "入力がありません", "OK"); return; }
+		if (fields.Count == 0) { note.Text = "入力がありません。"; return; }
 		await Account.Current.Api.SaveCredentialsAsync(fields);
 		foreach (var e in entries.Values) e.Text = "";
-		await DisplayAlertAsync("保存しました", "必要なサービスを同期してください。", "OK");
-	});
+		note.Text = "保存しました。必要なサービスを同期してください。";
+	}
 
 	private Task LoadSubscription() => Ui.RunInlineAsync(subscription, subscriptionProgress, subscriptionStatus, RefreshSubscriptionAsync);
 
@@ -164,29 +174,29 @@ public sealed class SettingsPage : ContentPage
 		})));
 	}
 
-	private Task MakeCode() => Ui.RunAsync(this, async () => codeLabel.Text = (await Account.Current.Api.MakeLinkCodeAsync()).Code);
+	private async Task MakeCode(Label _) => codeLabel.Text = (await Account.Current.Api.MakeLinkCodeAsync()).Code;
 
-	private Task Export() => Ui.RunAsync(this, async () =>
+	private async Task Export(Label _)
 	{
 		var json = await Account.Current.Api.ExportAsync();
 		var path = Path.Combine(FileSystem.CacheDirectory, "yui-export.json");
 		await File.WriteAllTextAsync(path, json);
 		await Share.Default.RequestAsync(new ShareFileRequest("結のデータ", new ShareFile(path)));
-	});
+	}
 
 	private const string LastDevice = "この端末が最後の1台なら、ログアウトすると結のサーバーから家のデータが今すぐ消えます。";
 
-	private Task SignOut() => Ui.RunAsync(this, async () =>
+	private async Task SignOut(Label _)
 	{
 		if (!await DisplayAlertAsync("ログアウト", LastDevice + "\n新しい端末では、新しく始めるか、この端末から参加します。", "ログアウト", "やめる")) return;
 		await Account.Current.SignOutAsync();
 		Ui.Restart();
-	});
+	}
 
-	private Task Delete() => Ui.RunAsync(this, async () =>
+	private async Task Delete(Label _)
 	{
 		if (!await DisplayAlertAsync("アカウントを削除", "家のデータ、Alexaとのつながり、他の端末の鍵をすべて消します。元に戻せません。購読は、Google Play で別に解約してください。", "削除する", "やめる")) return;
 		await Account.Current.DeleteAccountAsync();
 		Ui.Restart();
-	});
+	}
 }

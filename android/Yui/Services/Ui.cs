@@ -29,12 +29,13 @@ public static class Ui
 		}
 	}
 
-	public static async Task RunInlineAsync(VisualElement action, ActivityIndicator progress, Label status, Func<Task> work)
+	public static async Task RunInlineAsync(VisualElement action, ActivityIndicator progress, Label status, Func<Task> work, bool restartOnGone = false)
 	{
 		action.IsEnabled = false;
 		progress.IsRunning = progress.IsVisible = true;
 		status.Text = "";
 		try { await work(); }
+		catch (YuiApiException e) when (restartOnGone && e.Status == 401) { Restart(); }
 		catch (Exception e) when (e is YuiApiException or LoginBillingException or HttpRequestException)
 		{
 			status.Text = Describe(e);

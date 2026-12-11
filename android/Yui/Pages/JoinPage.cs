@@ -99,7 +99,7 @@ public sealed class JoinPage : ContentPage
 			code.Text = request.Qr;
 			choice.IsVisible = false;
 			result.IsVisible = true;
-			status.Text = "親の端末でQRを読むか、コピーしたコードを「他の端末を追加」に貼り付けてください。両方の端末を同じネットワーク（同じLAN）につないでください。";
+			status.Text = "親の端末で、設定の「他の端末を追加」を開いてQRを読み取ります。購入に使うカメラ付きスマートフォンがおすすめです。コピーしたコードを貼り付けてもかまいません。両方の端末を同じネットワーク（同じLAN）につないでください。";
 		});
 
 		if (request is not { } active) return;

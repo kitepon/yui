@@ -1,3 +1,4 @@
+using Kitepon.LoginBilling;
 using Yui.Services;
 
 namespace Yui.Pages;
@@ -5,6 +6,8 @@ namespace Yui.Pages;
 /// <summary>Layer 1: start through Google Play or join an existing home.</summary>
 public sealed class StartPage : ContentPage
 {
+	private readonly Label price = Ui.Note("Google Play から価格を取得しています…");
+
 	public StartPage()
 	{
 		var start = new Button { Text = "この端末で始める・再開する" };
@@ -17,7 +20,7 @@ public sealed class StartPage : ContentPage
 			Spacing = 10,
 			Children =
 			{
-				start, Ui.Note("月額100円（対象の方は初回1か月無料）"), join, progress, status,
+				start, price, join, progress, status,
 			},
 		};
 		start.Clicked += async (_, _) => await Ui.RunInlineAsync(choices, progress, status, async () =>
@@ -48,5 +51,16 @@ public sealed class StartPage : ContentPage
 				},
 			},
 		};
+	}
+
+	protected override async void OnAppearing()
+	{
+		base.OnAppearing();
+		try
+		{
+			var offer = (await Account.Current.SubscriptionOffersAsync()).FirstOrDefault(o => o.BasePlanId == Account.MonthlyBasePlan);
+			price.Text = offer is null ? "Google Play から月額プランを取得できませんでした。" : "月額 " + offer.Phases.Last().FormattedPrice + (offer.Phases.Any(p => p.PriceMicros == 0) ? "（対象の方は初回無料）" : "");
+		}
+		catch (Exception e) when (e is LoginBillingException or HttpRequestException) { price.Text = Ui.Describe(e); }
 	}
 }
