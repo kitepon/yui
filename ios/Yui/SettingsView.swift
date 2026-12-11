@@ -1,10 +1,5 @@
 import SwiftUI
 
-/// Contract 1.69: shown before every purchase.
-enum PurchaseNotice {
-    static let text = "運営サーバーに個人を特定できる情報を、暗号化の有無にかかわらず一切持たないという個人情報保護の方針のため、親の端末と、登録したすべての子の端末をなくすと、サーバー上の家の設定と記録は運営でも復元できません（App Storeの契約は、購入の復元で戻せます）。子の端末を1台以上登録しておくと、親の端末をなくしても、その子の端末を親にして家を取り戻せます。子の端末の登録を強くおすすめします。"
-}
-
 struct SettingsView: View {
     @EnvironmentObject private var session: SessionStore
     @State private var natureToken = ""
@@ -18,7 +13,7 @@ struct SettingsView: View {
     @State private var showRooms = false
     @State private var confirmDelete = false
     @State private var showAnswer = false
-    @State private var pendingProduct: String?
+    @State private var showHandOver = false
     @State private var confirmRecover = false
 
     private var newCredentials: [String: String] {
@@ -188,19 +183,11 @@ struct SettingsView: View {
         } message: {
             Text("この家の設定と記録がすぐに消え、この家につながっている端末はすべて外れます。家に残る端末がこの1台だけの場合、消えた家は元に戻せません。App Storeの契約はAppleのサブスクリプション管理で別途解約してください。削除後もAppleから請求される場合があります。")
         }
-        .sheet(isPresented: $showAnswer) {
-            JoinAnswerView()
+        .sheet(isPresented: $showAnswer, onDismiss: { Task { await session.refreshRole() } }) {
+            JoinAnswerView().environmentObject(session)
         }
-        .confirmationDialog("購入の前にご確認ください", isPresented: Binding(get: { pendingProduct != nil }, set: { if !$0 { pendingProduct = nil } }), titleVisibility: .visible) {
-            Button("内容を理解して購入へ進む") {
-                if let id = pendingProduct { Task { await session.purchase(productId: id) } }
-            }
-            #if !targetEnvironment(macCatalyst)
-            Button("先に子の端末を登録する") { showAnswer = true }
-            #endif
-            Button("やめる", role: .cancel) {}
-        } message: {
-            Text(PurchaseNotice.text)
+        .sheet(isPresented: $showHandOver) {
+            JoinWantView(handOver: true).environmentObject(session)
         }
         .confirmationDialog("この端末を親にしますか？", isPresented: $confirmRecover, titleVisibility: .visible) {
             Button("この端末を親にする") { Task { await session.recoverParent() } }
@@ -209,6 +196,7 @@ struct SettingsView: View {
             Text("同じアカウントで、もう一度ログインして確かめます。親になると、以前の親の端末はこの家から外れ、操作できなくなります。")
         }
         .task {
+            await session.refreshRole()
             tuyaRegion = session.home?.tuyaRegion ?? "auto"
         }
         .onChange(of: session.home?.tuyaRegion) { _, region in
@@ -273,21 +261,25 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("端末")
                 .font(.system(size: 11, weight: .bold)).foregroundStyle(YuiTheme.muted)
-            #if targetEnvironment(macCatalyst)
-            Text("このMacは、iPhoneかiPadから追加してもらいます。別の端末の追加は、iPhoneかiPadで行ってください。")
-                .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
-            #else
-            Text("別の端末（iPad、Mac、ブラウザ）を、この家に追加します。")
-                .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
-            Button { showAnswer = true } label: {
-                Label("別の端末を追加", systemImage: "qrcode.viewfinder")
-                    .font(.system(size: 14, weight: .semibold))
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(YuiTheme.accent, in: RoundedRectangle(cornerRadius: 13))
-                    .foregroundStyle(YuiTheme.bg)
+            if session.role == .parent {
+                Text("親の端末をなくしたときのために、子の端末を1台以上登録しておいてください。")
+                    .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
+                Button { showAnswer = true } label: {
+                    Label("別の端末を追加", systemImage: "qrcode.viewfinder")
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(YuiTheme.accent, in: RoundedRectangle(cornerRadius: 13))
+                        .foregroundStyle(YuiTheme.bg)
+                }
             }
-            #endif
-            if session.role != .parent {
+            if session.role == .child {
+                Button { showHandOver = true } label: {
+                    Label("いまの親から役割を引き継ぐ", systemImage: "arrow.left.arrow.right")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(YuiTheme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .disabled(session.busy)
                 Text("親の端末をなくした・壊れたときは、登録済みの子の端末から親に昇格できます。以前の親の端末は家から外れます。")
                     .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                 Button { confirmRecover = true } label: {
@@ -341,6 +333,7 @@ struct SettingsView: View {
                     ProgressView("商品を確認しています").tint(YuiTheme.accent)
                 }
             }
+            if session.appleBusy { ProgressView().tint(YuiTheme.accent) }
             Text(planLine)
                 .font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
             Button("購入を復元・契約状態を更新") {
@@ -368,7 +361,7 @@ struct SettingsView: View {
 
     private func billingButton(_ title: String, productId: String) -> some View {
         Button {
-            pendingProduct = productId
+            Task { await session.purchase(productId: productId) }
         } label: {
             Text(title)
                 .font(.system(size: 12, weight: .semibold))

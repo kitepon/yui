@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		074260160F4AECD5333081C3 /* YuiDeviceGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D99FCD2F8D1A2B4711F82EF /* YuiDeviceGroupTests.swift */; };
-		11EA96A65904DFD4625E05AC /* alexa-skill.json in Resources */ = {isa = PBXBuildFile; fileRef = 90A8754CF1D90D3FD37CCDE8 /* alexa-skill.json */; };
 		1C236349722F21A2045AEFBC /* DeviceGroupEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F005E18EE5D2063412BD4A /* DeviceGroupEditorView.swift */; };
 		1CB53EE8A78B450D420DECD5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EE1BB3E8356695DF7DA421B3 /* Assets.xcassets */; };
 		1FE9117EE811F3608F420D73 /* DeviceDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61E1A18ED7FFD2F2A66A753A /* DeviceDetailView.swift */; };
@@ -20,6 +19,7 @@
 		3E4FEE72B33923B3766C7BB2 /* DeviceActionEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 879A9FA71DEDFD5036C04FFC /* DeviceActionEditor.swift */; };
 		455F81C4B3A0081D109F3627 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E31E8B800857AAE16AA60AD2 /* HomeView.swift */; };
 		4DB8716183552E588AC9E8D6 /* PaidUntil.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A53A835560739D728A007F /* PaidUntil.swift */; };
+		5175671C9059C03E432B9C8F /* alexa-skill.json in Resources */ = {isa = PBXBuildFile; fileRef = 0A4AEBD36080F9ED1771AC35 /* alexa-skill.json */; };
 		63588C117195B3CE5EF2F3E9 /* YuiHomeRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1270AEFDE0BA89A1223BFAD4 /* YuiHomeRefreshTests.swift */; };
 		669613B98EED345CD697D8A6 /* YuiAutomationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0C80DC82BDD920300F53AE1 /* YuiAutomationTests.swift */; };
 		67825A50FA8C4065B1EBC628 /* ClaimView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 894E9E7B7DA6963DE7EC389F /* ClaimView.swift */; };
@@ -63,6 +63,7 @@
 /* Begin PBXFileReference section */
 		047F035B6146C78327BFEA9B /* YuiTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = YuiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		077672F56CC8346B91EC670D /* ScenesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenesView.swift; sourceTree = "<group>"; };
+		0A4AEBD36080F9ED1771AC35 /* alexa-skill.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "alexa-skill.json"; sourceTree = "<group>"; };
 		1270AEFDE0BA89A1223BFAD4 /* YuiHomeRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YuiHomeRefreshTests.swift; sourceTree = "<group>"; };
 		1E29781AEB4EDAD8083AB47A /* GoogleSans.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = GoogleSans.ttf; sourceTree = "<group>"; };
 		24FBCA5AB5822FD167D77B24 /* Yui.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Yui.entitlements; sourceTree = "<group>"; };
@@ -85,7 +86,6 @@
 		894E9E7B7DA6963DE7EC389F /* ClaimView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaimView.swift; sourceTree = "<group>"; };
 		89AD71F2AF73612B977F2CC1 /* VisualPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualPreview.swift; sourceTree = "<group>"; };
 		8CFDC6F03F5A0680BAEFA5E6 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
-		90A8754CF1D90D3FD37CCDE8 /* alexa-skill.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "alexa-skill.json"; sourceTree = "<group>"; };
 		920858F0D3DE8419DB11F936 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		9C52CE3E9FE17438C3F61048 /* YuiBillingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YuiBillingTests.swift; sourceTree = "<group>"; };
 		A2C2059C29FA3F0308B879BB /* RoomManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomManagementView.swift; sourceTree = "<group>"; };
@@ -119,29 +119,37 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		05222CC4BEF23FA868B91A86 /* yui */ = {
-			isa = PBXGroup;
-			children = (
-				C24D535F2A89DDDAA163CDAC /* src */,
-			);
-			name = yui;
-			path = ..;
-			sourceTree = "<group>";
-		};
 		0A83C40E4DDF0507822E3118 = {
 			isa = PBXGroup;
 			children = (
 				87C27E0D4ADDD6089559429D /* Yui */,
-				05222CC4BEF23FA868B91A86 /* yui */,
+				34CD84AB76FDB28745EFA358 /* yui-rel */,
 				FCDC5C9A32D1788BB1C57FC8 /* YuiTests */,
 				96E378055F38DE8BF191AB0C /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		44E185DF72CAE7DF8731691C /* lib */ = {
+		27DD4B06AC68BB1F4D427EE1 /* src */ = {
 			isa = PBXGroup;
 			children = (
-				90A8754CF1D90D3FD37CCDE8 /* alexa-skill.json */,
+				4238B43FCBEC7FC162028C9F /* lib */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		34CD84AB76FDB28745EFA358 /* yui-rel */ = {
+			isa = PBXGroup;
+			children = (
+				27DD4B06AC68BB1F4D427EE1 /* src */,
+			);
+			name = "yui-rel";
+			path = ..;
+			sourceTree = "<group>";
+		};
+		4238B43FCBEC7FC162028C9F /* lib */ = {
+			isa = PBXGroup;
+			children = (
+				0A4AEBD36080F9ED1771AC35 /* alexa-skill.json */,
 			);
 			path = lib;
 			sourceTree = "<group>";
@@ -203,14 +211,6 @@
 				8CFDC6F03F5A0680BAEFA5E6 /* OFL.txt */,
 			);
 			path = Fonts;
-			sourceTree = "<group>";
-		};
-		C24D535F2A89DDDAA163CDAC /* src */ = {
-			isa = PBXGroup;
-			children = (
-				44E185DF72CAE7DF8731691C /* lib */,
-			);
-			path = src;
 			sourceTree = "<group>";
 		};
 		FCDC5C9A32D1788BB1C57FC8 /* YuiTests */ = {
@@ -317,7 +317,7 @@
 				1CB53EE8A78B450D420DECD5 /* Assets.xcassets in Resources */,
 				79A4C429BCAA9FDE73802780 /* GoogleSans.ttf in Resources */,
 				F481F69E10540D0D968F25E6 /* OFL.txt in Resources */,
-				11EA96A65904DFD4625E05AC /* alexa-skill.json in Resources */,
+				5175671C9059C03E432B9C8F /* alexa-skill.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -399,15 +399,15 @@
 				CODE_SIGN_ENTITLEMENTS = Yui/Yui.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
-				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 30;
+				CURRENT_PROJECT_VERSION = 33;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 34;
 				DEVELOPMENT_TEAM = TPWX489GV4;
 				INFOPLIST_FILE = Yui/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kitepon.yuihome;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -449,8 +449,8 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 29;
-				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 30;
+				CURRENT_PROJECT_VERSION = 33;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 34;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
 				DEVELOPMENT_TEAM = TPWX489GV4;
@@ -474,7 +474,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kitepon.yuihome;
@@ -524,8 +524,8 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 29;
-				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 30;
+				CURRENT_PROJECT_VERSION = 33;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 34;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
 				DEVELOPMENT_TEAM = TPWX489GV4;
@@ -555,7 +555,7 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -618,15 +618,15 @@
 				CODE_SIGN_ENTITLEMENTS = Yui/Yui.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
-				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 30;
+				CURRENT_PROJECT_VERSION = 33;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 34;
 				DEVELOPMENT_TEAM = TPWX489GV4;
 				INFOPLIST_FILE = Yui/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kitepon.yuihome;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -671,7 +671,7 @@
 			repositoryURL = "https://github.com/kitepon/login-billing.git";
 			requirement = {
 				kind = exactVersion;
-				version = 0.30.1;
+				version = 0.31.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

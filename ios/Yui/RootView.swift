@@ -32,16 +32,15 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { PaidUntil.scheduleRefresh() }
         }
-        #if !targetEnvironment(macCatalyst)
         .sheet(isPresented: Binding(
-            get: { session.isLoggedIn && session.openedLink != nil },
+            get: { session.isLoggedIn && session.role == .parent && session.openedLink != nil },
             set: { if !$0 { session.openedLink = nil } }
         )) {
-            JoinAnswerView(link: session.openedLink)
+            JoinAnswerView(link: session.openedLink).environmentObject(session)
         }
-        #endif
         .task(id: HomeRefreshTask(ready: session.isLoggedIn, active: scenePhase == .active)) {
             guard scenePhase == .active && session.isLoggedIn else { return }
+            await session.refreshRole()
             // Launch and foreground: restate the date this device holds, then keep the home fresh.
             await session.reportPaidUntil()
             await session.loadProducts()

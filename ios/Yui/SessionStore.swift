@@ -11,7 +11,7 @@ enum ConnectionSyncPhase: Equatable {
 
 /// Where this device stands with its entry (diagram: ios/docs/apple-function-dataflow.md).
 enum EntryPhase: Equatable {
-    /// No kept sign-in.
+    /// No active local entry.
     case signedOut
     /// Started a new entry; the legacy claim is offered before the first home is made.
     case claiming
@@ -46,6 +46,19 @@ final class SessionStore: ObservableObject {
     @Published var openedLink: String?
     private var updatesTask: Task<Void, Never>?
     private var homeRevision = 0
+    static var mayReportInBackground: Bool {
+        !UserDefaults.standard.bool(forKey: "yui.signedOutLocally")
+            && UserDefaults.standard.string(forKey: "yui.pendingClaimEntry") == nil
+    }
+
+    private var signedOutLocally: Bool {
+        get { UserDefaults.standard.bool(forKey: "yui.signedOutLocally") }
+        set { UserDefaults.standard.set(newValue, forKey: "yui.signedOutLocally") }
+    }
+    private var pendingClaimEntry: String? {
+        get { UserDefaults.standard.string(forKey: "yui.pendingClaimEntry") }
+        set { UserDefaults.standard.set(newValue, forKey: "yui.pendingClaimEntry") }
+    }
 
     var isLoggedIn: Bool { phase == .ready }
     #if DEBUG
@@ -67,39 +80,66 @@ final class SessionStore: ObservableObject {
 
     // MARK: sign in, start, join
 
-    /// At launch: a device with a kept sign-in and a key goes on; the first call tells the server's side.
     func resume() async {
-        phase = await Hosted.shared.hasKey ? .ready : .signedOut
-    }
-
-    func signInWithApple() async {
+        guard Hosted.shared.hasKey, !signedOutLocally else { return }
         await run {
-            try await Hosted.shared.form.signInLocal("apple")
-            await self.enter(startIfNew: true)
+            do {
+                await self.open(try await Hosted.shared.client.me())
+            } catch let failure as LoginBillingError where failure.code == "not_signed_in" {
+                self.lostEntry()
+            }
         }
     }
 
-    /// Loads the home. An entry that does not know this device's key answers 401: after the Layer 1 sign-in it starts a new entry
-    /// at once (§11.12: no second choice); anywhere else the device is signed out (joining goes through Layer 2).
-    func enter(startIfNew: Bool = false) async {
+    func startOrResume() async {
+        await run {
+            let hosted = Hosted.shared
+            if hosted.hasKey {
+                do {
+                    let entry = try await hosted.client.me()
+                    self.signedOutLocally = false
+                    await self.open(entry)
+                    return
+                } catch let failure as LoginBillingError where failure.code == "not_signed_in" {}
+            }
+
+            let now = Date()
+            if await PaidUntil.dateToState(now: now).map({ $0 > now }) != true {
+                switch try await hosted.form.purchaseLocal(Hosted.productIds[0]) {
+                case .purchased: break // purchaseLocal returns success only for a verified StoreKit transaction.
+                case .cancelled: return
+                case .pending:
+                    self.error = "購入は承認待ちです。承認されたら、もう一度この端末で始めてください"
+                    return
+                }
+            }
+
+            _ = try hosted.keys.ensureUnboundKey()
+            let entry = try await hosted.client.start()
+            self.pendingClaimEntry = entry.entry
+            self.signedOutLocally = false
+            await self.open(entry)
+        }
+    }
+
+    private func open(_ entry: KeyholeEntry) async {
+        role = entry.role
+        if pendingClaimEntry == entry.entry {
+            phase = .claiming
+        } else {
+            await enter()
+        }
+    }
+
+    func enter() async {
         do {
             home = try await YuiClient.shared.home()
-            role = try? await Hosted.shared.client.me().role // unknown role only keeps the parent-promotion button visible
             phase = .ready
+            pendingClaimEntry = nil
             await reportPaidUntil()
             await loadProducts()
         } catch YuiError.unauthorized {
-            home = nil
-            if startIfNew {
-                do {
-                    _ = try await Hosted.shared.client.start()
-                    phase = .claiming
-                } catch {
-                    self.error = Self.words(error)
-                }
-            } else {
-                phase = .signedOut
-            }
+            lostEntry()
         } catch {
             self.error = Self.words(error)
         }
@@ -109,12 +149,26 @@ final class SessionStore: ObservableObject {
         await run { await self.enter() }
     }
 
+    func refreshRole() async {
+        do {
+            role = try await Hosted.shared.client.me().role
+        } catch let failure as LoginBillingError where failure.code == "not_signed_in" {
+            lostEntry()
+        } catch {
+            role = nil
+            self.error = Self.words(error)
+        }
+    }
+
     /// The wanting device's add was taken: send it, then enter the entry.
-    func joined(_ add: Add) async {
-        await run {
-            _ = try await Hosted.shared.client.sendAdd(add)
+    func joined(_ add: Add) async -> Bool {
+        let sent = await run {
+            let entry = try await Hosted.shared.client.sendAdd(add)
+            self.role = entry.role
+            self.signedOutLocally = false
             await self.enter()
         }
+        return sent && isLoggedIn && error == nil
     }
 
     /// Contract 1.69 §11.13: a registered child takes the parent role after a fresh same-account sign-in; the former parents leave.
@@ -437,6 +491,7 @@ final class SessionStore: ObservableObject {
 
     /// This device forgets its sign-in. The key stays, so signing in again with the same Apple account goes on with the same device.
     func signOut() {
+        signedOutLocally = true
         forget()
         phase = .signedOut
         Task { try? await Hosted.shared.form.signOutLocal() }
@@ -444,6 +499,7 @@ final class SessionStore: ObservableObject {
 
     /// The server does not know this device's key: back to Layer 1.
     private func lostEntry() {
+        pendingClaimEntry = nil
         forget()
         phase = .signedOut
     }
@@ -476,6 +532,7 @@ final class SessionStore: ObservableObject {
             _ = try await Hosted.shared.client.signOutOthers()
             try await Hosted.shared.client.leave()
             try await Hosted.shared.form.signOutLocal()
+            pendingClaimEntry = nil
             forget()
             phase = .signedOut
         } catch {

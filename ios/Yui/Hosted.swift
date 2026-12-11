@@ -47,13 +47,15 @@ final class Hosted {
     }
 
     static func anchor() -> ASPresentationAnchor {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first ?? ASPresentationAnchor()
+        // The panel anchors to the topmost presented controller's window: on Mac Catalyst a panel anchored beneath our own sheet waits behind it.
+        let key = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        var top = key?.rootViewController
+        while let next = top?.presentedViewController { top = next }
+        return top?.view.window ?? key ?? ASPresentationAnchor()
     }
 
-    /// True when the device holds a kept sign-in and a key (it may still hold no entry on the server).
-    var hasKey: Bool {
-        get async { await form.keptSignIn() != nil && ((try? keys.publicKey()) ?? nil) != nil }
-    }
+    /// A device can hold a key before its first provider sign-in.
+    var hasKey: Bool { (try? keys.publicKey()) != nil }
 
     /// The Login-Billing-Key value for one call of the product's own HTTP stack; nil without a key.
     func header(method: String, url: URL, body: Data) -> String? {

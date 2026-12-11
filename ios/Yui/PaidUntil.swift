@@ -30,7 +30,7 @@ enum PaidUntil {
 
     /// The background run (iPhone, iPad): no screen and no state. A failure is not shown; the next foreground run states the date and shows its error.
     @MainActor static func stateInBackground() async {
-        guard await Hosted.shared.hasKey, let date = await dateToState(now: Date()) else { return }
+        guard SessionStore.mayReportInBackground, Hosted.shared.hasKey, let date = await dateToState(now: Date()) else { return }
         _ = try? await YuiClient.shared.statePaidUntil(date)
     }
 
