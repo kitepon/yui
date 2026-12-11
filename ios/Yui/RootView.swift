@@ -36,7 +36,7 @@ struct RootView: View {
             get: { session.isLoggedIn && session.role == .parent && session.openedLink != nil },
             set: { if !$0 { session.openedLink = nil } }
         )) {
-            JoinAnswerView(link: session.openedLink)
+            JoinAnswerView(link: session.openedLink).environmentObject(session)
         }
         .task(id: HomeRefreshTask(ready: session.isLoggedIn, active: scenePhase == .active)) {
             guard scenePhase == .active && session.isLoggedIn else { return }
