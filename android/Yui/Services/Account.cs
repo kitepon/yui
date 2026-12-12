@@ -50,7 +50,7 @@ public sealed class Account : IRequestSigner
 		return await Api.MeAsync() is null ? SessionState.NoEntry : SessionState.Ready;
 	}
 
-	public Task SignInAsync(Android.App.Activity activity) => Local.SignInLocalAsync(activity, "google");
+	public Task SignInAsync(Android.App.Activity activity, string provider) => Local.SignInLocalAsync(activity, provider);
 
 	public async Task<bool> StartHereAsync(Android.App.Activity activity)
 	{
