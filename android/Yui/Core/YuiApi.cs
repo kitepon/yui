@@ -62,7 +62,8 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
                 request.Content = new ByteArrayContent(bytes);
                 request.Content.Headers.ContentType = new("application/json");
             }
-            using var response = await http.SendAsync(request);
+            // Android's handler throws WebException (not HttpRequestException) when DNS or the link is down; one type for the screens to catch.
+            using var response = await SendOnceAsync(request);
             var text = await response.Content.ReadAsStringAsync();
             if (response.StatusCode == HttpStatusCode.Unauthorized && attempt == 0 && TimeOffNow(text) is { } now)
             {
@@ -72,6 +73,12 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
             if (!response.IsSuccessStatusCode) throw new YuiApiException((int)response.StatusCode, ErrorText(text, (int)response.StatusCode));
             return JsonSerializer.Deserialize<T>(text, Json)!;
         }
+    }
+
+    private async Task<HttpResponseMessage> SendOnceAsync(HttpRequestMessage request)
+    {
+        try { return await http.SendAsync(request); }
+        catch (WebException e) { throw new HttpRequestException(e.Message, e); }
     }
 
     private static long? TimeOffNow(string text)
