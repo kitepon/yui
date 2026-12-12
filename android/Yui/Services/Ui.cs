@@ -13,6 +13,7 @@ public static class Ui
 		LoginBillingException { Code: "signer_not_parent" } => "親の端末の設定から、このQRまたはコードを読み取ってください。",
 		LoginBillingException { Code: "billing_unavailable" } => "Google Play に接続できません。通信と Google Play の設定を確認してください。",
 		LoginBillingException { Code: "purchase_failed" } => "Google Play の購入画面を開けませんでした。もう一度お試しください。",
+		LoginBillingException { Code: "unreachable" } => "結のサーバーに接続できません。通信を確かめてください",
 		LoginBillingException l => (LocalWords.Ja(l.Code) ?? "処理できませんでした") + "（" + l.Code + (l.Reason is { } r ? " " + r : "") + "）",
 		HttpRequestException => "結のサーバーに接続できません。通信を確かめてください",
 		_ => e.Message,

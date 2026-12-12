@@ -26,6 +26,18 @@ public class YuiApiTests
         }
     }
 
+    private sealed class Down : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => throw new WebException("Unable to resolve host", WebExceptionStatus.NameResolutionFailure);
+    }
+
+    [Fact]
+    public async Task ADownNetworkIsAnHttpRequestExceptionNotAWebException()
+    {
+        var api = new YuiApi(new HttpClient(new Down()), new Signer(), new Uri("https://yuihome.kitepon.dev"));
+        await Assert.ThrowsAsync<HttpRequestException>(() => api.HomeAsync());
+    }
+
     private static YuiApi Api(Handler h, Signer s) => new(new HttpClient(h), s, new Uri("https://yuihome.kitepon.dev"));
 
     private const string Home = """{"devices":[{"id":"d1","name":"灯","room":"居間","kind":"light","source":"live","online":true,"on":true,"brightness":60},{"id":"d2","name":"デモ","room":"居間","kind":"plug","source":"demo","online":true}],"scenes":[{"id":"s1","name":"おやすみ"}],"rooms":["居間"],"deviceOrder":{"居間":["d1"]}}""";
