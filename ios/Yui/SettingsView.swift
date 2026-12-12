@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var showAnswer = false
     @State private var showHandOver = false
     @State private var confirmRecover = false
+    @State private var confirmLeave = false
 
     private var newCredentials: [String: String] {
         [
@@ -127,6 +128,7 @@ struct SettingsView: View {
                 }
                 .disabled(session.busy || newCredentials.isEmpty)
                 .opacity(session.busy || newCredentials.isEmpty ? 0.6 : 1)
+                feedback("save")
 
                 if let notice {
                     Text(notice)
@@ -141,6 +143,8 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .accessibilityIdentifier("export-data")
+                .disabled(session.busy)
+                feedback("export")
                 if let file = session.exportFile {
                     ShareLink(item: file) {
                         Label("書き出したファイルを保存・共有", systemImage: "doc")
@@ -163,6 +167,7 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .disabled(session.busy)
+                feedback("delete")
             }
             .padding(.horizontal, 22)
             .padding(.top, 20)
@@ -181,7 +186,15 @@ struct SettingsView: View {
                 Task { await session.deleteAccount() }
             }
         } message: {
-            Text("この家の設定と記録がすぐに消え、この家につながっている端末はすべて外れます。家に残る端末がこの1台だけの場合、消えた家は元に戻せません。App Storeの契約はAppleのサブスクリプション管理で別途解約してください。削除後もAppleから請求される場合があります。")
+            Text(session.role == .child
+                 ? "この端末だけがこの家から外れ、この端末の鍵が消えます。家とほかの端末はそのまま残ります。"
+                 : "この家の設定と記録がすぐに消え、この家につながっている端末はすべて外れます。家に残る端末がこの1台だけの場合、消えた家は元に戻せません。App Storeの契約はAppleのサブスクリプション管理で別途解約してください。削除後もAppleから請求される場合があります。")
+        }
+        .confirmationDialog("この家から外れますか？", isPresented: $confirmLeave, titleVisibility: .visible) {
+            Button("この家から外れる", role: .destructive) { Task { await session.leaveHome() } }
+            Button("やめる", role: .cancel) {}
+        } message: {
+            Text("この端末だけがこの家から外れ、この端末の鍵が消えます。家とほかの端末はそのまま残ります。")
         }
         .sheet(isPresented: $showAnswer, onDismiss: { Task { await session.refreshRole() } }) {
             JoinAnswerView().environmentObject(session)
@@ -226,6 +239,8 @@ struct SettingsView: View {
                 .lineSpacing(4)
             Button("リンクコードを作る") { Task { await session.makeLinkCode() } }
                 .font(.system(size: 14, weight: .semibold)).foregroundStyle(YuiTheme.accent)
+                .disabled(session.busy)
+            feedback("link")
             if let code = session.linkCode, let expires = session.linkCodeExpiresAt, expires > Date() {
                 Text(code.code)
                     .font(.system(size: 28, weight: .bold, design: .monospaced)).foregroundStyle(YuiTheme.fg)
@@ -244,13 +259,11 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 7) {
             Text("アカウント")
                 .font(.system(size: 11, weight: .bold)).foregroundStyle(YuiTheme.muted)
-            Text("Appleでログイン中")
+            Text(signInLine)
                 .font(.system(size: 17, weight: .semibold)).foregroundStyle(YuiTheme.fg)
+                .accessibilityIdentifier("account-sign-in")
             Text("接続コード  \(session.home?.pairPin ?? "—")")
                 .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
-            if let error = session.accountError {
-                Text(error).font(.system(size: 11)).foregroundStyle(YuiTheme.warning)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
@@ -271,6 +284,14 @@ struct SettingsView: View {
                         .background(YuiTheme.accent, in: RoundedRectangle(cornerRadius: 13))
                         .foregroundStyle(YuiTheme.bg)
                 }
+                Button { Task { await session.signOutOthers() } } label: {
+                    Label("ほかの端末をログアウト", systemImage: "rectangle.portrait.and.arrow.right")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(YuiTheme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .disabled(session.busy)
+                feedback("others")
             }
             if session.role == .child {
                 Button { showHandOver = true } label: {
@@ -289,6 +310,15 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .disabled(session.busy)
+                feedback("recover")
+                Button { confirmLeave = true } label: {
+                    Label("この家から外れる", systemImage: "person.crop.circle.badge.xmark")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(YuiTheme.warning)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .disabled(session.busy)
+                feedback("leave")
             }
             if let note = session.recoveryNote {
                 Text(note).font(.system(size: 12)).foregroundStyle(YuiTheme.mint)
@@ -333,7 +363,7 @@ struct SettingsView: View {
                     ProgressView("商品を確認しています").tint(YuiTheme.accent)
                 }
             }
-            if session.appleBusy { ProgressView().tint(YuiTheme.accent) }
+            feedback("purchase")
             Text(planLine)
                 .font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
             Button("購入を復元・契約状態を更新") {
@@ -341,6 +371,7 @@ struct SettingsView: View {
             }
                 .font(.system(size: 11)).foregroundStyle(YuiTheme.accent)
                 .disabled(session.appleBusy)
+            feedback("restore")
             HStack(spacing: 12) {
                 helpLink("利用規約", path: "/terms")
                 helpLink("プライバシー", path: "/privacy")
@@ -350,6 +381,25 @@ struct SettingsView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
         .background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 22))
+    }
+
+    private var signInLine: String {
+        switch session.signedInProvider {
+        case "apple": return "Appleでログイン中"
+        case "google": return "Googleでログイン中"
+        default: return "ログインなし（この端末の鍵だけで利用中）"
+        }
+    }
+
+    /// B7(d): the spinner and the error of the button just pressed.
+    private func feedback(_ id: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if session.pending == id { ProgressView().tint(YuiTheme.accent) }
+            if let message = session.actionErrors[id] {
+                Text(message).font(.system(size: 11)).foregroundStyle(YuiTheme.warning)
+                    .accessibilityIdentifier("error-\(id)")
+            }
+        }
     }
 
     private var planLine: String {

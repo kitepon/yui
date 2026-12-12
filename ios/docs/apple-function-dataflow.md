@@ -40,7 +40,11 @@ Scope: one app (iPhone, iPad, Mac Catalyst), hosted origin `https://yuihome.kite
 | Restore | restore purchases | `AppStore.sync()` then `ownPurchases()` | `PaidUntilReporter` |
 | Claim screen (new), shown once in `claiming` | move a legacy home | a proof from the person: Apple (`TeamProof.apple`), Google (`TeamProof.google` with the yui-hosted iOS client), or e-mail + password; the provider token carries a nonce the app made | `POST /api/claim`; 401 / 404 / 409 each shown as its own sentence; failure is whole and can be retried; "start new" goes on without a claim |
 | Alexa link code screen (new) | show the 8-character code | `POST /api/alexa/link-code` | code + 10-minute expiry + 429 sentence |
-| Delete account (new) | contract section 2 order | 1 `DELETE /api/account-data` (stop on failure, retry allowed; 404 continues); 2 `signOutOthers()`; 3 `leave()`; 4 library deletes the key, `signOutLocal()` | the screen says, before the last device leaves, that the home is deleted at once |
+| Delete account (changed, E1) | contract section 2 order, by role | parent: 1 `DELETE /api/account-data` (stop on failure, retry allowed; 404 continues); 2 `signOutOthers()`; 3 `leave()`; 4 `signOutLocal()`. Child: only 3 and 4; the home is never deleted and `signOutOthers` is never called. The role is read first (`refreshRole`); unknown role stops with a sentence | the dialog text follows the role |
+| Settings device actions B5 (new) | parent: "ほかの端末をログアウト" → `signOutOthers()`; child: "この家から外れる" (confirm) → `leave()` + `signOutLocal()` (the key goes; the home and other devices stay) | `SessionStore.signOutOthers/leaveHome` | `phase = .signedOut` after a child leaves |
+| Add device sign-in (changed, §11.12) | the parent's first sign-in offers Apple or Google; the person chooses | `JoinAnswerView.bindParent(provider)` → `signInLocal(provider)`; a parent that already holds a sign-in goes straight on | the kept provider is reused afterwards |
+| Settings feedback B7(d) (new) | one action at a time; spinner and error beside the pressed button | `SessionStore.act(id)` sets `pending` and `actionErrors[id]`; ids: save, export, link, purchase, restore, recover, others, leave, delete | `SettingsView.feedback(id)` |
+| Account card (changed) | shows the real sign-in | `signedInProvider` = `keptSignIn()?.provider` read in `refreshRole` | "Appleでログイン中" / "Googleでログイン中" / "ログインなし（この端末の鍵だけで利用中）" |
 | Export (new) | data export | `GET /api/account-data` | share sheet with the JSON file |
 | Plan line (new) | "plan last checked" | the stored date's source: the last `PaidUntilReporter` result (date and when) | one line in Settings: paid until, last checked, 7-day grace |
 
@@ -53,7 +57,7 @@ Removed with this change: `GoogleSignIn.swift` and `AppleSignIn.swift` (server-m
 3. **Home calls.** Every call signed with `Login-Billing-Key`; the owner key is resolved on the server.
 4. **Paid date.** Device StoreKit → library proof check → max date → `/api/home/paid-until`. Nothing flows back to a store.
 5. **Claim.** New entry first (flow 1), then the legacy proof → `/api/claim`.
-6. **Delete.** `account-data` delete → `keys/others` → `keys/leave` → key deleted.
+6. **Delete.** Parent: `account-data` delete → `keys/others` → `keys/leave` → key deleted. Child: `keys/leave` → key deleted only.
 
 ## 4. Data ownership on the device
 

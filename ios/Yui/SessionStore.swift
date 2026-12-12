@@ -32,7 +32,12 @@ final class SessionStore: ObservableObject {
     @Published var analysis: AnalysisData?
     @Published var analysisLoading = false
     @Published var analysisError: String?
+    /// B7(d): the action in flight and the error of each action, shown beside its own button.
     @Published var accountError: String?
+    @Published var pending: String?
+    @Published var actionErrors: [String: String] = [:]
+    /// The provider of the sign-in this device holds ("apple" or "google"), nil when none.
+    @Published var signedInProvider: String?
     /// The end of the subscription this device last stated to the server, and when it last looked.
     @Published var paidUntil: Date? = UserDefaults.standard.object(forKey: "yui.paidUntil") as? Date
     @Published var planCheckedAt: Date? = UserDefaults.standard.object(forKey: "yui.planCheckedAt") as? Date
@@ -66,6 +71,9 @@ final class SessionStore: ObservableObject {
     #endif
 
     init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-yui-visual-preview") { return }
+        #endif
         updatesTask = Task { [weak self] in
             for await _ in Transaction.updates { await self?.reportPaidUntil() }
         }
@@ -150,6 +158,10 @@ final class SessionStore: ObservableObject {
     }
 
     func refreshRole() async {
+        #if DEBUG
+        if isVisualPreview { return }
+        #endif
+        signedInProvider = await Hosted.shared.form.keptSignIn()?.provider
         do {
             role = try await Hosted.shared.client.me().role
         } catch let failure as LoginBillingError where failure.code == "not_signed_in" {
@@ -174,8 +186,8 @@ final class SessionStore: ObservableObject {
     /// Contract 1.69 §11.13: a registered child takes the parent role after a fresh same-account sign-in; the former parents leave.
     func recoverParent() async {
         recoveryNote = nil
-        guard let kept = await Hosted.shared.form.keptSignIn() else { error = "ログインが見つかりません。もう一度ログインしてください"; return }
-        await run {
+        _ = await act("recover") {
+            guard let kept = await Hosted.shared.form.keptSignIn() else { throw YuiError.message("ログインが見つかりません。もう一度ログインしてください") }
             let entry = try await Hosted.shared.form.recoverParent(kept.provider, using: Hosted.shared.client)
             self.role = entry.role
             self.recoveryNote = entry.role == .parent ? "この端末が親になりました" : "この端末は子のままです"
@@ -284,55 +296,41 @@ final class SessionStore: ObservableObject {
 
     func purchase(productId: String) async {
         appleBusy = true
-        accountError = nil
         defer { appleBusy = false }
-        do {
+        _ = await act("purchase") {
             switch try await Hosted.shared.form.purchaseLocal(productId) {
-            case .purchased: await reportPaidUntil()
+            case .purchased: await self.reportPaidUntil()
             case .cancelled: break
-            case .pending: accountError = "購入は承認待ちです。承認されたら契約状態を更新してください"
+            case .pending: self.actionErrors["purchase"] = "購入は承認待ちです。承認されたら契約状態を更新してください"
             }
-        } catch {
-            accountError = Self.words(error)
         }
     }
 
     func restorePurchases() async {
         appleBusy = true
-        accountError = nil
         defer { appleBusy = false }
-        do {
+        _ = await act("restore") {
             try await AppStore.sync()
-            await reportPaidUntil()
-        } catch {
-            accountError = Self.words(error)
+            await self.reportPaidUntil()
         }
     }
 
     // MARK: Alexa, export
 
     func makeLinkCode() async {
-        accountError = nil
-        do {
+        _ = await act("link") {
             let made = try await YuiClient.shared.linkCode()
-            linkCode = made
-            linkCodeExpiresAt = Date().addingTimeInterval(Double(made.expiresInSeconds))
-        } catch {
-            if case YuiError.unauthorized = error { lostEntry() }
-            accountError = Self.words(error)
+            self.linkCode = made
+            self.linkCodeExpiresAt = Date().addingTimeInterval(Double(made.expiresInSeconds))
         }
     }
 
     func exportData() async {
-        accountError = nil
-        do {
+        _ = await act("export") {
             let data = try await YuiClient.shared.exportAccountData()
             let url = FileManager.default.temporaryDirectory.appending(path: "yui-export.json")
             try data.write(to: url, options: .atomic)
-            exportFile = url
-        } catch {
-            if case YuiError.unauthorized = error { lostEntry() }
-            accountError = Self.words(error)
+            self.exportFile = url
         }
     }
 
@@ -476,17 +474,7 @@ final class SessionStore: ObservableObject {
 
     func saveCredentials(_ fields: [String: String]) async -> Bool {
         guard isLoggedIn else { return false }
-        busy = true
-        error = nil
-        defer { busy = false }
-        do {
-            home = try await YuiClient.shared.saveCredentials(fields: fields)
-            return true
-        } catch {
-            if case YuiError.unauthorized = error { lostEntry() }
-            self.error = error.localizedDescription
-            return false
-        }
+        return await act("save") { self.home = try await YuiClient.shared.saveCredentials(fields: fields) }
     }
 
     /// This device forgets its sign-in. The key stays, so signing in again with the same Apple account goes on with the same device.
@@ -523,21 +511,56 @@ final class SessionStore: ObservableObject {
 
     /// Contract section 2, in order: the data first (404: it had no home, go on), then every other key, then this one, then the device key.
     /// A failure stops the order and the person may retry; once the data is gone a retry starts at step 1 and goes on.
+    /// A child never deletes the home: it only leaves and its own key goes (product rule, E1).
     func deleteAccount() async {
-        busy = true
-        accountError = nil
-        defer { busy = false }
-        do {
-            _ = try await YuiClient.shared.deleteAccountData()
+        _ = await act("delete") {
+            if self.role == nil { await self.refreshRole() }
+            guard let role = self.role else { throw YuiError.message("この端末の役割を確認できません。もう一度お試しください") }
+            if role == .parent {
+                _ = try await YuiClient.shared.deleteAccountData()
+                _ = try await Hosted.shared.client.signOutOthers()
+            }
+            try await self.leaveAndForget()
+        }
+    }
+
+    /// B5: a child leaves the home and its key goes; the home and the other devices stay.
+    func leaveHome() async {
+        _ = await act("leave") { try await self.leaveAndForget() }
+    }
+
+    /// B5: a parent signs every other device out of this home.
+    func signOutOthers() async {
+        _ = await act("others") {
             _ = try await Hosted.shared.client.signOutOthers()
-            try await Hosted.shared.client.leave()
-            try await Hosted.shared.form.signOutLocal()
-            pendingClaimEntry = nil
-            forget()
-            phase = .signedOut
+            self.recoveryNote = "ほかの端末をログアウトしました"
+        }
+    }
+
+    private func leaveAndForget() async throws {
+        try await Hosted.shared.client.leave()
+        try await Hosted.shared.form.signOutLocal()
+        pendingClaimEntry = nil
+        forget()
+        phase = .signedOut
+    }
+
+    /// One settings action at a time: its spinner (`pending`) and its error (`actionErrors`) belong to the button pressed.
+    @discardableResult
+    private func act(_ id: String, _ work: () async throws -> Void) async -> Bool {
+        pending = id
+        busy = true
+        actionErrors[id] = nil
+        defer { pending = nil; busy = false }
+        do {
+            try await work()
+            return true
         } catch {
             if case YuiError.unauthorized = error { lostEntry() }
-            accountError = Self.words(error)
+            if let failure = error as? LoginBillingError, failure.code == "signin_cancelled" { return false }
+            if let authorizationError = error as? ASAuthorizationError, authorizationError.code == .canceled { return false }
+            actionErrors[id] = Self.words(error)
+            return false
         }
     }
 
