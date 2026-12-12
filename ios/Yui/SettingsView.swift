@@ -153,12 +153,14 @@ struct SettingsView: View {
                     }
                 }
 
-                Button(role: .destructive) { session.signOut() } label: {
+                Button(role: .destructive) { Task { await session.signOut() } } label: {
                     Label("ログアウト", systemImage: "rectangle.portrait.and.arrow.right")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(YuiTheme.muted)
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
+                .disabled(session.busy)
+                feedback("signout")
 
                 Button(role: .destructive) { confirmDelete = true } label: {
                     Label("アカウントを削除", systemImage: "person.crop.circle.badge.minus")
