@@ -1,6 +1,6 @@
 # Yui Apple app (ios/): function and data-flow diagram
 
-Module: `docs/architecture/modules/apple-app/module.json`. Overall contract: `docs/hosted-login-billing-contract.md` (section numbers below are its). Library: login-billing Swift part, tag v0.31.5 exact (SwiftPM, product `LoginBilling`).
+Module: `docs/architecture/modules/apple-app/module.json`. Overall contract: `docs/hosted-login-billing-contract.md` (section numbers below are its). Library: login-billing Swift part, tag v0.31.8 exact (SwiftPM, product `LoginBilling`).
 Screen placement follows login-billing contract 1.75. The v0.31.1 tag implements the unbound-key API. The existing optional legacy claim precedes the first home read or paid-date report, which can allocate the home row.
 Scope: one app (iPhone, iPad, Mac Catalyst), hosted origin `https://yuihome.kitepon.dev` only. Self-hosters use the Web UI. No secret in the build beyond what the library needs (Services ID, bundle id, Google iOS client id are public identifiers).
 
