@@ -14,8 +14,10 @@ Owner: Little Mermaid (`bot-f39f4ec8`). Canonical contracts: [hosted-login-billi
 | `GET/DELETE /api/account-data` | in | Export home JSON (no vendor secrets) / delete home |
 | Self-hosted Web UI & LAN/BLE bridges | in/out | `yuihome` (`:8080`), `yuihome-tuya-lan` (`/relay/tuya.sock`), `yuihome-switchbot-ble` (`:18862`), `odelic-bridge` (`host.docker.internal:8099`) |
 
-## State ownership & failure behavior
+## State ownership, build contract & failure behavior
 
 - State owner: SQLite `/data/yui.sqlite` (`homes`, `keyholes`, `home_events`, `home_samples`, `home_key`).
-- Entitlement gate (`src/lib/server/hosted/entitlement.ts`): `paid_until + 7d > now` -> writable; expired -> `read_only` (blocks writes, Alexa, and runner ticks without deleting data).
+- Hosted Web build contract (F2, F4, F8): `Dockerfile` & `scripts/deploy-prod.sh` pass build-time `VITE_YUI_HOSTED=1` so `yuihome.kitepon.dev/login` serves `HostedBrowserLogin` (zero legacy email/password form, zero Stripe/30-day Web trial, bundled `@kitepon/login-billing/web` with no unbundled `@vite-ignore` bare specifier, canonical amber paper lantern icon, `>= 44px` controls). `src/routes/settings.tsx` exposes zero `/api/stripe/*` or `deleteUser()` paths in hosted mode. `__root.tsx` omits `maximum-scale=1` and `/__grok/` head links, sets distinct per-route `<title>`, renders a navigable 404 page, and marks `animate-pulse` skeletons `aria-hidden="true"`.
+- Legal pages (`/privacy`, `/terms`, `/support`): match Poli's canonical zero-PII App Store + Google Play wording with zero Stripe or Web-cancellation claims.
+- Entitlement gate (`src/lib/server/hosted/entitlement.ts`): `paid_until + 7d > now` -> writable; expired -> `read_only` (blocks writes, Alexa, and runner ticks without deleting data). `GET /api/home` returns `billing` so paired child devices read household subscription status without consulting local store receipts.
 - Unused home purge (`purgeUnusedHomes`): deletes homes with no paid date ahead and untouched for 180 days.
