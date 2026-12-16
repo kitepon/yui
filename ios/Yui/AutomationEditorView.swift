@@ -360,7 +360,7 @@ struct AutomationEditorView: View {
         do {
             savedTrigger = try trigger.dictionary()
         } catch {
-            message = error.localizedDescription
+            message = SessionStore.words(error)
             hysteresisFocused = true
             return
         }

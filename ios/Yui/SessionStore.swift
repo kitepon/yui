@@ -82,13 +82,16 @@ final class SessionStore: ObservableObject {
     /// Ruling 12 Dec: a server action that cannot reach the server says this beside its button; raw codes are never shown.
     static let offlineWords = "結のサーバーに接続できません。通信を確かめてください"
 
+    /// F8: an error with no mapped sentence never shows its raw code or system text.
+    static let fallbackWords = "うまくいきませんでした。少し待ってから、もう一度お試しください"
+
     static func words(_ error: Error) -> String {
         if error is URLError { return offlineWords }
         if let failure = error as? LoginBillingError {
-            if failure.code == "network" { return offlineWords }
-            return LocalWords.ja(failure.code) ?? "うまくいきませんでした (\(failure.code))"
+            return failure.code == "network" ? offlineWords : (LocalWords.ja(failure.code) ?? fallbackWords)
         }
-        return error.localizedDescription
+        if let known = error as? YuiError { return known.errorDescription ?? fallbackWords }
+        return fallbackWords
     }
 
     // MARK: sign in, start, join
@@ -195,7 +198,7 @@ final class SessionStore: ObservableObject {
             guard let kept = await Hosted.shared.form.keptSignIn() else { throw YuiError.message("ログインが見つかりません。もう一度ログインしてください") }
             let entry = try await Hosted.shared.form.recoverParent(kept.provider, using: Hosted.shared.client)
             self.role = entry.role
-            self.recoveryNote = entry.role == .parent ? "この端末が親になりました" : "この端末は子のままです"
+            self.recoveryNote = entry.role == .parent ? "この端末が管理端末になりました" : "この端末は追加端末のままです"
         }
     }
 
@@ -252,7 +255,7 @@ final class SessionStore: ObservableObject {
         } catch {
             guard !Task.isCancelled, isLoggedIn, homeRevision == revision else { return }
             if case YuiError.unauthorized = error { lostEntry() }
-            homeRefreshError = "家の状態を更新できません: \(error.localizedDescription)"
+            homeRefreshError = "家の状態を更新できません: \(Self.words(error))"
         }
     }
 
@@ -300,6 +303,7 @@ final class SessionStore: ObservableObject {
     }
 
     func purchase(productId: String) async {
+        guard role != .child else { return } // F5: an added device never buys; the household subscription is the 管理端末's.
         appleBusy = true
         defer { appleBusy = false }
         _ = await act("purchase") {
@@ -349,7 +353,7 @@ final class SessionStore: ObservableObject {
             analysis = try await YuiClient.shared.analysis(days: days)
         } catch {
             if case YuiError.unauthorized = error { lostEntry() }
-            analysisError = error.localizedDescription
+            analysisError = Self.words(error)
         }
     }
 

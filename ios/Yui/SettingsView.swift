@@ -160,6 +160,8 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .disabled(session.busy)
+                Text("この端末だけログアウトします。家のデータとほかの端末はそのまま残り、同じアカウントでログインし直せば続けられます。")
+                    .font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
                 feedback("signout")
 
                 Button(role: .destructive) { confirmDelete = true } label: {
@@ -204,11 +206,11 @@ struct SettingsView: View {
         .sheet(isPresented: $showHandOver) {
             JoinWantView(handOver: true).environmentObject(session)
         }
-        .confirmationDialog("この端末を親にしますか？", isPresented: $confirmRecover, titleVisibility: .visible) {
-            Button("この端末を親にする") { Task { await session.recoverParent() } }
+        .confirmationDialog("この端末を管理端末に切り替えますか？", isPresented: $confirmRecover, titleVisibility: .visible) {
+            Button("管理端末に切り替える") { Task { await session.recoverParent() } }
             Button("やめる", role: .cancel) {}
         } message: {
-            Text("同じアカウントで、もう一度ログインして確かめます。親になると、以前の親の端末はこの家から外れ、操作できなくなります。")
+            Text("同じアカウントで、もう一度ログインして確かめます。切り替えると、以前の管理端末はこの家から外れ、操作できなくなります。")
         }
         .task {
             await session.refreshRole()
@@ -277,7 +279,7 @@ struct SettingsView: View {
             Text("端末")
                 .font(.system(size: 11, weight: .bold)).foregroundStyle(YuiTheme.muted)
             if session.role == .parent {
-                Text("親の端末をなくしたときのために、子の端末を1台以上登録しておいてください。")
+                Text("管理端末をなくしたときのために、追加端末を1台以上登録しておいてください。")
                     .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                 Button { showAnswer = true } label: {
                     Label("別の端末を追加", systemImage: "qrcode.viewfinder")
@@ -297,16 +299,16 @@ struct SettingsView: View {
             }
             if session.role == .child {
                 Button { showHandOver = true } label: {
-                    Label("いまの親から役割を引き継ぐ", systemImage: "arrow.left.arrow.right")
+                    Label("管理を引き継ぐ", systemImage: "arrow.left.arrow.right")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(YuiTheme.accent)
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .disabled(session.busy)
-                Text("親の端末をなくした・壊れたときは、登録済みの子の端末から親に昇格できます。以前の親の端末は家から外れます。")
+                Text("管理端末をなくした・壊れたときは、登録済みの追加端末を管理端末に切り替えられます。以前の管理端末は家から外れます。")
                     .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                 Button { confirmRecover = true } label: {
-                    Label("この端末を親にする", systemImage: "person.badge.key")
+                    Label("管理端末に切り替える", systemImage: "person.badge.key")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(YuiTheme.accent)
                         .frame(maxWidth: .infinity, minHeight: 50)
@@ -339,7 +341,14 @@ struct SettingsView: View {
         return VStack(alignment: .leading, spacing: 10) {
             Text("この結について")
                 .font(.system(size: 11, weight: .bold)).foregroundStyle(YuiTheme.muted)
-            if active || grace {
+            if session.role == .child {
+                // F5: an added device reads the household subscription from the home; it never offers a purchase.
+                let household = session.home?.billing?.status == "active"
+                Text(household ? "この家の契約は有効です" : "この家の契約を確認できません")
+                    .font(.system(size: 17, weight: .semibold)).foregroundStyle(YuiTheme.fg)
+                Text(household ? "契約と購入は管理端末で行います。この端末では購入できません。" : "契約や購入は管理端末で行います。管理端末で契約状態を確かめてください。")
+                    .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
+            } else if active || grace {
                 Text(active ? "App Storeで契約中" : "契約の更新を確認しています")
                     .font(.system(size: 17, weight: .semibold)).foregroundStyle(YuiTheme.fg)
                 Text(active ? "家を操作できます" : "更新が確認できるまでの猶予期間です。猶予が終わると、家は見るだけになります")
@@ -365,15 +374,17 @@ struct SettingsView: View {
                     ProgressView("商品を確認しています").tint(YuiTheme.accent)
                 }
             }
-            feedback("purchase")
-            Text(planLine)
-                .font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
-            Button("購入を復元・契約状態を更新") {
-                Task { await session.restorePurchases() }
+            if session.role != .child {
+                feedback("purchase")
+                Text(planLine)
+                    .font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
+                Button("購入を復元・契約状態を更新") {
+                    Task { await session.restorePurchases() }
+                }
+                    .font(.system(size: 11)).foregroundStyle(YuiTheme.accent)
+                    .disabled(session.appleBusy)
+                feedback("restore")
             }
-                .font(.system(size: 11)).foregroundStyle(YuiTheme.accent)
-                .disabled(session.appleBusy)
-            feedback("restore")
             HStack(spacing: 12) {
                 helpLink("利用規約", path: "/terms")
                 helpLink("プライバシー", path: "/privacy")
