@@ -85,9 +85,9 @@ public sealed class SettingsPage : ContentPage
 		var delete = Action("アカウントを削除", Delete, danger: true);
 		body.Children.Add(delete.Row);
 
-		body.Children.Add(new HorizontalStackLayout
+		body.Children.Add(new FlexLayout
 		{
-			HorizontalOptions = LayoutOptions.Center,
+			Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Center,
 			Children = { Theme.Link("利用規約", "/terms"), Theme.Link("プライバシーポリシー", "/privacy"), Theme.Link("特定商取引法に基づく表記", "/legal"), Theme.Link("サポート", "/support") },
 		});
 		body.Children.Add(new Label { Text = "バージョン " + AppInfo.VersionString, FontSize = 12, TextColor = Theme.Muted, HorizontalTextAlignment = TextAlignment.Center });
