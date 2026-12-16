@@ -52,7 +52,7 @@ export function RequireAuth({ children, intro }: { children: ReactNode; intro?: 
       <div className="space-y-3 px-5 pt-10">
         {intro}
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="h-24 animate-pulse rounded-lg bg-surface" />
+          <div key={i} aria-hidden="true" className="h-24 animate-pulse rounded-lg bg-surface" />
         ))}
       </div>
     );

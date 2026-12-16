@@ -56,6 +56,8 @@ IMAGE="$NAME:$TAG"
 echo "[deploy] vite build (node-server)"
 export NITRO_PRESET=node-server
 export VITE_AUTH_ENABLED=true
+export VITE_YUI_HOSTED=1
+export VITE_HOSTED_GOOGLE_WEB_CLIENT_ID="${VITE_HOSTED_GOOGLE_WEB_CLIENT_ID:-916284233737-d1526ubmm33ba181rsk68vk91jk3248c.apps.googleusercontent.com}"
 if [ -n "$PUBLIC_HOSTNAME" ]; then
   export VITE_PUBLIC_HOSTNAME="$PUBLIC_HOSTNAME"
 fi

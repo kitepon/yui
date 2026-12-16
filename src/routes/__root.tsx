@@ -1,4 +1,4 @@
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PersistHydrator } from "@/components/persist-hydrator";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
@@ -31,7 +31,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       {
         name: "viewport",
-        content: "width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1",
+        content: "width=device-width, initial-scale=1, viewport-fit=cover",
       },
       { title: APP_NAME },
       { name: "description", content: APP_DESCRIPTION },
@@ -61,10 +61,9 @@ export const Route = createRootRoute({
         : []),
     ],
     links: [
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "icon", type: "image/png", href: "/yui-icon.png" },
       { rel: "stylesheet", href: appCss },
-      { rel: "manifest", href: "/__grok/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
+      { rel: "apple-touch-icon", href: "/yui-icon.png" },
       ...(publicUrl ? [{ rel: "canonical", href: publicUrl }] : []),
       {
         rel: "preconnect",
@@ -81,6 +80,25 @@ export const Route = createRootRoute({
       },
     ],
   }),
+  notFoundComponent: () => (
+    <main className="mx-auto grid min-h-dvh max-w-lg place-items-center bg-bg px-6 text-center">
+      <div className="space-y-4">
+        <img src="/yui-icon.png" alt="結 Yui" className="mx-auto h-14 w-14 rounded-2xl" />
+        <h1 className="font-display text-2xl text-fg">ページが見つかりません</h1>
+        <p className="text-sm text-muted">
+          お探しのページは移動または削除された可能性があります。
+        </p>
+        <div className="pt-2">
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center justify-center rounded-md border border-border px-5 text-sm text-fg hover:bg-surface"
+          >
+            トップへ戻る
+          </Link>
+        </div>
+      </div>
+    </main>
+  ),
   component: () => (
     <html
       lang="ja"

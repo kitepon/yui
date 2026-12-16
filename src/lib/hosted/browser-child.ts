@@ -35,8 +35,8 @@ let devicePromise: Promise<BrowserDeviceLike> | undefined;
 
 function loadWebLib(): Promise<WebLib> {
   libPromise ??= (async () => {
-    const spec = "@kitepon/login-billing/web";
-    return (await import(/* @vite-ignore */ spec)) as WebLib;
+    if (!HOSTED_WEB_ENABLED) throw new Error("hosted web disabled");
+    return (await import("@kitepon/login-billing/web")) as WebLib;
   })();
   return libPromise;
 }
