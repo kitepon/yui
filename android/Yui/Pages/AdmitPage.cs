@@ -44,7 +44,7 @@ public sealed class AdmitPage : ContentPage
 		var close = new Button { Text = "閉じる" };
 		close.Clicked += async (_, _) => await Navigation.PopModalAsync();
 		var intro = Account.Current.Local.KeptSignIn() is null
-			? "最初に端末を追加するときは、参加する端末と同じ Google アカウントでログインしてください。"
+			? "最初に端末を追加するときは、Apple か Google を選んでログインしてください。参加する端末と同じアカウントを使います。"
 			: "追加したい端末の結に出るQRを読み取るか、コピーしたコードを貼り付けてください。";
 		Content = new ScrollView
 		{

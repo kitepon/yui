@@ -44,7 +44,12 @@ public static class Joins
 			return;
 		}
 
-		if (account.Local.KeptSignIn() is null) await account.SignInAsync(Ui.Activity);
+		if (account.Local.KeptSignIn() is null)
+		{
+			var pick = await page.DisplayActionSheetAsync("ログインに使うアカウント", "やめる", null, "Apple", "Google");
+			if (pick is not ("Apple" or "Google")) { status.Text = "ログインを取り消しました。"; return; }
+			await account.SignInAsync(Ui.Activity, pick.ToLowerInvariant());
+		}
 		var answered = await account.Local.AnswerAsync(Ui.Activity, text, async (string? role) =>
 			await MainThread.InvokeOnMainThreadAsync(() => page.DisplayAlertAsync(
 				role == "parent" ? "親の役目を渡す" : "端末を参加させる",

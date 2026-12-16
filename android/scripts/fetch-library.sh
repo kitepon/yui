@@ -2,8 +2,8 @@
 # Fetches the shared login/billing library's Android part (private repo kitepon/login-billing, no NuGet feed)
 # into android/.nuget-local, which android/nuget.config reads. Needs gh access to that repo. The package is never committed.
 set -euo pipefail
-VERSION=0.31.1
-SHA256=1ea4f49503fe3e82654259209599c23ef4b8c0eceea610aadc4498b231f367b2
+VERSION=0.31.8
+SHA256=cfbe27fef5abd4b65a3d9ccf1d7c642588d23025dadd99ab635d8f0a8735c22e
 DIR="$(cd "$(dirname "$0")/.." && pwd)/.nuget-local"
 FILE="Kitepon.LoginBilling.Android.$VERSION.nupkg"
 mkdir -p "$DIR"
