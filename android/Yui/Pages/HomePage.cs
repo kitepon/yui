@@ -4,10 +4,10 @@ using Device = Yui.Core.Device; // MAUI also has a Device
 
 namespace Yui.Pages;
 
-/// <summary>Rooms, devices (one tap each), scenes and automation switches of the signed-in home. v1 reads and operates; it edits nothing.</summary>
+/// <summary>Rooms and devices of the signed-in home: one tap runs the quick action, a tap on the name opens the device detail (all controls, rename, room move).</summary>
 public sealed class HomePage : ContentPage
 {
-	private readonly VerticalStackLayout body = new() { Spacing = 8, Padding = 16 };
+	private readonly VerticalStackLayout body = new() { Spacing = 10, Padding = 16 };
 	private readonly RefreshView refresh;
 
 	public HomePage()
@@ -32,9 +32,10 @@ public sealed class HomePage : ContentPage
 	private void Render(HomeSnapshot home)
 	{
 		body.Children.Clear();
-		if (home.Error is { Length: > 0 } error) body.Children.Add(new Label { Text = error, TextColor = Colors.OrangeRed });
+		if (home.Error is { Length: > 0 } error) body.Children.Add(new Label { Text = error, TextColor = Theme.Danger });
+		if (home.Billing is { Active: false } billing) body.Children.Add(Ui.Note(billing.Message is { Length: > 0 } m ? m : "現在は閲覧のみです。管理端末の設定から購読を確認してください。"));
 		var rooms = home.Rooms is { Count: > 0 } ? home.Rooms : home.LiveDevices.Select(d => d.Room).Distinct().ToList();
-		if (home.LiveDevices.Count == 0) body.Children.Add(Ui.Note("機器がまだありません。設定でサービスの認証情報を保存し、同期してください。"));
+		if (home.LiveDevices.Count == 0) body.Children.Add(Ui.Note("機器がまだありません。「接続」タブでサービスの認証情報を保存し、同期してください。"));
 		foreach (var room in rooms)
 		{
 			var devices = home.InRoom(room).ToList();
@@ -42,43 +43,23 @@ public sealed class HomePage : ContentPage
 			body.Children.Add(Ui.Title(room));
 			foreach (var device in devices) body.Children.Add(Row(device));
 		}
-		if (home.Scenes.Count > 0)
-		{
-			body.Children.Add(Ui.Title("場面"));
-			var flex = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
-			foreach (var scene in home.Scenes)
-			{
-				var b = new Button { Text = scene.Name, Margin = new Thickness(0, 0, 8, 8) };
-				b.Clicked += (_, _) => _ = Load(() => Account.Current.Api.PlaySceneAsync(scene.Id));
-				flex.Children.Add(b);
-			}
-			body.Children.Add(flex);
-		}
-		if (home.Automations is { Count: > 0 })
-		{
-			body.Children.Add(Ui.Title("オートメーション"));
-			foreach (var automation in home.Automations)
-			{
-				var toggle = new Switch { IsToggled = automation.Enabled };
-				toggle.Toggled += (_, e) => _ = Load(() => Account.Current.Api.ToggleAutomationAsync(automation.Id, e.Value));
-				var row = new Grid { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)] };
-				row.Add(new Label { Text = automation.Name, VerticalOptions = LayoutOptions.Center });
-				row.Add(toggle, 1);
-				body.Children.Add(row);
-			}
-		}
+		var manage = Theme.Secondary("場所を管理");
+		manage.Clicked += async (_, _) => await Navigation.PushAsync(new RoomsPage());
+		body.Children.Add(manage);
 	}
 
 	private View Row(Device device)
 	{
-		var row = new Grid { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)], Padding = new Thickness(0, 4) };
-		row.Add(new VerticalStackLayout { Children = { new Label { Text = device.Name, FontSize = 16 }, Ui.Note(device.Status) } });
+		var info = new VerticalStackLayout { Children = { new Label { Text = device.Name, FontSize = 16 }, Ui.Note(device.Status) } };
+		info.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(async () => await Navigation.PushAsync(new DevicePage(device.Id))) });
+		var row = new Grid { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Auto)], ColumnSpacing = 12 };
+		row.Add(info);
 		if (device.CanQuickAct)
 		{
-			var b = new Button { Text = device.IsMomentary ? "押す" : device.Kind == "curtain" ? ((device.Position ?? 0) == 0 ? "開ける" : "閉める") : (device.On == true ? "切る" : "入れる") };
+			var b = Theme.Secondary(device.IsMomentary ? "押す" : device.Kind == "curtain" ? ((device.Position ?? 0) == 0 ? "開ける" : "閉める") : (device.On == true ? "切る" : "入れる"));
 			b.Clicked += (_, _) => _ = Load(() => Account.Current.Api.ControlAsync(device.Id, device.QuickPatch()));
 			row.Add(b, 1);
 		}
-		return row;
+		return Theme.Card(row);
 	}
 }

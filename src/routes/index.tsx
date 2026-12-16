@@ -20,6 +20,7 @@ const PURPOSE =
   "Yui（結）は、Nature Remo・SwitchBot・Smart Life・ダイキンなど家の機器を一つの画面にまとめて操作するホームアプリです。";
 
 export const Route = createFileRoute("/")({
+  head: () => ({ meta: [{ title: "ホーム | 結 Yui" }] }),
   component: () => (
     <RequireAuth intro={<p className="text-sm leading-6 text-muted">{PURPOSE}</p>}>
       <HomePage />
@@ -149,7 +150,7 @@ function HomePage() {
       <div className="mt-4 space-y-6 px-4">
         {!ready
           ? Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-40 animate-pulse rounded-lg bg-surface" />
+              <div key={i} aria-hidden="true" className="h-40 animate-pulse rounded-lg bg-surface" />
             ))
           : grouped.map((g) => (
               <section key={g.room}>

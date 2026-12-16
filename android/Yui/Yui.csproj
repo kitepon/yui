@@ -43,6 +43,8 @@
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />
+		<!-- The one canonical brand icon (amber paper lantern), also drawn on the start screen. -->
+		<MauiImage Include="$(YuiPlayIcon)" Link="Resources\Images\yui_lantern.png" Resize="false" />
 		
 		<!-- Custom Fonts -->
 		<MauiFont Include="Resources\Fonts\*" />

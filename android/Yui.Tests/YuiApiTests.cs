@@ -92,7 +92,7 @@ public class YuiApiTests
     [Theory]
     [InlineData(403, """{"error":"not your entry"}""", "not your entry")]
     [InlineData(409, """{"message":"already claimed"}""", "already claimed")]
-    [InlineData(500, "oops", "サーバーエラー 500")]
+    [InlineData(500, "oops", "結のサーバーで問題が起きました。しばらくしてからもう一度お試しください。")]
     public async Task ServerWordsComeThrough(int status, string body, string expected)
     {
         var h = new Handler(((HttpStatusCode)status, body));

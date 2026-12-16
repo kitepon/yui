@@ -10,7 +10,10 @@ import {
 } from "@/lib/hosted/browser-child";
 import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute("/login")({ component: Login });
+export const Route = createFileRoute("/login")({
+  head: () => ({ meta: [{ title: "結に入る | 結 Yui" }] }),
+  component: Login,
+});
 
 function safeNext() {
   if (typeof window === "undefined") return "/";
@@ -60,10 +63,13 @@ function HostedBrowserLogin({ next }: { next: string }) {
   return (
     <main className="mx-auto grid min-h-dvh max-w-lg place-items-center bg-bg px-6">
       <div className="w-full max-w-sm">
-        <p className="text-xs tracking-[0.2em] text-faint">YUI</p>
-        <h1 className="mt-2 font-display text-4xl text-fg">結に入る</h1>
+        <div className="flex items-center gap-3">
+          <img src="/yui-icon.png" alt="結 Yui" className="h-12 w-12 rounded-xl" />
+          <p className="text-xs tracking-[0.2em] text-faint">YUI</p>
+        </div>
+        <h1 className="mt-3 font-display text-4xl text-fg">結に入る</h1>
         <p className="mt-2 text-sm text-muted">
-          iPhone・Android の結アプリから、このブラウザを承認して入ります。
+          iPhone・iPad・Mac または Android の結アプリで購読を始めたあと、アプリからこのブラウザを承認して同じ家を操作できます（Web上での新規購入はできません）。
         </p>
         <p className="mt-4 mb-6 text-sm text-fg">{HOSTED_PRICE_COPY}</p>
         {req ? (
@@ -111,6 +117,32 @@ function HostedBrowserLogin({ next }: { next: string }) {
             {error ? <p className="text-sm text-red-400">{error}</p> : null}
           </div>
         )}
+        <div className="mt-8 space-y-2 border-t border-border pt-4 text-xs text-muted">
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            <a
+              href="https://apps.apple.com/jp/app/id6816410748"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg"
+            >
+              App Store で入手
+            </a>
+            <span className="inline-flex min-h-11 items-center text-faint">
+              Google Play（公開準備中）
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
+            <a href="/terms" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
+              利用規約
+            </a>
+            <a href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
+              プライバシーポリシー
+            </a>
+            <a href="/legal" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
+              特定商取引法に基づく表記
+            </a>
+          </div>
+        </div>
       </div>
     </main>
   );
@@ -164,8 +196,11 @@ function SelfHostedLogin({ next }: { next: string }) {
   return (
     <main className="mx-auto grid min-h-dvh max-w-lg place-items-center bg-bg px-6">
       <form className="w-full max-w-sm" onSubmit={(e) => void submit(e)}>
-        <p className="text-xs tracking-[0.2em] text-faint">YUI</p>
-        <h1 className="mt-2 font-display text-4xl text-fg">結に入る</h1>
+        <div className="flex items-center gap-3">
+          <img src="/yui-icon.png" alt="結 Yui" className="h-12 w-12 rounded-xl" />
+          <p className="text-xs tracking-[0.2em] text-faint">YUI</p>
+        </div>
+        <h1 className="mt-3 font-display text-4xl text-fg">結に入る</h1>
         <p className="mt-2 text-sm text-muted">自分の家だけが見えます。アカウントが必要です。</p>
         <p className="mt-4 mb-8 text-sm text-fg">{HOSTED_PRICE_COPY}</p>
         {authEnabled ? (
@@ -219,7 +254,7 @@ function SelfHostedLogin({ next }: { next: string }) {
             </Button>
             <button
               type="button"
-              className="w-full text-sm text-muted"
+              className="min-h-11 w-full text-sm text-muted hover:text-fg"
               onClick={() => setMode(mode === "up" ? "in" : "up")}
             >
               {mode === "up" ? "すでにアカウントがある" : "初めてなら作成する"}

@@ -4,8 +4,6 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { nitro } from "nitro/vite";
-// @ts-expect-error JS plugin alongside the TS vite config
-import { grokPwaPlugin } from "./scripts/grok-pwa-plugin.mjs";
 
 /**
  * Finish PGLite bootstrap during dev-server setup (before traffic). Vite awaits
@@ -128,6 +126,23 @@ function authPopupPlugin(): Plugin {
 // opens a second dev-server port, which breaks the single-port preview.
 // The dev server starts once `src/router.tsx` and `src/routes/` exist — see
 // AGENTS.md § "First scaffold".
+function hostedWebStubPlugin(): Plugin {
+  const virtualId = "\0yui-hosted-web-stub";
+  return {
+    name: "yui:hosted-web-stub",
+    resolveId(id) {
+      if (id === "@kitepon/login-billing/web" && process.env.VITE_YUI_HOSTED !== "1") {
+        return virtualId;
+      }
+      return null;
+    },
+    load(id) {
+      if (id === virtualId) return "export {};";
+      return null;
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   server: {
     host: "0.0.0.0",
@@ -136,11 +151,10 @@ export default defineConfig(({ command }) => ({
   },
   resolve: { tsconfigPaths: true },
   plugins: [
+    hostedWebStubPlugin(),
     pgliteBootstrapPlugin(),
     // Before tanstackStart so /auth/popup never falls through to the SPA.
     authPopupPlugin(),
-    // PWA head + ?install=1 tutorial page; runs before Start/Nitro.
-    grokPwaPlugin(),
     tailwindcss(),
     tanstackStart(),
     ...(command === "build"

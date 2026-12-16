@@ -23,7 +23,7 @@ public sealed class JoinPage : ContentPage
 		this.handOver = handOver;
 		if (handOver)
 		{
-			var start = new Button { Text = "親の引き継ぎ用QRを出す" };
+			var start = Theme.Primary("管理の引き継ぎ用QRを出す");
 			start.Clicked += async (_, _) => await RequestAsync(Account.Current.Local.KeptSignIn()?.Provider);
 			choice.Children.Add(start);
 		}
@@ -31,23 +31,23 @@ public sealed class JoinPage : ContentPage
 		{
 			foreach (var (provider, text) in new[] { ("apple", "Appleで参加する"), ("google", "Googleで参加する") })
 			{
-				var button = new Button { Text = text };
+				var button = Theme.Primary(text);
 				button.Clicked += async (_, _) => await RequestAsync(provider);
 				choice.Children.Add(button);
 			}
 		}
 
-		var copy = new Button { Text = "コードをコピー" };
+		var copy = Theme.Secondary("コードをコピー");
 		copy.Clicked += async (_, _) => await Clipboard.SetTextAsync(code.Text);
 		makeCode.Clicked += async (_, _) => await Ui.RunInlineAsync(makeCode, progress, status, async () =>
 		{
 			if (request is not { } active) return;
 			code.Text = await active.BoundCodeAsync(Ui.Activity);
-			status.Text = "このコードを親の端末に貼り付けてください。返信リンクを受け取ったら、この端末で開きます。";
+			status.Text = "このコードを管理端末に貼り付けてください。返信リンクを受け取ったら、この端末で開きます。";
 		});
 		foreach (var view in new View[] { qr, code, copy, makeCode }) result.Children.Add(view);
 
-		var close = new Button { Text = "戻る" };
+		var close = Theme.Secondary("戻る");
 		close.Clicked += async (_, _) =>
 		{
 			if (handOver) await Navigation.PopModalAsync();
@@ -60,10 +60,10 @@ public sealed class JoinPage : ContentPage
 				Spacing = 10, Padding = 16,
 				Children =
 				{
-					Ui.Title(handOver ? "親の役目を引き継ぐ" : "別の端末から参加する"),
+					Ui.Title(handOver ? "管理を引き継ぐ" : "別の端末から参加する"),
 					Ui.Note(handOver
-						? "現在の親の端末で「他の端末を追加」を開き、下のQRを読み取ってください。"
-						: "親の端末で使っている Apple または Google アカウントを選んでください。"),
+						? "現在の管理端末で「他の端末を追加」を開き、下のQRを読み取ってください。"
+						: "管理端末で使っている Apple または Google アカウントを選んでください。"),
 					choice, progress, status, result, close,
 				},
 			},
@@ -99,7 +99,7 @@ public sealed class JoinPage : ContentPage
 			code.Text = request.Qr;
 			choice.IsVisible = false;
 			result.IsVisible = true;
-			status.Text = "親の端末で、設定の「他の端末を追加」を開いてQRを読み取ります。購入に使うカメラ付きスマートフォンがおすすめです。コピーしたコードを貼り付けてもかまいません。両方の端末を同じネットワーク（同じLAN）につないでください。";
+			status.Text = "管理端末で、「接続」タブの「他の端末を追加」を開いてQRを読み取ります。購入に使うカメラ付きスマートフォンがおすすめです。コピーしたコードを貼り付けてもかまいません。両方の端末を同じネットワーク（同じLAN）につないでください。";
 		});
 
 		if (request is not { } active) return;
@@ -136,7 +136,7 @@ public sealed class JoinPage : ContentPage
 
 		finishing = true;
 		progress.IsRunning = progress.IsVisible = true;
-		status.Text = handOver ? "親の役目を引き継いでいます…" : "家に参加しています…";
+		status.Text = handOver ? "管理を引き継いでいます…" : "家に参加しています…";
 		try
 		{
 			await Account.Current.SendAddAsync(add);

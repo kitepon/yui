@@ -25,11 +25,11 @@ struct JoinWantView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                Text(handOver ? "親の役割を引き継ぐ" : "別の端末の家に参加する")
+                Text(handOver ? "管理を引き継ぐ" : "別の端末の家に参加する")
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .foregroundStyle(YuiTheme.fg)
                 if !handOver && provider == nil {
-                    Text("親の端末が、端末の追加に使っているアカウントを選びます。")
+                    Text("管理端末が、端末の追加に使っているアカウントを選びます。")
                         .font(.system(size: 13))
                         .foregroundStyle(YuiTheme.muted)
                     AppleSignInButton { provider = "apple" }
@@ -43,16 +43,16 @@ struct JoinWantView: View {
                     }
                 }
                 if let request {
-                    Text("親の端末で、設定の「別の端末を追加」を開いてQRコードを読み取ります。購入に使うカメラ付きスマートフォンがおすすめです。両方の端末を同じネットワーク（LAN）につないでください。")
+                    Text("管理端末で、設定の「別の端末を追加」を開いてQRコードを読み取ります。購入に使うカメラ付きスマートフォンがおすすめです。両方の端末を同じネットワーク（LAN）につないでください。")
                         .font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
                     if let qr = qrImage(request.qr) {
                         qr.interpolation(.none).resizable().scaledToFit()
                             .frame(width: 240, height: 240)
                             .padding(10)
                             .background(.white, in: RoundedRectangle(cornerRadius: 12))
-                            .accessibilityLabel(handOver ? "親の引き継ぎ用QRコード" : "参加用QRコード")
+                            .accessibilityLabel(handOver ? "管理引き継ぎ用QRコード" : "参加用QRコード")
                     }
-                    Text("カメラが使えないときは、コードを親の端末に貼り付けてください。")
+                    Text("カメラが使えないときは、コードを管理端末に貼り付けてください。")
                         .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                     copyableCode(request.qr, button: "参加コードをコピー")
                     if let replacementCode {
@@ -243,11 +243,11 @@ struct JoinAnswerView: View {
                 if ready { await answer(link) }
             }
         }
-        .alert(asker.role == .parent ? "この端末へ親の役割を渡しますか？" : "この端末を同じ家に追加しますか？", isPresented: Binding(get: { asker.asking }, set: { _ in })) {
-            Button(asker.role == .parent ? "親の役割を渡す" : "追加する") { asker.answer(true) }
+        .alert(asker.role == .parent ? "この端末へ管理端末の役割を渡しますか？" : "この端末を同じ家に追加しますか？", isPresented: Binding(get: { asker.asking }, set: { _ in })) {
+            Button(asker.role == .parent ? "管理端末の役割を渡す" : "追加する") { asker.answer(true) }
             Button("やめる", role: .cancel) { asker.answer(false) }
         } message: {
-            Text(asker.role == .parent ? "相手の端末が、この家の親になります。心当たりのない端末へは渡さないでください。" : "追加した端末は、この家を見たり操作したりできます。心当たりのない端末は追加しないでください。")
+            Text(asker.role == .parent ? "相手の端末が、この家の管理端末になります。心当たりのない端末へは渡さないでください。" : "追加した端末は、この家を見たり操作したりできます。心当たりのない端末は追加しないでください。")
         }
     }
 
@@ -275,7 +275,7 @@ struct JoinAnswerView: View {
         defer { busy = false }
         do {
             switch try await Hosted.shared.form.answer(qr: payload, confirm: { role in await asker.ask(role) }) {
-            case .sent: message = "追加しました。相手の端末で家が開きます"
+            case .sent: message = asker.role == .parent ? "管理端末を引き継ぎました。この端末は追加端末になります。" : "追加しました。相手の端末で家が開きます"
             case .noPurchase:
                 // A key-only reply can still contain a valid admission without a StoreKit proof.
                 if URLComponents(string: payload)?.fragment?.hasPrefix("lbc1:") == true,

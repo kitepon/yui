@@ -7,6 +7,7 @@ ENV PORT=8080
 ENV HOST=0.0.0.0
 ENV YUI_DATA_FILE=/data/yui.json
 ENV VITE_AUTH_ENABLED=true
+ENV VITE_YUI_HOSTED=1
 ENV VITE_PUBLIC_HOSTNAME=yuihome.kitepon.dev
 
 COPY .output /app/.output

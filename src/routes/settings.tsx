@@ -14,9 +14,11 @@ import type { HomeSnapshot } from "@/lib/home/snapshot";
 import { recentDeviceLan, type Brand, type Device } from "@/lib/home/types";
 import { useHomeHydrated } from "@/lib/home/use-hydrated";
 import { authClient } from "@/lib/auth/client";
+import { HOSTED_WEB_ENABLED } from "@/lib/hosted/browser-child";
 import alexaSkill from "@/lib/alexa-skill.json";
 
 export const Route = createFileRoute("/settings")({
+  head: () => ({ meta: [{ title: "設定 | 結 Yui" }] }),
   component: () => (
     <RequireAuth>
       <SettingsPage />
@@ -52,6 +54,7 @@ export function SettingsPage() {
   const [confirmPlan, setConfirmPlan] = useState<"monthly" | "annual" | null>(null);
 
   useEffect(() => {
+    if (HOSTED_WEB_ENABLED) return;
     const checkout = new URLSearchParams(window.location.search).get("checkout");
     void (checkout === "canceled"
       ? fetch("/api/stripe/checkout", { method: "DELETE", credentials: "include" }).then(async (res) => {
@@ -152,7 +155,7 @@ export function SettingsPage() {
       <AppShell>
         <div className="space-y-3 px-5 pt-10">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-40 animate-pulse rounded-lg bg-surface" />
+            <div key={i} aria-hidden="true" className="h-40 animate-pulse rounded-lg bg-surface" />
           ))}
         </div>
       </AppShell>
@@ -175,7 +178,7 @@ export function SettingsPage() {
               <h2 className="mt-0.5 text-lg font-medium text-fg">{user?.primaryEmail ?? "ログイン中"}</h2>
             </div>
             {isPending ? (
-              <div className="size-8 animate-pulse rounded-full bg-surface-2" />
+              <div aria-hidden="true" className="size-8 animate-pulse rounded-full bg-surface-2" />
             ) : (
               <UserButton />
             )}
@@ -183,8 +186,32 @@ export function SettingsPage() {
           <p className="mt-2 text-sm text-muted">このサイトが家のサーバーです。接続コード {pairPin || "—"}</p>
         </section>
 
-        {/* 課金していない結（既定）では寄付のお願いを出す。Stripe を繋いだ人にだけ契約の口が出る。 */}
-        {billing?.configured ? (
+        {HOSTED_WEB_ENABLED ? (
+          <section className="rounded-lg border border-border bg-surface p-4">
+            <p className="text-[11px] tracking-wide text-faint">契約</p>
+            <h2 className="mt-0.5 text-lg font-medium text-fg">アプリ内定期購読で管理</h2>
+            <p className="mt-2 text-sm text-muted">
+              公式hosted版の契約は App Store または Google Play の定期購入で管理されます（Web上での新規購入や解約は行っていません）。
+            </p>
+            <p className="mt-3 text-xs text-faint">
+              <a className="underline" href="/terms">
+                利用規約
+              </a>
+              {" · "}
+              <a className="underline" href="/privacy">
+                プライバシーポリシー
+              </a>
+              {" · "}
+              <a className="underline" href="/legal">
+                特定商取引法に基づく表記
+              </a>
+              {" · "}
+              <a className="underline" href="/support">
+                サポート
+              </a>
+            </p>
+          </section>
+        ) : billing?.configured ? (
           <section className="rounded-lg border border-border bg-surface p-4">
             <p className="text-[11px] tracking-wide text-faint">契約</p>
             <h2 className="mt-0.5 text-lg font-medium text-fg">
@@ -479,27 +506,37 @@ export function SettingsPage() {
           </a>
         </section>
 
-        <section className="rounded-lg border border-border bg-surface p-4">
-          <p className="text-[11px] tracking-wide text-faint">アカウント</p>
-          <h2 className="mt-0.5 text-lg font-medium text-fg">アカウントを削除</h2>
-          <p className="mt-2 text-sm text-muted">
-            家の設定と記録を完全に削除し、Web契約を終了します。App Storeの契約は
-            <a className="underline" href="https://apps.apple.com/account/subscriptions"> Appleのサブスクリプション管理</a>
-            で別途解約してください。
-          </p>
-          {confirmDelete ? (
-            <div className="mt-3 flex gap-2">
-              <Button variant="outline" disabled={Boolean(busy)} onClick={() => setConfirmDelete(false)}>やめる</Button>
-              <Button className="bg-danger text-white" disabled={Boolean(busy)} onClick={() => void deleteAccount()}>
-                完全に削除する
+        {HOSTED_WEB_ENABLED ? (
+          <section className="rounded-lg border border-border bg-surface p-4">
+            <p className="text-[11px] tracking-wide text-faint">アカウント</p>
+            <h2 className="mt-0.5 text-lg font-medium text-fg">アカウントとデータの削除</h2>
+            <p className="mt-2 text-sm text-muted">
+              家とデータの削除は、iPhone・iPad・Mac または Android の結アプリ「設定」→「アカウントを削除」からいつでも実行できます（
+              <a className="underline" href="/delete-account">削除手順の詳細</a>
+              ）。
+            </p>
+          </section>
+        ) : (
+          <section className="rounded-lg border border-border bg-surface p-4">
+            <p className="text-[11px] tracking-wide text-faint">アカウント</p>
+            <h2 className="mt-0.5 text-lg font-medium text-fg">アカウントを削除</h2>
+            <p className="mt-2 text-sm text-muted">
+              家の設定と記録を完全に削除します。App Store・Google Play の定期購読は各ストアのサブスクリプション管理で別途解約してください。
+            </p>
+            {confirmDelete ? (
+              <div className="mt-3 flex gap-2">
+                <Button variant="outline" disabled={Boolean(busy)} onClick={() => setConfirmDelete(false)}>やめる</Button>
+                <Button className="bg-danger text-white" disabled={Boolean(busy)} onClick={() => void deleteAccount()}>
+                  完全に削除する
+                </Button>
+              </div>
+            ) : (
+              <Button variant="outline" className="mt-3 text-danger" onClick={() => setConfirmDelete(true)}>
+                削除を進める
               </Button>
-            </div>
-          ) : (
-            <Button variant="outline" className="mt-3 text-danger" onClick={() => setConfirmDelete(true)}>
-              削除を進める
-            </Button>
-          )}
-        </section>
+            )}
+          </section>
+        )}
 
         <Button
           variant="ghost"

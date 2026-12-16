@@ -5,7 +5,11 @@ namespace Yui;
 
 public partial class App : Application
 {
-	public App() => InitializeComponent();
+	public App()
+	{
+		InitializeComponent();
+		UserAppTheme = AppTheme.Dark; // the palette is dark-only (hosted-apps.md F2)
+	}
 
 	protected override Window CreateWindow(IActivationState? activationState)
 	{

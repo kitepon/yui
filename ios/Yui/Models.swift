@@ -167,6 +167,7 @@ struct HomeSnapshot: Decodable {
     var pairPin: String?
     var credentialFlags: CredentialFlags?
     var tuyaRegion: String?
+    var billing: HomeBilling?
     var tuyaLan: TuyaLanStatus?
     var daikinDirect: Bool?
     var odelicBridge: Bool?
@@ -187,6 +188,12 @@ struct HomeSnapshot: Decodable {
             return left < right
         }
     }
+}
+
+/// `billing` of `GET /api/home`: the household subscription, read by every device (F5).
+struct HomeBilling: Decodable {
+    var status: String
+    var currentPeriodEnd: String?
 }
 
 struct HomeDeviceGroup: Decodable, Identifiable {

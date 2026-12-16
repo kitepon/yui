@@ -8,17 +8,17 @@ public sealed class ClaimPage : ContentPage
 {
 	public ClaimPage()
 	{
-		var email = new Entry { Placeholder = "メールアドレス", Keyboard = Keyboard.Email };
-		var password = new Entry { Placeholder = "パスワード", IsPassword = true };
+		var email = Theme.Raw(new Entry { Keyboard = Keyboard.Email });
+		var password = Theme.Raw(new Entry { IsPassword = true });
 		var google = new Button { Text = "Googleで確かめる" };
 		google.Clicked += async (_, _) => await Claim(async () =>
 		{
 			var (token, nonce) = await GoogleToken.GetAsync(Ui.Activity);
 			await Account.Current.Api.ClaimGoogleAsync(token, nonce);
 		});
-		var mail = new Button { Text = "メールとパスワードで確かめる" };
+		var mail = Theme.Secondary("メールとパスワードで確かめる");
 		mail.Clicked += async (_, _) => await Claim(() => Account.Current.Api.ClaimPasswordAsync(email.Text?.Trim() ?? "", password.Text ?? ""));
-		var close = new Button { Text = "閉じる" };
+		var close = Theme.Secondary("閉じる");
 		close.Clicked += async (_, _) => await Navigation.PopModalAsync();
 		Content = new ScrollView
 		{
@@ -29,7 +29,7 @@ public sealed class ClaimPage : ContentPage
 				{
 					Ui.Title("前の結のデータを引き継ぐ"),
 					Ui.Note("以前、GoogleかAppleかメールで結にログインしていた方は、そのログインを一度だけ確かめて、家のデータをこのアカウントに移せます。移したあと、前のログインは結のサーバーから消えます。Appleでログインしていた方は、iPhoneやMacの結から引き継げます。"),
-					google, email, password, mail, close,
+					google, Theme.Field("メールアドレス", email), Theme.Field("パスワード", password), mail, close,
 				},
 			},
 		};
