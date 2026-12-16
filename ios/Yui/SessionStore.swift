@@ -79,8 +79,13 @@ final class SessionStore: ObservableObject {
         }
     }
 
+    /// Ruling 12 Dec: a server action that cannot reach the server says this beside its button; raw codes are never shown.
+    static let offlineWords = "結のサーバーに接続できません。通信を確かめてください"
+
     static func words(_ error: Error) -> String {
+        if error is URLError { return offlineWords }
         if let failure = error as? LoginBillingError {
+            if failure.code == "network" { return offlineWords }
             return LocalWords.ja(failure.code) ?? "うまくいきませんでした (\(failure.code))"
         }
         return error.localizedDescription
@@ -256,19 +261,19 @@ final class SessionStore: ObservableObject {
     /// States the end of this device's own subscription to the server (contract: the only writer of the date from this device).
     /// The date is read from StoreKit's verified current entitlements; the server keeps the later of the stored and the stated date.
     func reportPaidUntil() async {
+        do { try await statePaidUntil(); accountError = nil } catch { accountError = Self.words(error) }
+    }
+
+    /// Purchase and Restore call this inside their own action so a failed write shows beside the pressed button.
+    private func statePaidUntil() async throws {
         guard isLoggedIn else { return }
         let now = Date()
         guard let date = await PaidUntil.dateToState(now: now) else {
             remember(paidUntil: paidUntil, at: now)
             return
         }
-        do {
-            let stored = try await YuiClient.shared.statePaidUntil(date)
-            remember(paidUntil: stored ?? date, at: now)
-            accountError = nil
-        } catch {
-            accountError = Self.words(error)
-        }
+        let stored = try await YuiClient.shared.statePaidUntil(date)
+        remember(paidUntil: stored ?? date, at: now)
     }
 
     private func remember(paidUntil date: Date?, at now: Date) {
@@ -290,7 +295,7 @@ final class SessionStore: ObservableObject {
                 }
             }
         } catch {
-            accountError = Self.words(error)
+            actionErrors["purchase"] = Self.words(error)
         }
     }
 
@@ -299,7 +304,7 @@ final class SessionStore: ObservableObject {
         defer { appleBusy = false }
         _ = await act("purchase") {
             switch try await Hosted.shared.form.purchaseLocal(productId) {
-            case .purchased: await self.reportPaidUntil()
+            case .purchased: try await self.statePaidUntil()
             case .cancelled: break
             case .pending: self.actionErrors["purchase"] = "購入は承認待ちです。承認されたら契約状態を更新してください"
             }
@@ -311,7 +316,7 @@ final class SessionStore: ObservableObject {
         defer { appleBusy = false }
         _ = await act("restore") {
             try await AppStore.sync()
-            await self.reportPaidUntil()
+            try await self.statePaidUntil()
         }
     }
 
@@ -478,11 +483,15 @@ final class SessionStore: ObservableObject {
     }
 
     /// This device forgets its sign-in. The key stays, so signing in again with the same Apple account goes on with the same device.
-    func signOut() {
-        signedOutLocally = true
-        forget()
-        phase = .signedOut
-        Task { try? await Hosted.shared.form.signOutLocal() }
+    /// Ruling 12 Dec: with the server unreachable nothing happens locally; the same button works once online.
+    func signOut() async {
+        _ = await act("signout") {
+            _ = try await Hosted.shared.client.me()
+            self.signedOutLocally = true
+            self.forget()
+            self.phase = .signedOut
+            try? await Hosted.shared.form.signOutLocal()
+        }
     }
 
     /// The server does not know this device's key: back to Layer 1.
