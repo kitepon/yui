@@ -8,7 +8,7 @@ namespace Yui.Pages;
 /// <summary>The parent uses this Settings screen to scan a QR or paste its text.</summary>
 public sealed class AdmitPage : ContentPage
 {
-	private readonly Entry code = new() { Placeholder = "参加コード（リンク）を貼り付け" };
+	private readonly Entry code = Theme.Raw(new Entry { Placeholder = "参加コード（リンク）を貼り付け" });
 	private readonly VerticalStackLayout actions = new() { Spacing = 10 };
 	private readonly ActivityIndicator progress = new() { IsVisible = false };
 	private readonly Label status = new();
@@ -16,7 +16,7 @@ public sealed class AdmitPage : ContentPage
 	public AdmitPage(string? incomingCode = null)
 	{
 		code.Text = incomingCode;
-		var scan = new Button { Text = "QRを読み取る" };
+		var scan = Theme.Primary("QRを読み取る");
 		scan.Clicked += async (_, _) => await Run(async () =>
 		{
 			var options = new GmsBarcodeScannerOptions.Builder().SetBarcodeFormats(Barcode.FormatQrCode).Build();
@@ -25,23 +25,23 @@ public sealed class AdmitPage : ContentPage
 			catch (OperationCanceledException) { return; }
 			if (text is not null) await Joins.AnswerAsync(this, text, status);
 		});
-		var paste = new Button { Text = "貼り付けたコードを読み取る" };
+		var paste = Theme.Secondary("貼り付けたコードを読み取る");
 		paste.Clicked += async (_, _) => await Run(() => Joins.AnswerAsync(this, code.Text?.Trim() ?? "", status));
-		var replace = new Button { Text = "復旧後に端末を置き換える" };
+		var replace = Theme.Secondary("復旧後に端末を置き換える");
 		replace.Clicked += async (_, _) => await Run(async () =>
 		{
 			var link = await Account.Current.Local.AnswerReplacementCodeAsync(Ui.Activity, code.Text?.Trim() ?? "", role =>
 				MainThread.InvokeOnMainThreadAsync(() => DisplayAlertAsync(
-					role == "parent" ? "親の役目を渡す" : "端末を置き換える",
-					role == "parent" ? "この端末の親の役目を、相手の端末に渡します。" : "相手の端末をこの家の子として追加します。",
+					role == "parent" ? "管理を引き継ぐ" : "端末を置き換える",
+					role == "parent" ? "この端末の管理端末としての役目を、相手の端末に渡します。" : "相手の端末をこの家の追加端末として追加します。",
 					"許可する", "やめる")));
 			if (link is null) return;
 			await Clipboard.SetTextAsync(link.ToString());
 			status.Text = "返信リンクをコピーしました。置き換える端末で開いてください。";
 		});
-		foreach (var view in new View[] { scan, code, paste, replace }) actions.Children.Add(view);
+		foreach (var view in new View[] { scan, Theme.Field("参加コード（リンク）", code), paste, replace }) actions.Children.Add(view);
 
-		var close = new Button { Text = "閉じる" };
+		var close = Theme.Secondary("閉じる");
 		close.Clicked += async (_, _) => await Navigation.PopModalAsync();
 		var intro = Account.Current.Local.KeptSignIn() is null
 			? "最初に端末を追加するときは、Apple か Google を選んでログインしてください。参加する端末と同じアカウントを使います。"

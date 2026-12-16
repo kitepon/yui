@@ -26,11 +26,7 @@ public sealed class BootPage : ContentPage
 		retry.IsVisible = false;
 		try
 		{
-			Page next = await Account.Current.StateAsync() switch
-			{
-				SessionState.NoEntry => new StartPage(),
-				_ => new TabsPage(),
-			};
+			Page next = Account.Current.SignedOutLocally || await Account.Current.StateAsync() == SessionState.NoEntry ? new StartPage() : new TabsPage();
 			_ = PaidDate.ReportAsync();
 			Application.Current!.Windows[0].Page = next;
 		}

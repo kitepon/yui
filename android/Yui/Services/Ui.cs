@@ -9,14 +9,14 @@ public static class Ui
 	public static string Describe(Exception e) => e switch
 	{
 		YuiApiException y => y.Message,
-		LoginBillingException { Code: "other_account" } => "親の端末と同じ Apple または Google アカウントで、もう一度お試しください。",
-		LoginBillingException { Code: "signer_not_parent" } => "親の端末の設定から、このQRまたはコードを読み取ってください。",
+		LoginBillingException { Code: "other_account" } => "管理端末と同じ Apple または Google アカウントで、もう一度お試しください。",
+		LoginBillingException { Code: "signer_not_parent" } => "管理端末の設定から、このQRまたはコードを読み取ってください。",
 		LoginBillingException { Code: "billing_unavailable" } => "Google Play に接続できません。通信と Google Play の設定を確認してください。",
 		LoginBillingException { Code: "purchase_failed" } => "Google Play の購入画面を開けませんでした。もう一度お試しください。",
 		LoginBillingException { Code: "unreachable" } => "結のサーバーに接続できません。通信を確かめてください",
-		LoginBillingException l => (LocalWords.Ja(l.Code) ?? "処理できませんでした") + "（" + l.Code + (l.Reason is { } r ? " " + r : "") + "）",
+		LoginBillingException l => LocalWords.Ja(l.Code) ?? "うまくいきませんでした。通信を確かめて、もう一度お試しください。それでも直らないときは、サポートに連絡してください。",
 		HttpRequestException => "結のサーバーに接続できません。通信を確かめてください",
-		_ => e.Message,
+		_ => "うまくいきませんでした。もう一度お試しください。",
 	};
 
 	/// <summary>Runs a screen action. 401 means the key or the entry is gone: back to the start. Any other known failure is shown as it is.</summary>
@@ -53,5 +53,5 @@ public static class Ui
 	public static Android.App.Activity Activity => Platform.CurrentActivity ?? throw new InvalidOperationException("no activity");
 
 	public static Label Title(string text) => new() { Text = text, FontSize = 22, FontAttributes = FontAttributes.Bold, Margin = new Thickness(0, 12, 0, 4) };
-	public static Label Note(string text) => new() { Text = text, FontSize = 13, TextColor = Colors.Gray };
+	public static Label Note(string text) => new() { Text = text, FontSize = 13, TextColor = Theme.Muted };
 }
