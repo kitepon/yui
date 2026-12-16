@@ -40,7 +40,7 @@ public static class Joins
 		var account = Account.Current;
 		if ((await account.Api.MeAsync())?.Role != "parent")
 		{
-			status.Text = "親の端末の設定から、このQRまたはコードを読み取ってください。";
+			status.Text = "管理端末の「接続」タブから、このQRまたはコードを読み取ってください。";
 			return;
 		}
 
@@ -52,8 +52,8 @@ public static class Joins
 		}
 		var answered = await account.Local.AnswerAsync(Ui.Activity, text, async (string? role) =>
 			await MainThread.InvokeOnMainThreadAsync(() => page.DisplayAlertAsync(
-				role == "parent" ? "親の役目を渡す" : "端末を参加させる",
-				role == "parent" ? "この端末の親の役目を、相手の端末に渡します。" : "この端末のホームに、相手の端末を参加させます。心当たりのある端末だけ許可してください。",
+				role == "parent" ? "管理を引き継ぐ" : "端末を参加させる",
+				role == "parent" ? "この端末の管理端末としての役目を、相手の端末に渡します。" : "この端末のホームに、相手の端末を参加させます。心当たりのある端末だけ許可してください。",
 				"許可する", "やめる")));
 		switch (answered.Answered)
 		{

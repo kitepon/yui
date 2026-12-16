@@ -2,12 +2,24 @@ using Yui.Services;
 
 namespace Yui.Pages;
 
+/// <summary>The four tabs of the Apple app: 家 (rooms and devices), 場面 (scenes, automations, device groups), 分析, 接続 (settings). Each tab has its own navigation stack.</summary>
 public sealed class TabsPage : TabbedPage
 {
 	public TabsPage()
 	{
-		Children.Add(new HomePage { Title = "ホーム" });
-		Children.Add(new SettingsPage { Title = "設定" });
+		BarBackgroundColor = Theme.Surface;
+		SelectedTabColor = Theme.Accent;
+		UnselectedTabColor = Theme.Muted;
+		Children.Add(Tab(new HomePage(), "ホーム"));
+		Children.Add(Tab(new ScenesPage(), "場面"));
+		Children.Add(Tab(new AnalysisPage(), "分析"));
+		Children.Add(Tab(new SettingsPage(), "接続"));
+	}
+
+	private static NavigationPage Tab(Page root, string title)
+	{
+		root.Title = title;
+		return new NavigationPage(root) { Title = title, BarBackgroundColor = Theme.Surface, BarTextColor = Theme.Fg };
 	}
 
 	// A join link opens the same Settings screen as scanning or pasting it.
@@ -17,8 +29,9 @@ public sealed class TabsPage : TabbedPage
 		Joins.Handler = async text =>
 		{
 			if (!Joins.IsAnswerable(text)) return;
-			CurrentPage = Children.Single(page => page is SettingsPage);
-			await Navigation.PushModalAsync(new AdmitPage(text));
+			var settings = Children.Single(page => page is NavigationPage { RootPage: SettingsPage });
+			CurrentPage = settings;
+			await settings.Navigation.PushModalAsync(new AdmitPage(text));
 		};
 	}
 

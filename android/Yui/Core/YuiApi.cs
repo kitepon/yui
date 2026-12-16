@@ -21,6 +21,37 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
     public Task<HomeSnapshot> SaveCredentialsAsync(Dictionary<string, string> fields) => Send<HomeSnapshot>(HttpMethod.Post, "/api/home", new { op = "credentials", credentials = fields });
     public Task<HomeSnapshot> ToggleAutomationAsync(string automationId, bool enabled) => Send<HomeSnapshot>(HttpMethod.Post, "/api/home", new { op = "automation-toggle", automationId, enabled });
 
+    /// <summary>Any other <c>POST /api/home</c> op of the Web/Apple client: the body is the op and the public properties of <paramref name="fields"/>, named as the server's route reads them.</summary>
+    public Task<HomeSnapshot> OpAsync(string op, object? fields = null)
+    {
+        var body = new Dictionary<string, object?> { ["op"] = op };
+        if (fields is not null)
+            foreach (var p in fields.GetType().GetProperties()) body[p.Name] = p.GetValue(fields);
+        return Send<HomeSnapshot>(HttpMethod.Post, "/api/home", body);
+    }
+
+    public Task<HomeSnapshot> ControlAsync(string deviceId, IReadOnlyDictionary<string, object?> patch) => OpAsync("control", new { deviceId, patch });
+    public Task<HomeSnapshot> UpdateDeviceAsync(string deviceId, string name, string room) => OpAsync("device-meta", new { deviceId, name, room });
+    public Task<HomeSnapshot> AddRoomAsync(string name) => OpAsync("room-add", new { name });
+    public Task<HomeSnapshot> RenameRoomAsync(string from, string to) => OpAsync("room-rename", new { from, to });
+    public Task<HomeSnapshot> RemoveRoomAsync(string from) => OpAsync("room-remove", new { from });
+    public Task<HomeSnapshot> ReorderAsync(string target, string id, int direction) => OpAsync("reorder", new { target, id, direction });
+    public Task<HomeSnapshot> SaveSceneAsync(string? sceneId, string name, string hint, object steps) => OpAsync("scene-save", new { sceneId, name, hint, steps });
+    public Task<HomeSnapshot> RemoveSceneAsync(string sceneId) => OpAsync("scene-remove", new { sceneId });
+    public Task<HomeSnapshot> SaveAutomationAsync(string? automationId, object automation) => OpAsync("automation-save", new { automationId, automation });
+    public Task<HomeSnapshot> RemoveAutomationAsync(string automationId) => OpAsync("automation-remove", new { automationId });
+    public Task<HomeSnapshot> RunAutomationAsync(string automationId) => OpAsync("automation-run", new { automationId });
+    public Task<HomeSnapshot> SaveGroupAsync(string? groupId, string name, IReadOnlyList<string> deviceIds, int lockMinutes) => OpAsync("group-save", new { groupId, group = new { name, deviceIds, lockMinutes } });
+    public Task<HomeSnapshot> RemoveGroupAsync(string groupId) => OpAsync("group-remove", new { groupId });
+
+    /// <summary>The device readings and automation events of the last <paramref name="days"/> days (<c>GET /api/analysis</c>).</summary>
+    public Task<AnalysisData> AnalysisAsync(int days)
+    {
+        var to = DateTimeOffset.UtcNow;
+        static string Iso(DateTimeOffset t) => Uri.EscapeDataString(t.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'"));
+        return Send<AnalysisData>(HttpMethod.Get, $"/api/analysis?from={Iso(to.AddDays(-days))}&to={Iso(to)}");
+    }
+
     /// <summary>States the paid date in epoch milliseconds; the server keeps the later of the stored and the stated.</summary>
     public async Task StatePaidUntilAsync(long paidUntilMs) => await Send<JsonElement>(HttpMethod.Post, "/api/home/paid-until", new { paidUntil = paidUntilMs });
 
@@ -101,6 +132,13 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
                 if (doc.RootElement.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String) return v.GetString()!;
         }
         catch (JsonException) { }
-        return $"サーバーエラー {status}";
+        return status switch
+        {
+            403 => "この操作は許可されていません。",
+            404 => "見つかりませんでした。",
+            429 => "操作が多すぎます。少し待ってからもう一度お試しください。",
+            >= 500 => "結のサーバーで問題が起きました。しばらくしてからもう一度お試しください。",
+            _ => "うまくいきませんでした。もう一度お試しください。",
+        };
     }
 }

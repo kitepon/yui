@@ -69,3 +69,23 @@ First version (v1): sign-in, home control, vendor credentials, paid date, admit 
 - Paid date lapsed (more than 7 days): the home is read-only; the app shows the state and the Subscribe button.
 - Claim: bad proof or already claimed shows the server's message; retry is allowed.
 - Unknown state is never a reason to stop; the app shows what it knows and the error text.
+
+## 6. Phase-1 usability target (1.0.6, contract F2/F3/F5-F8)
+
+| Function | Job | Contract |
+|---|---|---|
+| `Theme` (`Services/Theme.cs`, `Resources/Styles`) | One calm dark/amber look on every screen | bg `#0F0E0C`, fg `#F2EFE9`, muted `#9E978B`, filled amber primary `#E5A94C` with `#1A1610` text, bordered secondary, text-link footers, destructive text `#FF8F80` (>= 4.5:1 on bg and surface). No stock `#512BD4` |
+| `StartPage` | Layer 1 with lantern icon, title 結, tagline, two buttons, then strictly below them: price line, auto-renewal disclosure, zero-PII notice, 利用規約 / プライバシーポリシー links | Poli's strings verbatim (price line from Play: free-phase variant or standard); no modal, no checkbox |
+| `TabsPage` | Four tabs, as Apple: ホーム / 場面 / 分析 / 接続 (Settings) | Home = rooms and devices; Scenes = scenes, automations, device groups |
+| `DevicePage` | Device detail: on/off, light brightness, curtain position, AC mode/temperature/humidity/fan/swing, sensor readings, IR button, rename and room move | `op: control` (patch), `op: device-meta` |
+| `RoomsPage` | Add, rename, remove and reorder rooms | `room-add`, `room-rename`, `room-remove`, `reorder` |
+| `ScenesPage`, `SceneEditorPage` | Run, create, edit, remove, reorder scenes | `scene`, `scene-save`, `scene-remove`, `reorder` |
+| `AutomationEditorPage` | Create, edit, run, remove, toggle, reorder automations (time / device / scene / sensor triggers, actions) | `automation-*`, `reorder` |
+| `DeviceGroupsSection` / editor | Create, edit, remove device groups (lock minutes) | `group-save`, `group-remove` |
+| `AnalysisPage` | Chart device readings and list automation events for 1 / 7 / 30 days | `GET /api/analysis` |
+| `SettingsPage` | Account, 管理端末 / 追加端末 section, Alexa (link code), subscription, connections with token guides, data export, ログアウト, アカウントを削除, links (利用規約, プライバシーポリシー, 特定商取引法に基づく表記, サポート, version 1.0.6) | Role terms: 管理端末 (parent) and 追加端末 (child); 管理を引き継ぐ (hand-over); 管理端末に切り替える (recover). No raw 親/子 |
+| Child billing | A child device reads `GET /api/home` `billing`; active shows 「この家の契約は有効です」, buy buttons hidden, purchase never called | `Billing.Active` |
+| `SignOut` | Non-destructive: only the local sign-in is dropped; the key stays in the home on the server and the other devices keep working. The screen says what stays. It never calls `LeaveAsync`. Leaving the home (a child) and account deletion remain separate, explicit actions | replaces the old "sign out leaves the entry" |
+| `RecoverParent` | Null-safe: no kept sign-in shows a message instead of throwing | `Local.KeptSignIn()` checked |
+| `Ui.Describe` | Every unmapped error becomes plain Japanese guidance; no internal code in the text | F8 |
+| Inputs | Token, secret, IP and join-code fields: no text prediction, no spell check, a persistent visible label above each; the data-center picker is labelled | F8 |

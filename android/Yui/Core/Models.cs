@@ -7,10 +7,12 @@ namespace Yui.Core;
 public sealed record Device(
     string Id, string Name, string Room, string Kind, string Source, bool Online, string? Brand = null, string? Connector = null,
     bool? On = null, double? Brightness = null, double? Temperature = null, double? Humidity = null, double? OutdoorTemp = null,
-    double? TargetTemp = null, string? Mode = null, double? Position = null, string? Extra = null, string? BotMode = null)
+    double? TargetTemp = null, string? Mode = null, double? Position = null, string? Extra = null, string? BotMode = null,
+    double? TargetHumidity = null, string? FanSpeed = null, string? FanSwing = null, double? Lux = null,
+    Dictionary<string, List<string>>? AcModes = null, DeviceLan? Lan = null)
 {
     public bool IsMomentary => Kind == "bot" && BotMode != "switch";
-    public bool CanQuickAct => Online && Kind is "light" or "plug" or "bot" or "curtain" or "ac" or "lock";
+    public bool CanQuickAct => Online && Kind is "light" or "plug" or "bot" or "curtain" or "ac" or "ir" or "lock";
 
     /// <summary>The patch of a single tap, as the iPhone app sends it (SessionStore.quickAct).</summary>
     public object QuickPatch() => IsMomentary ? new { on = true }
@@ -43,9 +45,49 @@ public sealed record Device(
     }
 }
 
-public sealed record HomeScene(string Id, string Name, string? Hint = null);
+public sealed record DeviceLan(string Host, string Version, string? ReadAt = null, string? Error = null);
 
-public sealed record HomeAutomation(string Id, string Name, bool Enabled);
+public sealed record SceneMatch(string? Id = null, string? Room = null, string? Kind = null, string? Brand = null);
+
+/// <summary>The fields a scene step, an automation action and a control call can set on a device.</summary>
+public sealed record DevicePatch(bool? On = null, double? Brightness = null, double? TargetTemp = null, double? TargetHumidity = null,
+    string? FanSpeed = null, string? FanSwing = null, string? Mode = null, double? Position = null);
+
+public sealed record SceneStep(SceneMatch Match, DevicePatch Patch);
+
+public sealed record HomeScene(string Id, string Name, string? Hint = null, List<SceneStep>? Steps = null);
+
+public sealed record AutomationTrigger(string Type, string? Repeat = null, int? Hour = null, int? Minute = null, int? EveryHours = null,
+    List<int>? Days = null, string? DeviceId = null, bool? DeviceOn = null, string? SceneId = null, string? Metric = null,
+    string? Op = null, double? Value = null, double? ValueMax = null, double? Hysteresis = null);
+
+public sealed record AutomationAction(string Id, string? DeviceId = null, bool? On = null, double? Brightness = null, double? TargetTemp = null,
+    double? TargetHumidity = null, string? FanSpeed = null, string? FanSwing = null, string? Mode = null, double? Position = null, bool? SkipContinuous = null);
+
+public sealed record HomeAutomation(string Id, string Name, bool Enabled, AutomationTrigger? Trigger = null, List<AutomationAction>? Actions = null, bool? StopOnMatch = null);
+
+public sealed record HomeDeviceGroup(string Id, string Name, List<string> DeviceIds, int LockMinutes);
+
+public sealed record GroupPending(string AutomationId, List<string> ActionIds, string At);
+
+public sealed record GroupState(string OperatedAt, string DeviceId, GroupPending? Pending = null);
+
+/// <summary>The home's paid state as <c>GET /api/home</c> states it (hosted: status "active" while the stored paid date + grace is ahead).</summary>
+public sealed record Billing(bool Writable, string Status, string? CurrentPeriodEnd = null, string? Message = null)
+{
+    public bool Active => Status == "active";
+}
+
+public sealed record AnalysisNamed(string Id, string Name);
+
+public sealed record AnalysisPoint(string Ts, double Value);
+
+public sealed record AnalysisSeries(string Id, string DeviceId, string Metric, string Label, string Unit, List<AnalysisPoint> Points);
+
+public sealed record AnalysisEvent(string Id, string Ts, string? Source = null, string? AutomationId = null, string? DeviceName = null,
+    string? AutomationName = null, string Outcome = "", string? Reason = null, string? Detail = null);
+
+public sealed record AnalysisData(string From, string To, List<AnalysisSeries> Series, List<AnalysisNamed> Automations, List<AnalysisNamed> Devices, List<AnalysisEvent> Events);
 
 public sealed record ConnectorStatus(string Id, bool Connected, int? DeviceCount = null, string? Error = null);
 
@@ -54,7 +96,9 @@ public sealed record CredentialFlags(bool? NatureToken, bool? SwitchbotToken, bo
 public sealed record HomeSnapshot(
     List<Device> Devices, List<HomeScene> Scenes, List<HomeAutomation>? Automations = null, List<string>? Rooms = null,
     Dictionary<string, List<string>>? DeviceOrder = null, Dictionary<string, ConnectorStatus>? Connectors = null,
-    CredentialFlags? CredentialFlags = null, string? TuyaRegion = null, string? Error = null)
+    CredentialFlags? CredentialFlags = null, string? TuyaRegion = null, string? Error = null,
+    List<HomeDeviceGroup>? DeviceGroups = null, Dictionary<string, GroupState>? DeviceGroupStates = null, Billing? Billing = null,
+    string? PairPin = null, bool? DaikinDirect = null, bool? OdelicBridge = null)
 {
     /// <summary>Live devices when there are any, else every device (a home with only demo data still shows).</summary>
     public IReadOnlyList<Device> LiveDevices => Devices.Where(d => d.Source == "live").ToList() is { Count: > 0 } live ? live : Devices;
