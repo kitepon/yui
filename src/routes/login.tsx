@@ -4,8 +4,10 @@ import { authClient, authEnabled, signInWithGoogle } from "@/lib/auth/client";
 import { HOSTED_PRICE_COPY } from "@/lib/billing-plan";
 import {
   HOSTED_WEB_ENABLED,
+  hostedBrowserErrorMessage,
+  hostedBrowserFinishRequest,
   hostedBrowserMe,
-  hostedBrowserRequest,
+  hostedBrowserStartRequest,
   type HostedBrowserRequest,
 } from "@/lib/hosted/browser-child";
 import { Button } from "@/components/ui/button";
@@ -36,6 +38,21 @@ function HostedBrowserLogin({ next }: { next: string }) {
 
   useEffect(() => {
     let active = true;
+    void (async () => {
+      try {
+        const finished = await hostedBrowserFinishRequest();
+        if (active && finished) setReq(finished);
+      } catch (err) {
+        if (active) setError(hostedBrowserErrorMessage(err));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     const check = async () => {
       const me = await hostedBrowserMe();
       if (active && me) window.location.assign(next);
@@ -52,10 +69,9 @@ function HostedBrowserLogin({ next }: { next: string }) {
     setBusy(true);
     setError(null);
     try {
-      setReq(await hostedBrowserRequest(provider));
+      await hostedBrowserStartRequest(provider);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "サインインできませんでした");
-    } finally {
+      setError(hostedBrowserErrorMessage(err));
       setBusy(false);
     }
   }

@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Navigate } from "@tanstack/react-router";
+import { HOSTED_WEB_ENABLED } from "../hosted/browser-child";
 import { authEnabled, signOut } from "./client";
 import { useCurrentUser, useCurrentUserState } from "./use-current-user";
 
@@ -68,30 +69,54 @@ export function RequireAuth({ children, intro }: { children: ReactNode; intro?: 
  */
 export function UserButton() {
   const user = useCurrentUser();
+  const [confirming, setConfirming] = useState(false);
   if (!user) return null;
-  const label = user.displayName ?? user.primaryEmail ?? "Account";
+  const label = user.displayName ?? user.primaryEmail ?? "このブラウザ";
   return (
-    <div className="flex items-center gap-2">
-      {user.profileImageUrl ? (
-        <img
-          src={user.profileImageUrl}
-          alt=""
-          className="h-8 w-8 rounded-full object-cover"
-        />
-      ) : (
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-black/10 text-sm font-medium dark:bg-white/20">
-          {label.charAt(0).toUpperCase()}
-        </span>
-      )}
-      <span className="text-sm font-medium">{label}</span>
-      {authEnabled && (
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          className="cursor-pointer text-sm underline-offset-4 opacity-70 hover:underline"
-        >
-          Sign out
-        </button>
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        {user.profileImageUrl ? (
+          <img
+            src={user.profileImageUrl}
+            alt=""
+            className="h-8 w-8 rounded-full object-cover"
+          />
+        ) : (
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-black/10 text-sm font-medium dark:bg-white/20">
+            {label.charAt(0).toUpperCase()}
+          </span>
+        )}
+        <span className="text-sm font-medium">{label}</span>
+        {authEnabled && !confirming && (
+          <button
+            type="button"
+            onClick={() => (HOSTED_WEB_ENABLED ? setConfirming(true) : void signOut())}
+            className="cursor-pointer text-sm underline-offset-4 opacity-80 hover:underline"
+          >
+            {HOSTED_WEB_ENABLED ? "このブラウザを外す" : "ログアウト"}
+          </button>
+        )}
+      </div>
+      {authEnabled && HOSTED_WEB_ENABLED && confirming && (
+        <div className="rounded-md border border-border bg-bg-2 p-3 text-xs text-muted">
+          <p>このブラウザの鍵を消して家から外れます。家のデータや他の端末は残ります。</p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="cursor-pointer rounded border border-border px-3 py-1.5 text-fg"
+            >
+              やめる
+            </button>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="cursor-pointer rounded bg-danger px-3 py-1.5 text-white"
+            >
+              外す
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

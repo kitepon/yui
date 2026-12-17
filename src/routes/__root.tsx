@@ -1,4 +1,5 @@
 import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PersistHydrator } from "@/components/persist-hydrator";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
@@ -80,7 +81,11 @@ export const Route = createRootRoute({
       },
     ],
   }),
-  notFoundComponent: () => (
+  notFoundComponent: function NotFoundPage() {
+    useEffect(() => {
+      document.title = "ページが見つかりません | 結 Yui";
+    }, []);
+    return (
     <main className="mx-auto grid min-h-dvh max-w-lg place-items-center bg-bg px-6 text-center">
       <div className="space-y-4">
         <img src="/yui-icon.png" alt="結 Yui" className="mx-auto h-14 w-14 rounded-2xl" />
@@ -98,7 +103,8 @@ export const Route = createRootRoute({
         </div>
       </div>
     </main>
-  ),
+    );
+  },
   component: () => (
     <html
       lang="ja"

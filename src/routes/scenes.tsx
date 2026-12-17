@@ -15,6 +15,7 @@ import type { Automation, DeviceGroup, Scene } from "@/lib/home/types";
 import { cn } from "@/lib/cn";
 
 export const Route = createFileRoute("/scenes")({
+  head: () => ({ meta: [{ title: "場面・自動化 | 結 Yui" }] }),
   component: () => (
     <RequireAuth>
       <ScenesPage />

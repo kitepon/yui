@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GuidePage, Note, Steps } from "@/components/guide-page";
 
-export const Route = createFileRoute("/help/tuya")({ component: TuyaHelp });
+export const Route = createFileRoute("/help/tuya")({
+  head: () => ({ meta: [{ title: "Smart Life / Tuya ID の取り方 | 結 Yui" }] }),
+  component: TuyaHelp,
+});
 
 function TuyaHelp() {
   return (

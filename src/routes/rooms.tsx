@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { sortByOrder, useHome } from "@/lib/home/store";
 
 export const Route = createFileRoute("/rooms")({
+  head: () => ({ meta: [{ title: "部屋 | 結 Yui" }] }),
   component: () => (
     <RequireAuth>
       <RoomsPage />

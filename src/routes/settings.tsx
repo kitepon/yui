@@ -325,7 +325,7 @@ export function SettingsPage() {
           </a>
           <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted">
             <li>Amazonのページでスキルを有効にします。</li>
-            <li>公式版の結で使っているアカウントでログインします。</li>
+            <li>結アプリの「設定」→「Alexa」で 8 桁のリンクコードを発行し、Amazon の画面に入力します。</li>
             <li>Alexaでデバイスを検出します。</li>
           </ol>
           <p className="mt-3 text-xs text-faint">
@@ -494,18 +494,6 @@ export function SettingsPage() {
           />
         </ConnectorCard>
 
-        <section className="rounded-lg border border-border bg-surface p-4">
-          <p className="text-[11px] tracking-wide text-faint">ホーム画面</p>
-          <h2 className="mt-0.5 text-lg font-medium text-fg">このサイトを置く</h2>
-          <p className="mt-2 text-sm text-muted">Safari の共有からホーム画面に追加できます。口は同じです。</p>
-          <a
-            href="/?install=1&platform=ios"
-            className="mt-3 flex min-h-12 items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-fg"
-          >
-            追加する
-          </a>
-        </section>
-
         {HOSTED_WEB_ENABLED ? (
           <section className="rounded-lg border border-border bg-surface p-4">
             <p className="text-[11px] tracking-wide text-faint">アカウント</p>
@@ -517,37 +505,39 @@ export function SettingsPage() {
             </p>
           </section>
         ) : (
-          <section className="rounded-lg border border-border bg-surface p-4">
-            <p className="text-[11px] tracking-wide text-faint">アカウント</p>
-            <h2 className="mt-0.5 text-lg font-medium text-fg">アカウントを削除</h2>
-            <p className="mt-2 text-sm text-muted">
-              家の設定と記録を完全に削除します。App Store・Google Play の定期購読は各ストアのサブスクリプション管理で別途解約してください。
-            </p>
-            {confirmDelete ? (
-              <div className="mt-3 flex gap-2">
-                <Button variant="outline" disabled={Boolean(busy)} onClick={() => setConfirmDelete(false)}>やめる</Button>
-                <Button className="bg-danger text-white" disabled={Boolean(busy)} onClick={() => void deleteAccount()}>
-                  完全に削除する
+          <>
+            <section className="rounded-lg border border-border bg-surface p-4">
+              <p className="text-[11px] tracking-wide text-faint">アカウント</p>
+              <h2 className="mt-0.5 text-lg font-medium text-fg">アカウントを削除</h2>
+              <p className="mt-2 text-sm text-muted">
+                家の設定と記録を完全に削除します。App Store・Google Play の定期購読は各ストアのサブスクリプション管理で別途解約してください。
+              </p>
+              {confirmDelete ? (
+                <div className="mt-3 flex gap-2">
+                  <Button variant="outline" disabled={Boolean(busy)} onClick={() => setConfirmDelete(false)}>やめる</Button>
+                  <Button className="bg-danger text-white" disabled={Boolean(busy)} onClick={() => void deleteAccount()}>
+                    完全に削除する
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="outline" className="mt-3 text-danger" onClick={() => setConfirmDelete(true)}>
+                  削除を進める
                 </Button>
-              </div>
-            ) : (
-              <Button variant="outline" className="mt-3 text-danger" onClick={() => setConfirmDelete(true)}>
-                削除を進める
-              </Button>
-            )}
-          </section>
-        )}
+              )}
+            </section>
 
-        <Button
-          variant="ghost"
-          className="w-full text-muted"
-          onClick={() => {
-            resetDemo();
-            toast.message("デモ宅に戻しました。トークンはこの端末に残しています。");
-          }}
-        >
-          デモ宅に戻す
-        </Button>
+            <Button
+              variant="ghost"
+              className="w-full text-muted"
+              onClick={() => {
+                resetDemo();
+                toast.message("デモ宅に戻しました。トークンはこの端末に残しています。");
+              }}
+            >
+              デモ宅に戻す
+            </Button>
+          </>
+        )}
       </div>
     </AppShell>
   );
