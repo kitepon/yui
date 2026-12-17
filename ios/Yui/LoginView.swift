@@ -29,6 +29,10 @@ struct LoginView: View {
                     .font(.system(size: 32, weight: .semibold, design: .rounded))
                     .foregroundStyle(YuiTheme.fg)
                     .padding(.top, 12)
+                Text("家の照明やエアコンをまとめて操作")
+                    .font(.system(size: 15))
+                    .foregroundStyle(YuiTheme.muted)
+                    .padding(.top, 6)
 
                 Button {
                     Task { await session.startOrResume() }
@@ -50,18 +54,20 @@ struct LoginView: View {
                 }
                 .disabled(session.busy)
                 .padding(.top, 18)
-                if let monthly = session.products.first(where: { $0.id == Hosted.productIds[0] }) {
-                    Text(LoginNotice.price(introEligible: session.introEligible, monthly: monthly.displayPrice))
-                        .font(.footnote)
-                        .foregroundStyle(YuiTheme.muted)
-                        .padding(.top, 4)
-                }
 
                 Button("別の端末から参加する") { joining = true }
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(YuiTheme.accent)
                     .frame(maxWidth: .infinity, minHeight: 50)
+                    .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(YuiTheme.accent, lineWidth: 1) }
                     .disabled(session.busy)
+                    .padding(.top, 10)
+                if let monthly = session.products.first(where: { $0.id == Hosted.productIds[0] }) {
+                    Text(LoginNotice.price(introEligible: session.introEligible, monthly: monthly.displayPrice))
+                        .font(.footnote)
+                        .foregroundStyle(YuiTheme.muted)
+                        .padding(.top, 10)
+                }
 
                 if let storeError = session.accountError {
                     Text(storeError).font(.footnote).foregroundStyle(YuiTheme.warning)
