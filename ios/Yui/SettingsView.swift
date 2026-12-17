@@ -389,7 +389,10 @@ struct SettingsView: View {
                 helpLink("利用規約", path: "/terms")
                 helpLink("プライバシー", path: "/privacy")
                 helpLink("特商法", path: "/legal")
+                helpLink("サポート", path: "/support")
             }
+            Text("バージョン \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                .font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)

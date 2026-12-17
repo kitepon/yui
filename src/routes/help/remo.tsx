@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GuidePage, Note, Steps } from "@/components/guide-page";
 
-export const Route = createFileRoute("/help/remo")({ component: RemoHelp });
+export const Route = createFileRoute("/help/remo")({
+  head: () => ({ meta: [{ title: "Nature Remo トークンの取り方 | 結 Yui" }] }),
+  component: RemoHelp,
+});
 
 function RemoHelp() {
   return (

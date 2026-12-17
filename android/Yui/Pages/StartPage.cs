@@ -34,7 +34,7 @@ public sealed class StartPage : ContentPage
 				Padding = new Thickness(24, 32),
 				Children =
 				{
-					new Image { Source = "yui_lantern.png", HeightRequest = 112, WidthRequest = 112, HorizontalOptions = LayoutOptions.Center },
+					new Border { StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 24 }, HeightRequest = 112, WidthRequest = 112, HorizontalOptions = LayoutOptions.Center, Content = new Image { Source = "yui_lantern.png", Aspect = Aspect.AspectFill } },
 					new Label { Text = "結", FontSize = 40, FontAttributes = FontAttributes.Bold, HorizontalTextAlignment = TextAlignment.Center },
 					new Label { Text = Disclosure.Tagline, FontSize = 15, TextColor = Theme.Muted, HorizontalTextAlignment = TextAlignment.Center },
 					buttons, progress, status,

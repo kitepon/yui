@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GuidePage, Note, Steps } from "@/components/guide-page";
 
-export const Route = createFileRoute("/help/switchbot")({ component: SwitchbotHelp });
+export const Route = createFileRoute("/help/switchbot")({
+  head: () => ({ meta: [{ title: "SwitchBot トークンの取り方 | 結 Yui" }] }),
+  component: SwitchbotHelp,
+});
 
 function SwitchbotHelp() {
   return (

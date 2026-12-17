@@ -7,7 +7,6 @@ import { DeviceCard } from "@/components/device-card";
 import { DeviceSheet } from "@/components/device-sheet";
 import { HomeClock } from "@/components/home-clock";
 import { HScroll } from "@/components/h-scroll";
-import { InstallHint } from "@/components/install-hint";
 import { runCommand, runScene } from "@/lib/home/run";
 import { sortByOrder, useHome } from "@/lib/home/store";
 import type { Device } from "@/lib/home/types";
@@ -102,7 +101,6 @@ function HomePage() {
             まだ機器がありません。下の接続から Remo / SwitchBot / Smart Life をつないでください。
           </p>
         ) : null}
-        {room === "すべて" ? <InstallHint /> : null}
       </header>
 
       <section className="mt-5 px-4">

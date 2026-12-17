@@ -27,6 +27,7 @@ import {
 import { cn } from "@/lib/cn";
 
 export const Route = createFileRoute("/analysis")({
+  head: () => ({ meta: [{ title: "分析 | 結 Yui" }] }),
   component: () => (
     <RequireAuth>
       <AnalysisPage />
