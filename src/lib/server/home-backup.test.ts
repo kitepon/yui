@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { applyHomeDump, dumpHomeDb, packDump, pushBackup, unpackDump } from "./home-backup.ts";
+import { applyHomeDump, backupConfigured, dumpHomeDb, packDump, pushBackup, unpackDump } from "./home-backup.ts";
 import { encryptJson, secretsKeyFromEnv } from "./home-secrets.ts";
 
 const keyHex = "ab".repeat(32);
@@ -153,6 +155,43 @@ test("pushBackup keeps one generation: only latest.enc is written and read back"
     assert.deepEqual(info.keys, ["yuihome/latest.enc"]);
   } finally {
     globalThis.fetch = realFetch;
+    (globalThis as { __yuiSqlite__?: unknown }).__yuiSqlite__ = undefined;
+  }
+});
+
+test("hosted: with YUI_AUTH_SOCK the backup goes through the module's http op and no secret is read", async () => {
+  (globalThis as { __yuiSqlite__?: unknown }).__yuiSqlite__ = seed();
+  const sock = join(mkdtempSync(join(tmpdir(), "yui-auth-")), "s.sock");
+  const store = new Map<string, string>();
+  const seen: string[] = [];
+  const server = createServer((c) => {
+    let buf = "";
+    c.on("data", (d) => {
+      buf += d;
+      if (!buf.includes("\n")) return;
+      const req = JSON.parse(buf.slice(0, buf.indexOf("\n")));
+      seen.push(`${req.op} ${req.name} ${req.method} ${req.path}`);
+      if (req.method === "PUT") store.set(req.path, req.body);
+      const body = store.get(req.path);
+      c.end(JSON.stringify(body === undefined ? { outcome: "granted", status: 404, body: "" } : { outcome: "granted", status: 200, body: req.method === "PUT" ? "" : body }) + "\n");
+    });
+  });
+  await new Promise<void>((r) => server.listen(sock, r));
+  const prev = { url: process.env.YUI_BACKUP_URL, secret: process.env.YUI_BACKUP_SECRET, sock: process.env.YUI_AUTH_SOCK };
+  delete process.env.YUI_BACKUP_URL;
+  delete process.env.YUI_BACKUP_SECRET;
+  process.env.YUI_AUTH_SOCK = sock;
+  try {
+    assert.equal(backupConfigured(), true);
+    const info = await pushBackup();
+    assert.deepEqual(info.keys, ["yuihome/latest.enc"]);
+    assert.deepEqual(seen, ["http yui-backup PUT /yuihome/latest.enc", "http yui-backup GET /yuihome/latest.enc"]);
+  } finally {
+    for (const [k, v] of [["YUI_BACKUP_URL", prev.url], ["YUI_BACKUP_SECRET", prev.secret], ["YUI_AUTH_SOCK", prev.sock]] as const) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    server.close();
     (globalThis as { __yuiSqlite__?: unknown }).__yuiSqlite__ = undefined;
   }
 });

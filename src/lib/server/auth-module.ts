@@ -27,6 +27,18 @@ function ask(sock: string, request: Record<string, unknown>, timeoutMs = 20000):
 
 export const HOME_KEY_NAME = "yui-home";
 
+/** One HTTP call made by the module with a credential it keeps (op "http"); only the response comes back. */
+export async function moduleHttp(sock: string, name: string, method: string, path: string, body?: Uint8Array) {
+  const res = (await ask(sock, {
+    op: "http", name, method, path,
+    ...(body ? { headers: { "content-type": "application/octet-stream" }, body: Buffer.from(body).toString("base64") } : {}),
+  })) as { outcome: string; status?: number; body?: string; error?: string };
+  if (res.outcome !== "granted" || typeof res.status !== "number") {
+    throw new Error(`the authentication module refused http ${name}: ${res.outcome} ${res.error ?? ""}`.trim());
+  }
+  return { status: res.status, text: Buffer.from(res.body ?? "", "base64").toString("utf8") };
+}
+
 /** The home key, unwrapped by the module. The module's master key never comes here; only the home key does, in memory. */
 export async function unwrapHomeKey(sock: string, wrapped: string, aad: string) {
   const res = await ask(sock, { op: "unwrap", name: HOME_KEY_NAME, data: wrapped.trim(), aad });

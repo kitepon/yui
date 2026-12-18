@@ -1,3 +1,4 @@
+import { moduleHttp } from "./auth-module.ts";
 import { decryptJson, encryptJson, secretsKeyFromEnv } from "./home-secrets.ts";
 import { claimWindowOpen, hostedEnabled } from "./hosted/config.ts";
 import { getSqlite } from "./sqlite.ts";
@@ -28,8 +29,15 @@ type Table = "user" | "account" | "homes" | "billing_customers" |
   "billing_purchase_attempts" | "apple_deleted_transactions" | "apple_login_tokens" |
   "deleted_users";
 
+/** Hosted build: the authentication module holds the backup URL and secret (item "yui-backup"); the key never enters this process. */
+const BACKUP_ITEM = "yui-backup";
+
+function authSock() {
+  return process.env.YUI_AUTH_SOCK?.trim() || "";
+}
+
 export function backupConfigured() {
-  return Boolean(process.env.YUI_BACKUP_URL?.trim() && process.env.YUI_BACKUP_SECRET?.trim());
+  return Boolean(authSock() || (process.env.YUI_BACKUP_URL?.trim() && process.env.YUI_BACKUP_SECRET?.trim()));
 }
 
 function tableExists(sqlite: ReturnType<typeof getSqlite>, table: string): boolean {
@@ -125,6 +133,17 @@ function backupHeaders() {
   return { authorization: `Bearer ${secret}` };
 }
 
+async function backupRequest(method: "GET" | "PUT", key: string, body?: Uint8Array<ArrayBuffer>) {
+  const sock = authSock();
+  if (sock) return moduleHttp(sock, BACKUP_ITEM, method, `/${key}`, body);
+  const res = await fetch(backupUrl(key), {
+    method,
+    headers: body ? { ...backupHeaders(), "content-type": "application/octet-stream" } : backupHeaders(),
+    body,
+  });
+  return { status: res.status, text: await res.text() };
+}
+
 export function packDump(dump: HomeDump) {
   return encryptJson(secretsKeyFromEnv(), dump);
 }
@@ -146,13 +165,9 @@ async function pushBackupOnce() {
   const packed = packDump(dump);
   const body = new TextEncoder().encode(packed);
   // 利用者情報を含むので世代は1つだけ。同じキーの上書きで、古い世代は残らない。
-  const res = await fetch(backupUrl(LATEST_KEY), {
-    method: "PUT",
-    headers: { ...backupHeaders(), "content-type": "application/octet-stream" },
-    body,
-  });
-  if (!res.ok) {
-    throw new Error(`バックアップ送信に失敗 ${LATEST_KEY} ${res.status} ${await res.text()}`);
+  const res = await backupRequest("PUT", LATEST_KEY, body);
+  if (res.status < 200 || res.status > 299) {
+    throw new Error(`バックアップ送信に失敗 ${LATEST_KEY} ${res.status} ${res.text}`);
   }
   const stored = await pullLatestDump();
   if (stored.takenAt !== dump.takenAt) throw new Error("置いたバックアップが読み戻せない");
@@ -167,9 +182,9 @@ export function pushBackup() {
 
 export async function pullLatestDump(): Promise<HomeDump> {
   if (!backupConfigured()) throw new Error("バックアップ先が無い");
-  const res = await fetch(backupUrl(LATEST_KEY), { headers: backupHeaders() });
-  if (!res.ok) throw new Error(`バックアップ取得に失敗 ${res.status} ${await res.text()}`);
-  return unpackDump(await res.text());
+  const res = await backupRequest("GET", LATEST_KEY);
+  if (res.status < 200 || res.status > 299) throw new Error(`バックアップ取得に失敗 ${res.status} ${res.text}`);
+  return unpackDump(res.text);
 }
 
 export async function restoreLatest() {

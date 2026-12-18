@@ -28,7 +28,7 @@ DockerfileとCIは22.23.4を使う。[2026年10月のNode.js保安更新](https:
 | `YUI_HOSTED_GOOGLE_CLAIM_AUDIENCES` | 公式 hosted 版の引き継ぎ期間中 | `POST /api/claim` の Google ID Token 検証で許可する `aud`（カンマ区切り） |
 | `APPLE_SIGNIN_TEAM_ID` / `APPLE_SIGNIN_KEY_ID` / `APPLE_SIGNIN_PRIVATE_KEY_BASE64` | 公式 hosted 版の引き継ぎ期間中のみ任意 | 旧アカウントの Apple ログイン取り消しトークン解除 |
 | `ALEXA_CLIENT_ID` / `ALEXA_CLIENT_SECRET` | 任意 | Echo から使う場合（[docs/alexa.md](../docs/alexa.md)） |
-| `YUI_BACKUP_URL` / `YUI_BACKUP_SECRET` | 任意 | 家データを外部へ定期退避する場合 |
+| `YUI_BACKUP_URL` / `YUI_BACKUP_SECRET` | 任意 | 家データを外部へ定期退避する場合（`YUI_AUTH_SOCK` がある公式の配備では使わない。認証モジュールの項目 `yui-backup` が宛先と鍵を持ち、op `http` で送る） |
 | `YUI_AUTH_SOCK` / `YUI_AUTH_CALLER_DIR` | 任意 | BellTeam の認証仲介が家の鍵を解く場合だけ。ソケットの場所と、そのフォルダ（[docs/home-key-contract.md](../docs/home-key-contract.md)） |
 | `BETTER_AUTH_URL` | 必須 | 外から見た公開 URL（例 `https://yui.example.com`） |
 | `YUI_LAN_OWNER` | LAN 直結を使うなら必須 | この結の持ち主のメール。**この人だけ**が LAN 直結を使える |
@@ -200,7 +200,7 @@ in `op.env`; the file still lists the variable names. Otherwise the existing
 
 ```bash
 curl -fsS -X POST https://<自分のホスト>/api/ops/backup \
-  -H "Authorization: Bearer $YUI_BACKUP_SECRET" \
+  -H "Authorization: Bearer $YUI_OPS_BACKUP_SECRET" \
   -H "Content-Type: application/json" \
   -d '{"op":"restore"}'
 ```
