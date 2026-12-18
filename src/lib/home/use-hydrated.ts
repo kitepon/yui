@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { useHome } from "./store";
+import { setHydrationOwner, useHome } from "./store";
 
 let rehydrateStarted = false;
 
-function startRehydrate() {
+/** Loads the browser cache once the signed-in principal is known; only that principal's cache is accepted (SEC-241). */
+export function rehydrateHomeFor(ownerId: string | null) {
   if (typeof window === "undefined" || rehydrateStarted) return;
   rehydrateStarted = true;
+  setHydrationOwner(ownerId);
   void useHome.persist.rehydrate();
 }
 
@@ -19,9 +21,7 @@ export function useHomeHydrated() {
       setReady(true);
       return;
     }
-    const unsub = useHome.persist.onFinishHydration(() => setReady(true));
-    startRehydrate();
-    return unsub;
+    return useHome.persist.onFinishHydration(() => setReady(true));
   }, []);
 
   return ready;

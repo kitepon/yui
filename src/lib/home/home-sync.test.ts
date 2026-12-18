@@ -245,3 +245,68 @@ test("SEC-241: cached home of owner A is cleared and never pushed into empty hom
     stop();
   }
 });
+
+test("SEC-241: while the current user is still unknown, owner A's cache is never pushed or kept", async () => {
+  const emptySnap = {
+    credentials: {
+      natureToken: "",
+      switchbotToken: "",
+      switchbotSecret: "",
+      tuyaAccessId: "",
+      tuyaSecret: "",
+      tuyaRegion: "us" as const,
+    },
+    devices: [],
+    climate: { tempC: 0, humidity: 0, lux: 0, updatedAt: "" },
+    connectors: {
+      nature: { connected: false },
+      switchbot: { connected: false },
+      smartlife: { connected: false },
+      daikin: { connected: false },
+      odelec: { connected: false },
+    },
+    rooms: [],
+    overrides: {},
+    deviceOrder: {},
+    scenes: [],
+    automations: [],
+    lastScene: null,
+    savedAt: null,
+    pairPin: "",
+  };
+  const ownerALocal = {
+    ...emptySnap,
+    automations: [{ id: "a1", name: "Aの自動化", enabled: true, trigger: { kind: "time" as const, time: "07:00" }, actions: [] }],
+  };
+  let pushed = 0;
+  let cleared = 0;
+  let appliedOwner: string | null | undefined;
+  const stop = startHomeSync({
+    pull: async () => emptySnap,
+    push: async (s) => {
+      pushed += 1;
+      return s;
+    },
+    local: () => ownerALocal,
+    apply: (_snap, _host, ownerId) => {
+      appliedOwner = ownerId;
+    },
+    currentOwnerId: () => null,
+    localOwnerId: () => "owner-A",
+    clearCache: () => {
+      cleared += 1;
+    },
+    subscribe: () => () => undefined,
+    setPin: () => undefined,
+    host: () => "yuihome.example",
+    refreshMs: 60_000,
+  });
+  try {
+    await settle();
+    assert.equal(pushed, 0, "must never push owner-A cache while the user is unknown");
+    assert.equal(cleared, 1, "must clear owner-A cache");
+    assert.equal(appliedOwner, null);
+  } finally {
+    stop();
+  }
+});
