@@ -20,13 +20,14 @@ public sealed class StartPage : ContentPage
 		start.Clicked += async (_, _) => await Ui.RunInlineAsync(buttons, progress, status, async () =>
 		{
 			var account = Account.Current;
-			if (!await account.StartHereAsync(Ui.Activity))
+			var outcome = await account.StartHereAsync(Ui.Activity);
+			if (outcome == StartOutcome.Cancelled)
 			{
 				status.Text = "購入は完了していません。続けるには、もう一度お試しください。";
 				return;
 			}
-			// The claim is offered before the paid date makes the home; once the home exists the server refuses it (entry_has_home).
-			Application.Current!.Windows[0].Page = await StartFlow.ClaimFirstAsync(account.Api, account.EnterHomeAsync) ? new ClaimPage() : new TabsPage();
+			// The claim is offered only on a fresh start, before the paid date makes the home; a resumed entry has its home and the server refuses the claim (entry_has_home).
+			Application.Current!.Windows[0].Page = await StartFlow.ClaimFirstAsync(outcome == StartOutcome.Fresh, account.Api, account.EnterHomeAsync) ? new ClaimPage() : new TabsPage();
 		});
 
 		Content = new ScrollView

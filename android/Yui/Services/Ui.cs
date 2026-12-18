@@ -25,7 +25,7 @@ public static class Ui
 	public static async Task RunAsync(Page page, Func<Task> work)
 	{
 		try { await work(); }
-		catch (YuiApiException e) when (e.Status == 401) { Restart(); }
+		catch (YuiApiException e) when (e.Status == 401 && e.Code != "time_off") { Restart(); }
 		catch (Exception e) when (e is YuiApiException or LoginBillingException or HttpRequestException)
 		{
 			await page.DisplayAlertAsync("できませんでした", Describe(e), "OK");
@@ -38,7 +38,7 @@ public static class Ui
 		progress.IsRunning = progress.IsVisible = true;
 		status.Text = "";
 		try { await work(); }
-		catch (YuiApiException e) when (restartOnGone && e.Status == 401) { Restart(); }
+		catch (YuiApiException e) when (restartOnGone && e.Status == 401 && e.Code != "time_off") { Restart(); }
 		catch (Exception e) when (e is YuiApiException or LoginBillingException or HttpRequestException)
 		{
 			status.Text = Describe(e);

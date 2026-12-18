@@ -59,7 +59,7 @@ public sealed class Account : IRequestSigner
 
 	public Task SignInAsync(Android.App.Activity activity, string provider) => Local.SignInLocalAsync(activity, provider);
 
-	public async Task<bool> StartHereAsync(Android.App.Activity activity)
+	public async Task<StartOutcome> StartHereAsync(Android.App.Activity activity)
 	{
 		var purchase = (await Local.OwnPurchasesAsync()).FirstOrDefault(p => p.Products.Contains(ProductId));
 		if (purchase is null)
@@ -67,16 +67,17 @@ public sealed class Account : IRequestSigner
 			var offer = (await SubscriptionOffersAsync()).FirstOrDefault(offer => offer.BasePlanId == MonthlyBasePlan);
 			if (offer is null) throw new YuiApiException(503, "Google Play の月額プランを取得できませんでした。");
 			purchase = await Local.PurchaseAsync(activity, ProductId, offer.OfferToken);
-			if (purchase is null) return false;
+			if (purchase is null) return StartOutcome.Cancelled;
 		}
 
 		if (!purchase.Products.Contains(ProductId))
 			throw new YuiApiException(502, "Google Play の購入内容を確認できませんでした。");
 
 		keyholes.EnsureUnboundKey();
-		if (await StateAsync() == SessionState.NoEntry) await keyholes.StartAsync();
+		var fresh = await StateAsync() == SessionState.NoEntry;
+		if (fresh) await keyholes.StartAsync();
 		Preferences.Default.Remove(SignedOutKey);
-		return true;
+		return fresh ? StartOutcome.Fresh : StartOutcome.Resumed;
 	}
 
 	/// <summary>The last step of a fresh start: the paid date, which makes the home. The legacy claim (when offered) comes before it.</summary>
