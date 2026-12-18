@@ -34,7 +34,7 @@ DockerfileとCIは22.23.4を使う。[2026年10月のNode.js保安更新](https:
 | `YUI_LAN_OWNER` | LAN 直結を使うなら必須 | この結の持ち主のメール。**この人だけ**が LAN 直結を使える |
 | `YUI_DAIKIN_ADDRS` | 任意 | ダイキン直結の宛先。`部屋=IP` をカンマ区切り |
 | `YUI_ODELIC_BRIDGE_URL` | 任意 | 自作オーデリックブリッジの URL（この repo には含まれない） |
-| `YUI_SWITCHBOT_BLE_URL` | 任意 | SwitchBot Bot をサーバーの Bluetooth で押す口。例 `http://host.docker.internal:18862` |
+| `YUI_SWITCHBOT_BLE_URL` | 任意 | SwitchBot Bot をサーバーの Bluetooth で押す口。`unix:/ble/switchbot-ble.sock`（共有 volume `ble-relay` の、持ち主だけが開けるソケット。合言葉は要らない） |
 | `COMPOSE_PROFILES` | 任意 | Bot 直結を使うなら `ble`。`switchbot-ble` サービスが起きる |
 | `YUI_BIND` / `YUI_PORT` | 任意 | 受けるアドレスとポート（既定 `127.0.0.1:18861`） |
 | `YUI_SUBNET` | 任意 | 容器の帯（既定 `172.16.240.0/24`） |
@@ -73,7 +73,7 @@ Web と iPhone は表示中にサーバーの保存状態を自動取得する�
 
 SwitchBot の押すボットをハブ無しで動かすときは、サーバーに Bluetooth アダプタがあり、
 ボットが電波の届くところにあること。`.env` に `COMPOSE_PROFILES=ble` と
-`YUI_SWITCHBOT_BLE_URL=http://switchbot-ble:18862` を書く。
+`YUI_SWITCHBOT_BLE_URL=unix:/ble/switchbot-ble.sock` を書く。中継は TCP の口を開けず、結と同じ uid 1001 だけが開けるソケットで受ける。
 
 BLE中継を使う場合は `docker build -t yuihome-switchbot-ble:local services/switchbot-ble`
 で専用イメージも作る。Pythonのベースはバージョンとdigest、CAパッケージと

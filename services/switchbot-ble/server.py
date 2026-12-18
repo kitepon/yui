@@ -9,7 +9,8 @@ import os
 import re
 import threading
 from collections.abc import Coroutine
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import socketserver
+from http.server import BaseHTTPRequestHandler
 from typing import Any, TypeVar
 
 WRITE_CHAR = "cba20002-224d-11e6-9fb8-0002a5d5c51b"
@@ -126,6 +127,9 @@ MAX_PRESS_BODY_BYTES = 4096
 class Handler(BaseHTTPRequestHandler):
     timeout = 10
 
+    def address_string(self) -> str:
+        return "unix"
+
     def log_message(self, fmt: str, *args: object) -> None:
         print(f"[switchbot-ble] {self.address_string()} {fmt % args}")
 
@@ -137,15 +141,6 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def _authorized(self) -> bool:
-        import hmac
-        token = (os.environ.get("SWITCHBOT_BLE_TOKEN") or "").strip()
-        if not token:
-            return False
-        auth = self.headers.get("Authorization") or ""
-        given = auth[7:] if auth.startswith("Bearer ") else ""
-        return hmac.compare_digest(given, token)
-
     def do_GET(self) -> None:
         if self.path.rstrip("/") == "/health":
             self._send(200, {"ok": True})
@@ -155,9 +150,6 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         if self.path.rstrip("/") != "/press":
             self._send(404, {"ok": False, "error": "not found"})
-            return
-        if not self._authorized():
-            self._send(401, {"ok": False, "error": "unauthorized"})
             return
         try:
             length = int(self.headers.get("Content-Length") or "0")
@@ -177,14 +169,30 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, {"ok": True})
 
 
+class UnixHTTPServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
+
+
+def serve_unix(path: str) -> UnixHTTPServer:
+    """Only processes that can open this owner-only socket (the app, same uid, shared volume) can press (SEC-242)."""
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+    old = os.umask(0o177)
+    try:
+        return UnixHTTPServer(path, Handler)
+    finally:
+        os.umask(old)
+
+
 def main() -> None:
     global ble_loop
     ble_loop = BleLoop()
     ble_loop.start()
-    bind = os.environ.get("SWITCHBOT_BLE_BIND", "127.0.0.1")
-    port = int(os.environ.get("SWITCHBOT_BLE_PORT", "18862"))
-    server = ThreadingHTTPServer((bind, port), Handler)
-    print(f"[switchbot-ble] {bind}:{port}")
+    path = os.environ.get("SWITCHBOT_BLE_SOCKET", "/ble/switchbot-ble.sock")
+    server = serve_unix(path)
+    print(f"[switchbot-ble] unix:{path}")
     server.serve_forever()
 
 

@@ -6,10 +6,13 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
+import os
+import socket
+import stat
+import tempfile
 import threading
 import unittest
 from http.client import HTTPConnection
-from http.server import ThreadingHTTPServer
 from unittest.mock import patch
 
 import server
@@ -68,6 +71,17 @@ class BleLoopTest(unittest.TestCase):
             self.loop.run(noop())
 
 
+class UnixHTTPConnection(HTTPConnection):
+    def __init__(self, path: str) -> None:
+        super().__init__("localhost", timeout=5)
+        self.path = path
+
+    def connect(self) -> None:
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(5)
+        self.sock.connect(self.path)
+
+
 class RunPressTest(unittest.TestCase):
     def setUp(self) -> None:
         self.loop = server.BleLoop()
@@ -94,16 +108,17 @@ class RunPressTest(unittest.TestCase):
         async def fake_press(mac: str) -> None:
             return None
 
-        httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        path = os.path.join(tempfile.mkdtemp(), "ble.sock")
+        httpd = server.serve_unix(path)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
-            port = httpd.server_address[1]
+            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
             with (
                 patch.object(server, "press", fake_press),
                 patch("asyncio.run", side_effect=AssertionError("asyncio.run を呼んではいけない")),
             ):
-                conn = HTTPConnection("127.0.0.1", port, timeout=5)
+                conn = UnixHTTPConnection(path)
                 conn.request("POST", "/press", body=json.dumps({"mac": "d382f7434eb5"}), headers={"Content-Type": "application/json"})
                 res = conn.getresponse()
                 body = json.loads(res.read().decode())
