@@ -34,6 +34,7 @@ public sealed class SettingsPage : ContentPage
 	private readonly Button leave;
 	private readonly Button signOutOthers;
 	private readonly Label backup;
+	private readonly Label recoverNote;
 	private readonly VerticalStackLayout body = new() { Spacing = 12, Padding = 16 };
 	private string? role;
 	private HomeSnapshot? home;
@@ -42,17 +43,18 @@ public sealed class SettingsPage : ContentPage
 	{
 		addDevice = Button("他の端末を追加", () => Navigation.PushModalAsync(new AdmitPage()), primary: true);
 		handOver = Button("管理を引き継ぐ", () => Navigation.PushModalAsync(new JoinPage(handOver: true)));
-		recover = Button("管理端末に切り替える（管理端末を失ったとき）", Recover);
+		recover = Button("管理端末に切り替える", Recover);
+		recoverNote = Ui.Note("管理端末をなくした・壊れたときは、登録済みの追加端末を管理端末に切り替えられます。以前の管理端末は家から外れます。");
 		leave = Button("この家から外れる", LeaveHome, danger: true);
 		signOutOthers = Button("他の端末をログアウト", SignOutOthers);
 		backup = Ui.Note("管理端末を失っても家を使い続けられるよう、予備の端末を追加端末として登録しておくことをおすすめします。");
-		addDevice.IsVisible = handOver.IsVisible = recover.IsVisible = leave.IsVisible = signOutOthers.IsVisible = backup.IsVisible = false;
+		addDevice.IsVisible = handOver.IsVisible = recover.IsVisible = recoverNote.IsVisible = leave.IsVisible = signOutOthers.IsVisible = backup.IsVisible = false;
 
 		body.Children.Add(Ui.Title("接続"));
 		body.Children.Add(Ui.Note("認証情報は結のサーバーに暗号化して保存されます。この端末には残りません。"));
 
 		devices.Children.Add(new Label { Text = "端末", FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Theme.Muted });
-		foreach (var view in new View[] { roleStatus, backup, addDevice, signOutOthers, handOver, recover, leave, deviceProgress, deviceStatus }) devices.Children.Add(view);
+		foreach (var view in new View[] { roleStatus, backup, addDevice, signOutOthers, handOver, recover, recoverNote, leave, deviceProgress, deviceStatus }) devices.Children.Add(view);
 		body.Children.Add(Theme.Card(devices));
 		body.Children.Add(Section("この結について", subscriptionStatus, subscription, subscriptionProgress));
 
@@ -103,7 +105,7 @@ public sealed class SettingsPage : ContentPage
 			var parent = role == "parent";
 			var child = role == "child";
 			addDevice.IsVisible = signOutOthers.IsVisible = backup.IsVisible = parent;
-			handOver.IsVisible = recover.IsVisible = leave.IsVisible = child;
+			handOver.IsVisible = recover.IsVisible = recoverNote.IsVisible = leave.IsVisible = child;
 			roleStatus.Text = parent ? "この端末は管理端末です。" : child ? "この端末は追加端末です。" : "この端末の役割を確認できませんでした。";
 			home = await Account.Current.Api.HomeAsync();
 			ShowConnectors(home);

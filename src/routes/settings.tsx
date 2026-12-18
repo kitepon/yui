@@ -7,7 +7,7 @@ import { ConnectorCard, Field, type ConnectorSyncPhase } from "@/components/conn
 import { Button } from "@/components/ui/button";
 import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { saveCredentials, serverSync } from "@/lib/home/control-client";
+import { createAlexaLinkCode, exportAccountData, saveCredentials, serverSync } from "@/lib/home/control-client";
 import { BILLING, firstCharge } from "@/lib/billing-plan";
 import { useHome } from "@/lib/home/store";
 import type { HomeSnapshot } from "@/lib/home/snapshot";
@@ -52,6 +52,41 @@ export function SettingsPage() {
     trialEligible: boolean | null;
   } | null>(null);
   const [confirmPlan, setConfirmPlan] = useState<"monthly" | "annual" | null>(null);
+  const [alexaCode, setAlexaCode] = useState<string | null>(null);
+
+  async function issueAlexaCode() {
+    setBusy("alexa-code");
+    try {
+      const { code } = await createAlexaLinkCode();
+      setAlexaCode(code);
+      toast.success("Alexa のリンクコードを発行しました（10分間有効）");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "リンクコードを発行できませんでした");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function downloadAccountData() {
+    setBusy("export-data");
+    try {
+      const json = await exportAccountData();
+      const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "yui-home-data.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success("家のデータを書き出しました");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "家のデータを書き出せませんでした");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   useEffect(() => {
     if (HOSTED_WEB_ENABLED) return;
@@ -193,23 +228,21 @@ export function SettingsPage() {
             <p className="mt-2 text-sm text-muted">
               公式hosted版の契約は App Store または Google Play の定期購入で管理されます（Web上での新規購入や解約は行っていません）。
             </p>
-            <p className="mt-3 text-xs text-faint">
-              <a className="underline" href="/terms">
+            <div className="mt-2 flex flex-wrap gap-x-2 text-xs text-faint">
+              <a className="inline-flex min-h-11 items-center px-1 underline" href="/terms">
                 利用規約
               </a>
-              {" · "}
-              <a className="underline" href="/privacy">
+              <a className="inline-flex min-h-11 items-center px-1 underline" href="/privacy">
                 プライバシーポリシー
               </a>
-              {" · "}
-              <a className="underline" href="/legal">
+              <a className="inline-flex min-h-11 items-center px-1 underline" href="/legal">
                 特定商取引法に基づく表記
               </a>
-              {" · "}
-              <a className="underline" href="/support">
+              <a className="inline-flex min-h-11 items-center px-1 underline" href="/support">
                 サポート
               </a>
-            </p>
+            </div>
+            <p className="mt-1 text-xs text-faint">バージョン 1.0.6</p>
           </section>
         ) : billing?.configured ? (
           <section className="rounded-lg border border-border bg-surface p-4">
@@ -325,9 +358,39 @@ export function SettingsPage() {
           </a>
           <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted">
             <li>Amazonのページでスキルを有効にします。</li>
-            <li>結アプリの「設定」→「Alexa」で 8 桁のリンクコードを発行し、Amazon の画面に入力します。</li>
+            <li>下の「リンクコードを作る」（または結アプリの「接続」→「Alexa」）で 8 桁のリンクコードを発行し、Amazon の画面に入力します。</li>
             <li>Alexaでデバイスを検出します。</li>
           </ol>
+          {HOSTED_WEB_ENABLED && (
+            <div className="mt-3 space-y-2">
+              <Button
+                variant="outline"
+                className="min-h-11 w-full"
+                disabled={busy === "alexa-code"}
+                onClick={() => void issueAlexaCode()}
+              >
+                {busy === "alexa-code" ? "発行中…" : "リンクコードを作る"}
+              </Button>
+              {alexaCode && (
+                <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-bg px-3 py-2">
+                  <div>
+                    <p className="font-mono text-lg tracking-[0.2em] text-fg">{alexaCode}</p>
+                    <p className="text-xs text-faint">10分間有効です</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(alexaCode);
+                      toast.success("リンクコードをコピーしました");
+                    }}
+                  >
+                    コピー
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
           <p className="mt-3 text-xs text-faint">
             このスキルは
             <a className="underline" href={alexaSkill.hostedOrigin}>
@@ -497,12 +560,24 @@ export function SettingsPage() {
         {HOSTED_WEB_ENABLED ? (
           <section className="rounded-lg border border-border bg-surface p-4">
             <p className="text-[11px] tracking-wide text-faint">アカウント</p>
-            <h2 className="mt-0.5 text-lg font-medium text-fg">アカウントとデータの削除</h2>
+            <h2 className="mt-0.5 text-lg font-medium text-fg">家のデータと削除</h2>
             <p className="mt-2 text-sm text-muted">
-              家とデータの削除は、iPhone・iPad・Mac または Android の結アプリ「設定」→「アカウントを削除」からいつでも実行できます（
-              <a className="underline" href="/delete-account">削除手順の詳細</a>
-              ）。
+              家の機器・場面・オートメーションの設定を JSON 形式で書き出せます（各社の認証トークンは含みません）。
             </p>
+            <Button
+              variant="outline"
+              className="mt-3 min-h-11 w-full"
+              disabled={busy === "export-data"}
+              onClick={() => void downloadAccountData()}
+            >
+              {busy === "export-data" ? "書き出し中…" : "データを書き出す"}
+            </Button>
+            <p className="mt-3 text-sm text-muted">
+              家とデータの削除は、iPhone・iPad・Mac または Android の結アプリ「接続」→「アカウントを削除」からいつでも実行できます。
+            </p>
+            <a className="mt-1 inline-flex min-h-11 items-center text-sm text-faint underline" href="/delete-account">
+              削除手順の詳細
+            </a>
           </section>
         ) : (
           <>
