@@ -264,9 +264,12 @@ async function switchbotBlePress(device: Device) {
   const base = switchbotBleUrl();
   if (!base) throw new Error(BLE_NOT_CONFIGURED);
   const mac = switchbotNativeMac(device.nativeId);
+  const bleToken = (process.env.SWITCHBOT_BLE_TOKEN ?? "").trim();
+  const reqHeaders: Record<string, string> = { "Content-Type": "application/json" };
+  if (bleToken) reqHeaders.Authorization = `Bearer ${bleToken}`;
   const res = await fetch(`${base}/press`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: reqHeaders,
     body: JSON.stringify({ mac }),
     signal: AbortSignal.timeout(25000),
   });

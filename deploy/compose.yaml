@@ -61,6 +61,7 @@ services:
       TZ: ${TZ:-Asia/Tokyo}
       SWITCHBOT_BLE_BIND: "0.0.0.0"
       SWITCHBOT_BLE_PORT: "18862"
+      SWITCHBOT_BLE_TOKEN: ${SWITCHBOT_BLE_TOKEN:-}
     networks:
       - yui
 
