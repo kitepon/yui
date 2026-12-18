@@ -91,7 +91,7 @@ export function UserButton() {
           <button
             type="button"
             onClick={() => (HOSTED_WEB_ENABLED ? setConfirming(true) : void signOut())}
-            className="cursor-pointer text-sm underline-offset-4 opacity-80 hover:underline"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded px-2 text-sm underline-offset-4 opacity-80 hover:underline"
           >
             {HOSTED_WEB_ENABLED ? "このブラウザを外す" : "ログアウト"}
           </button>
@@ -104,14 +104,14 @@ export function UserButton() {
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className="cursor-pointer rounded border border-border px-3 py-1.5 text-fg"
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded border border-border px-4 text-sm text-fg"
             >
               やめる
             </button>
             <button
               type="button"
               onClick={() => void signOut()}
-              className="cursor-pointer rounded bg-danger px-3 py-1.5 text-white"
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded bg-danger px-4 text-sm text-white"
             >
               外す
             </button>

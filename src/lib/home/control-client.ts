@@ -121,3 +121,30 @@ export async function pullAnalysis(from: string, to: string) {
 export async function saveCredentials(fields: Partial<Credentials>) {
   return call("credentials", { credentials: fields });
 }
+
+export async function createAlexaLinkCode() {
+  const url = `${getControlUrl()}/api/alexa/link-code`;
+  const signed = HOSTED_WEB_ENABLED ? await hostedSignedHeaders("POST", url, "") : {};
+  const res = await fetch(url, {
+    method: "POST",
+    credentials: HOSTED_WEB_ENABLED ? "omit" : "include",
+    headers: signed,
+  });
+  const json = (await res.json()) as { code?: string; expiresInSeconds?: number; error?: string };
+  if (res.status === 401) throw new Error("ログインが必要です");
+  if (res.status === 429) throw new Error("コードの発行が多すぎます。しばらくしてからもう一度お試しください");
+  if (!res.ok || !json.code) throw new Error(json.error || `サーバーエラー ${res.status}`);
+  return { code: json.code, expiresInSeconds: json.expiresInSeconds ?? 600 };
+}
+
+export async function exportAccountData() {
+  const url = `${getControlUrl()}/api/account-data`;
+  const signed = HOSTED_WEB_ENABLED ? await hostedSignedHeaders("GET", url) : {};
+  const res = await fetch(url, {
+    credentials: HOSTED_WEB_ENABLED ? "omit" : "include",
+    headers: signed,
+  });
+  if (res.status === 401) throw new Error("ログインが必要です");
+  if (!res.ok) throw new Error(`書き出しに失敗しました (${res.status})`);
+  return await res.text();
+}
