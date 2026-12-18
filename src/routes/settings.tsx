@@ -171,7 +171,7 @@ export function SettingsPage() {
                 サポート
               </a>
             </div>
-            <p className="mt-1 text-xs text-faint">バージョン 1.0.6</p>
+            <p className="mt-1 text-xs text-faint">バージョン 1.0.7</p>
           </section>
         ) : (
           <section className="rounded-lg border border-border bg-surface p-4">

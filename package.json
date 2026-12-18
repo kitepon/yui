@@ -1,6 +1,6 @@
 {
   "name": "yui",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "家の機器を一枚にまとめる、self-hostableなホームアプリ",
   "private": true,
   "sideEffects": false,
