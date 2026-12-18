@@ -208,6 +208,7 @@ struct SettingsView: View {
         .sheet(isPresented: $showHandOver) {
             JoinWantView(handOver: true).environmentObject(session)
         }
+        .onDisappear { session.discardExport() } // SEC-244: sharing ends when the person leaves Settings
         .confirmationDialog("この端末を管理端末に切り替えますか？", isPresented: $confirmRecover, titleVisibility: .visible) {
             Button("管理端末に切り替える") { Task { await session.recoverParent() } }
             Button("やめる", role: .cancel) {}

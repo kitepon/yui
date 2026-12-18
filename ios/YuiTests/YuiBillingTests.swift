@@ -233,6 +233,32 @@ final class YuiBillingTests: XCTestCase {
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any]
         XCTAssertNotNil(json?["devices"])
     }
+
+    /// SEC-244: leaving Settings (sharing ends) removes the file.
+    func test共有が終われば書き出したファイルを消す() async throws {
+        HostedProtocol.answers["GET /api/account-data"] = (200, ["devices": [], "scenes": []])
+        let session = readySession()
+        await session.exportData()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: SessionStore.exportURL.path))
+
+        session.discardExport()
+
+        XCTAssertNil(session.exportFile)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: SessionStore.exportURL.path))
+    }
+
+    /// SEC-244: sign-out, leaving the home and account deletion all end in forget(), which removes the file.
+    func testログアウトと削除で書き出したファイルを消す() async throws {
+        HostedProtocol.answers["GET /api/account-data"] = (200, ["devices": [], "scenes": []])
+        let session = readySession()
+        await session.exportData()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: SessionStore.exportURL.path))
+
+        session.forget()
+
+        XCTAssertNil(session.exportFile)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: SessionStore.exportURL.path))
+    }
 }
 
 // StoreKitは実際のローカル取引を作る。HTTPだけを試験用応答に差し替え、本番へ送らない。

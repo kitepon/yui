@@ -349,10 +349,17 @@ final class SessionStore: ObservableObject {
     func exportData() async {
         _ = await act("export") {
             let data = try await YuiClient.shared.exportAccountData()
-            let url = FileManager.default.temporaryDirectory.appending(path: "yui-export.json")
-            try data.write(to: url, options: .atomic)
-            self.exportFile = url
+            try data.write(to: Self.exportURL, options: .atomic)
+            self.exportFile = Self.exportURL
         }
+    }
+
+    /// SEC-244: the export holds the home's data, so it lives only while Settings shows it and never outlives the sign-in.
+    static let exportURL = FileManager.default.temporaryDirectory.appending(path: "yui-export.json")
+
+    func discardExport() {
+        try? FileManager.default.removeItem(at: Self.exportURL) // absent is the normal case; the app's own temp dir allows the removal otherwise
+        exportFile = nil
     }
 
     /// F18/F29: the shown analysis stays while a newer one loads; a range read within 60 s is reused unless `force` (pull to refresh, retry).
@@ -532,7 +539,7 @@ final class SessionStore: ObservableObject {
         phase = .signedOut
     }
 
-    private func forget() {
+    func forget() {
         homeRevision += 1
         homeTag = nil
         analysisCache = [:]
@@ -545,7 +552,7 @@ final class SessionStore: ObservableObject {
         products = []
         introEligible = false
         linkCode = nil
-        exportFile = nil
+        discardExport()
         paidUntil = nil
         planCheckedAt = nil
         UserDefaults.standard.removeObject(forKey: "yui.paidUntil")
