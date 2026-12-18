@@ -235,7 +235,24 @@ export function decodeAnnouncement(datagram: Buffer): TuyaLanAnnouncement {
 const MAX_SEEN_DEVICES = 512;
 const seen = new Map<string, TuyaLanSeen>();
 
-function rememberSeen(gwId: string, entry: TuyaLanSeen) {
+function parseVersionScore(version: string): number {
+  const parts = version.split(".").map((n) => Number.parseInt(n, 10));
+  if (parts.some((n) => !Number.isFinite(n))) return 0;
+  return (parts[0] ?? 0) * 1000 + (parts[1] ?? 0);
+}
+
+/**
+ * Record a Tuya LAN announcement, binding IP to senderAddress (when not relayed via Docker bridge)
+ * and refusing to downgrade the protocol version of a known device (SEC-242).
+ */
+export function rememberSeen(gwId: string, entry: TuyaLanSeen, senderAddress?: string): boolean {
+  if (senderAddress && !process.env.YUI_TUYA_LAN_RELAY?.trim() && entry.host !== senderAddress) {
+    return false;
+  }
+  const prev = seen.get(gwId);
+  if (prev && parseVersionScore(entry.version) < parseVersionScore(prev.version)) {
+    return false;
+  }
   seen.delete(gwId);
   seen.set(gwId, entry);
   while (seen.size > MAX_SEEN_DEVICES) {
@@ -243,6 +260,7 @@ function rememberSeen(gwId: string, entry: TuyaLanSeen) {
     if (oldest === undefined) break;
     seen.delete(oldest);
   }
+  return true;
 }
 const listeningPorts = new Set<number>();
 const discoveryErrors = new Map<number, string>();
@@ -274,10 +292,10 @@ export function startTuyaLanDiscovery(): void {
       listeningPorts.delete(port);
       discoveryErrors.set(port, `LAN の探索が動いていません（UDP ${port}: ${err.message}）`);
     },
-    onMessage: (msg) => {
+    onMessage: (msg, _port, senderAddress) => {
       try {
         const a = decodeAnnouncement(msg);
-        rememberSeen(a.gwId, { host: a.ip, version: a.version, seenAt: Date.now() });
+        rememberSeen(a.gwId, { host: a.ip, version: a.version, seenAt: Date.now() }, senderAddress);
       } catch {
         /* Tuya 以外の datagram も同じポートへ来うる。読めないものは相手にしない。 */
       }

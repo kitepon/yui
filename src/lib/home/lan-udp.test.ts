@@ -143,7 +143,7 @@ test("bind し直したあとも、同じポートで datagram を受ける", as
   }
 });
 
-test("受けた datagram を上流のポートへ渡す", async () => {
+test("受けた datagram は送信元 IP と一致する名乗りだけを上流のポートへ渡す", async () => {
   const upstream = await new Promise<Socket>((resolve) => {
     const socket = createSocket({ type: "udp4" });
     socket.bind(0, "127.0.0.1", () => resolve(socket));
@@ -165,8 +165,21 @@ test("受けた datagram を上流のポートへ渡す", async () => {
   try {
     await forwarder.ready;
     assert.ok(listenPort > 0);
+    const spoofed = buildFrame(
+      1,
+      0,
+      Buffer.concat([Buffer.alloc(4), Buffer.from(JSON.stringify({ gwId: "g1", ip: "192.0.2.99", version: "3.3" }))]),
+    );
+    const matching = buildFrame(
+      2,
+      0,
+      Buffer.concat([Buffer.alloc(4), Buffer.from(JSON.stringify({ gwId: "g1", ip: "127.0.0.1", version: "3.3" }))]),
+    );
     client.send(Buffer.from("fwd"), listenPort, "127.0.0.1");
-    await waitFor(() => got.some((buf) => buf.toString() === "fwd"), "上流に datagram が来ない");
+    client.send(spoofed, listenPort, "127.0.0.1");
+    client.send(matching, listenPort, "127.0.0.1");
+    await waitFor(() => got.some((buf) => buf.equals(matching)), "上流に datagram が来ない");
+    assert.equal(got.some((buf) => buf.equals(spoofed)), false, "偽装 IP は転送しない");
   } finally {
     await closeSocket(client);
     await closeSocket(upstream);

@@ -291,9 +291,10 @@ public sealed class SettingsPage : ContentPage
 	private async Task Export(Label _)
 	{
 		var json = await Account.Current.Api.ExportAsync();
-		var path = Path.Combine(FileSystem.CacheDirectory, "yui-export.json");
+		var path = ExportFile.PathIn(FileSystem.CacheDirectory);
 		await File.WriteAllTextAsync(path, json);
-		await Share.Default.RequestAsync(new ShareFileRequest("結のデータ", new ShareFile(path)));
+		try { await Share.Default.RequestAsync(new ShareFileRequest("結のデータ", new ShareFile(path))); }
+		finally { ExportFile.Delete(FileSystem.CacheDirectory); }
 	}
 
 	private async Task SignOut(Label _)

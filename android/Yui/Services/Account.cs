@@ -43,6 +43,7 @@ public sealed class Account : IRequestSigner
 		Local = new LocalForm(context, WebClientId, new LocalConfig([WebClientId, IosClientId, AppleServicesId, AppId], AppleWeb: new LocalAppleWeb(AppleServicesId, AppleReturnUrl), AppId: AppId), keyholes: new LocalKeyholes(AppId));
 		Api = new YuiApi(new HttpClient(), this, new Uri(Origin));
 		Home = new HomeStore(Api);
+		ExportFile.Delete(FileSystem.CacheDirectory); // a share the OS killed mid-way leaves the export behind
 	}
 
 	/// <summary>The device is no longer signed in to its home (sign-out, leave, delete, 401): forget the session and the cached home.</summary>
@@ -50,6 +51,7 @@ public sealed class Account : IRequestSigner
 	{
 		ready = false;
 		Home.Clear();
+		ExportFile.Delete(FileSystem.CacheDirectory);
 	}
 
 	public string? Header(string method, string url, byte[]? body) => keyholes.Header(method, url, body);

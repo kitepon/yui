@@ -141,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
         import hmac
         token = (os.environ.get("SWITCHBOT_BLE_TOKEN") or "").strip()
         if not token:
-            return True
+            return False
         auth = self.headers.get("Authorization") or ""
         given = auth[7:] if auth.startswith("Bearer ") else ""
         return hmac.compare_digest(given, token)

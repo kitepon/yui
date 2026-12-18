@@ -1,3 +1,4 @@
+import { createDecipheriv, createHash } from "node:crypto";
 import { createServer, request as httpRequest, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { createConnection } from "node:net";
 import { createSocket, type Socket } from "node:dgram";
@@ -109,7 +110,7 @@ export type ListenLanUdp = {
  */
 export function listenLanUdp(options: {
   ports: readonly number[];
-  onMessage: (msg: Buffer, port: number) => void;
+  onMessage: (msg: Buffer, port: number, senderAddress: string) => void;
   onPortError?: (port: number, err: NodeJS.ErrnoException) => void;
   onPortListening?: (port: number) => void;
   onReset?: () => void;
@@ -163,9 +164,9 @@ export function listenLanUdp(options: {
         done = true;
         resolve(value);
       };
-      socket.on("message", (msg) => {
+      socket.on("message", (msg, rinfo) => {
         try {
-          onMessage(msg, boundPort);
+          onMessage(msg, boundPort, rinfo.address);
         } catch (err) {
           console.error("[yui] smartlife lan listen", boundPort, err instanceof Error ? err.message : err);
         }
@@ -244,6 +245,33 @@ export function listenLanUdp(options: {
 /** 受けた datagram を、別ネットワークの同じポート番号へ渡す。 */
 export type ListenLanForwarder = ListenLanUdp & { relayUrl?: string };
 
+const TUYA_UDP_PREFIX = 0x000055aa;
+const TUYA_UDP_KEY = createHash("md5").update("yGAdlopoPVldABfn").digest();
+
+/**
+ * Verify a Tuya UDP announcement's claimed `ip` matches the packet's actual sender address (SEC-242).
+ * Drops spoofed announcements before forwarding or storing.
+ */
+export function announcementMatchesSender(msg: Buffer, senderAddress: string): boolean {
+  if (msg.length < 24 || msg.readUInt32BE(0) !== TUYA_UDP_PREFIX) return false;
+  const len = msg.readUInt32BE(12);
+  if (len < 8 || 16 + len > msg.length) return false;
+  const data = msg.subarray(20, 16 + len - 8);
+  let text: string;
+  try {
+    if (data.subarray(0, 1).toString("latin1") === "{") {
+      text = data.toString("utf8");
+    } else {
+      const decipher = createDecipheriv("aes-128-ecb", TUYA_UDP_KEY, null);
+      text = Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+    }
+    const json = JSON.parse(text) as { ip?: string };
+    return typeof json.ip === "string" && json.ip === senderAddress;
+  } catch {
+    return false;
+  }
+}
+
 export function startTuyaLanForwarder(options?: {
   upstreamHost?: string;
   ports?: readonly number[];
@@ -264,7 +292,8 @@ export function startTuyaLanForwarder(options?: {
     ports,
     watch: options?.watch,
     onPortListening: options?.onPortListening,
-    onMessage(msg, port) {
+    onMessage(msg, port, senderAddress) {
+      if (!announcementMatchesSender(msg, senderAddress)) return;
       sender.send(msg, upstreamPort(port), upstreamHost);
     },
   });
