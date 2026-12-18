@@ -81,7 +81,7 @@ struct AnalysisView: View {
             .frame(maxWidth: .infinity)
         }
         .background(YuiTheme.bg.ignoresSafeArea())
-        .refreshable { await reload() }
+        .refreshable { await reload(force: true) }
         .task(id: rangeDays) {
             #if DEBUG
             if session.isVisualPreview {
@@ -99,9 +99,16 @@ struct AnalysisView: View {
                 .font(.system(size: 11, weight: .bold, design: .rounded))
                 .tracking(3)
                 .foregroundStyle(YuiTheme.accent)
-            Text("家の記録")
-                .font(.system(size: 30, weight: .semibold, design: .rounded))
-                .foregroundStyle(YuiTheme.fg)
+            HStack(spacing: 10) {
+                Text("家の記録")
+                    .font(.system(size: 30, weight: .semibold, design: .rounded))
+                    .foregroundStyle(YuiTheme.fg)
+                // F18: the previous record stays shown while the new one loads.
+                if session.analysisLoading && session.analysis != nil {
+                    ProgressView().controlSize(.small).tint(YuiTheme.accent)
+                        .accessibilityLabel("記録を更新しています")
+                }
+            }
             Text("センサーの変化と、動いた・動かさなかった記録")
                 .font(.system(size: 13))
                 .foregroundStyle(YuiTheme.muted)
@@ -262,7 +269,7 @@ struct AnalysisView: View {
     private func errorCard(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(message).font(.system(size: 13)).foregroundStyle(YuiTheme.warning)
-            Button("もう一度読み込む") { Task { await reload() } }
+            Button("もう一度読み込む") { Task { await reload(force: true) } }
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(YuiTheme.accent)
         }
@@ -295,8 +302,8 @@ struct AnalysisView: View {
         if set.contains(id) { set.remove(id) } else { set.insert(id) }
     }
 
-    private func reload() async {
-        await session.loadAnalysis(days: rangeDays)
+    private func reload(force: Bool = false) async {
+        await session.loadAnalysis(days: rangeDays, force: force)
         if let analysis = session.analysis { prepare(analysis) }
     }
 
