@@ -14,6 +14,7 @@ import type { HomeSnapshot } from "@/lib/home/snapshot";
 import { recentDeviceLan, type Brand, type Device } from "@/lib/home/types";
 import { useHomeHydrated } from "@/lib/home/use-hydrated";
 import { authClient } from "@/lib/auth/client";
+import { phoneStorage } from "@/lib/home/phone-storage";
 import { HOSTED_WEB_ENABLED } from "@/lib/hosted/browser-child";
 import alexaSkill from "@/lib/alexa-skill.json";
 
@@ -88,6 +89,8 @@ export function SettingsPage() {
         throw new Error("安全のため再ログインが必要です。ログアウトして再ログイン後に削除してください");
       }
       if (error) throw new Error(error.message ?? "アカウントを削除できませんでした");
+      useHome.getState().clearOwnerCache();
+      await phoneStorage.removeItem("yui-home").catch(() => undefined);
       window.location.assign("/login");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "アカウントを削除できませんでした");

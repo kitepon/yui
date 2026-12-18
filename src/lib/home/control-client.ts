@@ -1,4 +1,5 @@
-import { HOSTED_WEB_ENABLED, hostedSignedHeaders } from "../hosted/browser-child";
+import { HOSTED_WEB_ENABLED, clearHostedBrowserMeCache, hostedSignedHeaders } from "../hosted/browser-child";
+import { phoneStorage } from "./phone-storage";
 import type { HomeSnapshot } from "./snapshot";
 import type { Brand, Credentials, Device } from "./types";
 
@@ -36,6 +37,14 @@ export function resetPullHomeCache() {
   lastHomeBody = null;
 }
 
+/** Flush cached principal & browser home on 401 (external key removal / signOutOthers: SEC-241, DF-P3-1). */
+function handleUnauthorized(): never {
+  resetPullHomeCache();
+  clearHostedBrowserMeCache();
+  void phoneStorage.removeItem("yui-home");
+  throw new Error("ログインが必要です");
+}
+
 async function call(op: string, extra?: Record<string, unknown>) {
   resetPullHomeCache();
   const url = endpoint();
@@ -51,7 +60,7 @@ async function call(op: string, extra?: Record<string, unknown>) {
     body,
   });
   const json = (await res.json()) as HomeSnapshot & { error?: string; runner?: boolean; host?: string };
-  if (res.status === 401) throw new Error("ログインが必要です");
+  if (res.status === 401) handleUnauthorized();
   if (res.status === 402) throw new Error(json.error || "契約が必要です");
   if (!res.ok) throw new Error(json.error || `サーバーエラー ${res.status}`);
   return json;
@@ -67,10 +76,7 @@ export async function pullHome(): Promise<(HomeSnapshot & { error?: string; runn
     headers,
   });
   if (res.status === 304) return null;
-  if (res.status === 401) {
-    resetPullHomeCache();
-    throw new Error("ログインが必要です");
-  }
+  if (res.status === 401) handleUnauthorized();
   const text = await res.text();
   if (res.ok && text === lastHomeBody) return null;
   const json = JSON.parse(text) as HomeSnapshot & { error?: string; runner?: boolean; host?: string };
@@ -132,7 +138,7 @@ export async function pullAnalysis(from: string, to: string) {
       detail: string | null;
     }>;
   };
-  if (res.status === 401) throw new Error("ログインが必要です");
+  if (res.status === 401) handleUnauthorized();
   if (!res.ok) throw new Error(json.error || `サーバーエラー ${res.status}`);
   return json;
 }
@@ -150,7 +156,7 @@ export async function createAlexaLinkCode() {
     headers: signed,
   });
   const json = (await res.json()) as { code?: string; expiresInSeconds?: number; error?: string };
-  if (res.status === 401) throw new Error("ログインが必要です");
+  if (res.status === 401) handleUnauthorized();
   if (res.status === 429) throw new Error("コードの発行が多すぎます。しばらくしてからもう一度お試しください");
   if (!res.ok || !json.code) throw new Error(json.error || `サーバーエラー ${res.status}`);
   return { code: json.code, expiresInSeconds: json.expiresInSeconds ?? 600 };
@@ -163,7 +169,7 @@ export async function exportAccountData() {
     credentials: HOSTED_WEB_ENABLED ? "omit" : "include",
     headers: signed,
   });
-  if (res.status === 401) throw new Error("ログインが必要です");
+  if (res.status === 401) handleUnauthorized();
   if (!res.ok) throw new Error(`書き出しに失敗しました (${res.status})`);
   return await res.text();
 }

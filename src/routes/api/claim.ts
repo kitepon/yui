@@ -18,6 +18,18 @@ function isJoseValidationError(err: unknown): boolean {
   );
 }
 
+function hasLegacyCredentialEmail(email: string): boolean {
+  const norm = email.trim().toLowerCase();
+  if (!norm) return false;
+  return Boolean(
+    getSqlite()
+      .prepare(
+        'SELECT 1 FROM "user" u JOIN account a ON a.userId = u.id WHERE LOWER(TRIM(u.email)) = ? AND (a.providerId = \'credential\' OR a.password IS NOT NULL) LIMIT 1',
+      )
+      .get(norm),
+  );
+}
+
 /** The old login, once: Apple or Google identity token (verified with JWKS + nonce), or e-mail + password via Better Auth. */
 async function legacyUserId(proof: Record<string, unknown>) {
   const db = getSqlite();
@@ -68,8 +80,10 @@ export const Route = createFileRoute("/api/claim")({
         }
         const isPassword = proof.method === "password";
         const email = isPassword ? String(proof.email ?? "") : "";
+        let knownAccount = false;
         if (isPassword) {
-          const gate = claimPasswordRateLimiter.consume(email, authRes.owner.id);
+          knownAccount = hasLegacyCredentialEmail(email);
+          const gate = claimPasswordRateLimiter.consume(email, authRes.owner.id, { knownAccount });
           if (!gate.allowed) {
             return Response.json(
               {
@@ -79,6 +93,9 @@ export const Route = createFileRoute("/api/claim")({
               },
               { status: 429, headers: { "Retry-After": String(gate.retryAfterSeconds) } },
             );
+          }
+          if (!knownAccount) {
+            return Response.json({ error: "claim_proof_invalid" }, { status: 403 });
           }
         }
         let legacy: string | undefined;

@@ -47,7 +47,10 @@ interface HomeState {
   /** Smart Life の LAN 探索の状態。サーバーから受けたときだけ入る。 */
   tuyaLan: HomeSnapshot["tuyaLan"] | null;
   serverHost: string | null;
-  applySnapshot: (snap: HomeSnapshot, host?: string | null) => void;
+  /** Owner principal ID that owns the persisted browser cache (SEC-241). */
+  ownerId: string | null;
+  applySnapshot: (snap: HomeSnapshot, host?: string | null, ownerId?: string | null) => void;
+  clearOwnerCache: () => void;
   setCredentials: (patch: Partial<Credentials>) => void;
   setDevicesForBrand: (brand: Brand, incoming: Device[]) => void;
   setClimate: (climate: Climate) => void;
@@ -162,7 +165,8 @@ export const useHome = create<HomeState>()(
       daikinDirect: false,
       tuyaLan: null,
       serverHost: null,
-      applySnapshot: (snap, host) =>
+      ownerId: null,
+      applySnapshot: (snap, host, ownerId) =>
         set({
           tuyaLan: snap.tuyaLan ?? get().tuyaLan,
           credentials: Object.values(snap.credentials).some((v) => typeof v === "string" && v.trim())
@@ -186,8 +190,36 @@ export const useHome = create<HomeState>()(
           savedAt: snap.savedAt,
           pairPin: snap.pairPin,
           serverHost: host ?? get().serverHost,
+          ownerId: ownerId !== undefined ? ownerId : get().ownerId,
           demoVisible: snap.devices.some((d) => d.source === "demo"),
         }),
+      clearOwnerCache: () => {
+        set({
+          credentials: { ...EMPTY_CREDENTIALS },
+          devices: DEMO_DEVICES,
+          climate: DEMO_CLIMATE,
+          connectors: defaultConnectors(),
+          demoVisible: true,
+          lastScene: null,
+          lastRanAutomationId: null,
+          savedAt: null,
+          rooms: [...DEFAULT_ROOMS],
+          overrides: {},
+          deviceOrder: {},
+          scenes: SCENES,
+          automations: [],
+          deviceGroups: null,
+          deviceGroupStates: {},
+          pairPin: "",
+          credentialFlags: null,
+          odelicBridge: false,
+          daikinDirect: false,
+          tuyaLan: null,
+          serverHost: null,
+          ownerId: null,
+        });
+        void phoneStorage.removeItem("yui-home");
+      },
       touchSaved: () => set({ savedAt: nowIso() }),
       setCredentials: (patch) =>
         set((s) => ({
@@ -437,7 +469,7 @@ export const useHome = create<HomeState>()(
       name: "yui-home",
       storage: createJSONStorage(() => phoneStorage),
       skipHydration: true,
-      version: 4,
+      version: 5,
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<HomeState> & { automations?: unknown[] };
         return {
@@ -445,6 +477,7 @@ export const useHome = create<HomeState>()(
           ...p,
           // Never rehydrate plaintext vendor credentials from browser storage (SEC-130).
           credentials: { ...EMPTY_CREDENTIALS },
+          ownerId: typeof p.ownerId === "string" ? p.ownerId : null,
           rooms: p.rooms?.length ? p.rooms : [...DEFAULT_ROOMS],
           overrides: p.overrides ?? {},
           deviceOrder: p.deviceOrder ?? {},
@@ -457,7 +490,8 @@ export const useHome = create<HomeState>()(
         };
       },
       partialize: (s) => ({
-        // Omit credentials from localStorage/IndexedDB persistence (SEC-130).
+        // Omit credentials from localStorage/IndexedDB persistence (SEC-130); bind cache to ownerId (SEC-241).
+        ownerId: s.ownerId,
         devices: s.devices,
         climate: s.climate,
         connectors: s.connectors,

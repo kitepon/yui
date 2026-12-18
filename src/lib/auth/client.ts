@@ -1,4 +1,5 @@
 import { createAuthClient } from "better-auth/react";
+import { phoneStorage } from "../home/phone-storage";
 import { HOSTED_WEB_ENABLED, hostedBrowserSignOut } from "../hosted/browser-child";
 
 export const authEnabled = import.meta.env.VITE_AUTH_ENABLED !== "false";
@@ -28,13 +29,15 @@ export async function signOut(redirectTo = "/"): Promise<void> {
       await authClient.signOut();
     }
   } finally {
+    await phoneStorage.removeItem("yui-home").catch(() => undefined);
     try {
-      window.localStorage.removeItem("yui-home");
-    } catch {
-      // Storage unavailable
-    }
-    try {
-      window.indexedDB?.deleteDatabase("yui-phone");
+      await new Promise<void>((resolve) => {
+        const req = window.indexedDB?.deleteDatabase("yui-phone");
+        if (!req) return resolve();
+        req.onsuccess = () => resolve();
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+      });
     } catch {
       // IndexedDB unavailable
     }

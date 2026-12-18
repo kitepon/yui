@@ -136,6 +136,19 @@ test("link code: one use, expires, case-insensitive, rate limited per entry, wro
   assert.ok(makeLinkCode(db, "e", 1000 + 3600_001));
 });
 
+test("SEC-239: 31 wrong link codes from one client source do not block another source's valid code", () => {
+  resetLinkCodeFailuresForTests();
+  const db = testDb();
+  const validCode = makeLinkCode(db, "entry-good", 1000)!;
+  for (let i = 0; i < 31; i++) {
+    assert.equal(consumeLinkCode(db, "ZZZZZZZZ", 2000 + i, "203.0.113.10"), null);
+  }
+  // Attacker source is rate-limited even if it somehow presents a valid code
+  assert.equal(consumeLinkCode(db, validCode, 3000, "203.0.113.10"), null);
+  // Another user's source succeeds with the valid code
+  assert.equal(consumeLinkCode(db, validCode, 3000, "198.51.100.25"), "entry-good");
+});
+
 test("claim moves the home and the Alexa rows and removes the legacy user; a second claim fails", () => {
   const db = testDb();
   addUser(db, "legacy");

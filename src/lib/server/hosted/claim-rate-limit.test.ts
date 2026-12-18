@@ -82,3 +82,37 @@ test("SEC-237 eviction boundary: active count of 5 for account A + 5,000 failure
   const afterWindow = t0 + CLAIM_PASSWORD_WINDOW_MS + 20_000;
   assert.deepEqual(limiter.consume("account-a@example.com", "entry-a-after-window", afterWindow), { allowed: true });
 });
+
+test("SEC-246 boundary: 5,000 wrong proofs for made-up addresses never block a real legacy account from a new entry, while a real account at 5 tries stays 429", () => {
+  const limiter = new ClaimPasswordRateLimiter(CLAIM_PASSWORD_MAX_FAILURES, CLAIM_PASSWORD_WINDOW_MS);
+  const t0 = 1_700_000_000_000;
+
+  // Real account A hits 5 wrong tries -> blocked (429)
+  for (let i = 0; i < CLAIM_PASSWORD_MAX_FAILURES; i++) {
+    assert.deepEqual(
+      limiter.consume("real-a@example.com", `entry-a-${i}`, { knownAccount: true, now: t0 + i }),
+      { allowed: true },
+    );
+  }
+  assert.equal(
+    limiter.consume("real-a@example.com", "entry-a-6", { knownAccount: true, now: t0 + 100 }).allowed,
+    false,
+  );
+
+  // Attacker floods 5,000 made-up addresses (knownAccount: false) from 5,000 fresh entries
+  for (let i = 0; i < 5_000; i++) {
+    limiter.consume(`made-up-${i}@example.com`, `attacker-entry-${i}`, { knownAccount: false, now: t0 + 200 + i });
+  }
+
+  // Real account B (not yet counted) from a brand-new entry MUST succeed (200)
+  assert.deepEqual(
+    limiter.consume("real-b@example.com", "legit-new-entry", { knownAccount: true, now: t0 + 10_000 }),
+    { allowed: true },
+  );
+
+  // Real account A at 5 wrong tries MUST still be blocked (429)
+  assert.equal(
+    limiter.consume("real-a@example.com", "entry-a-after-flood", { knownAccount: true, now: t0 + 10_000 }).allowed,
+    false,
+  );
+});

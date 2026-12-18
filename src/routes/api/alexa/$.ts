@@ -68,6 +68,14 @@ async function authorize(request: Request) {
   return redirectResponse(dest);
 }
 
+function clientSourceOf(request: Request): string {
+  return (
+    request.headers.get("cf-connecting-ip")?.trim() ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown"
+  );
+}
+
 /** Hosted: the person typed the code the app made for them (no cookie, no browser key). */
 async function authorizeWithCode(request: Request) {
   if (!alexaOAuthConfigured()) return new Response("Alexa が未設定です", { status: 503 });
@@ -86,7 +94,7 @@ async function authorizeWithCode(request: Request) {
   if (query.get("response_type") !== "code" || !verifyAlexaClient(clientId) || !allowedAlexaRedirect(redirectUri)) {
     return new Response("認可の要求が不正です", { status: 400 });
   }
-  const entry = consumeLinkCode(getSqlite(), (form.get("code") ?? "").trim());
+  const entry = consumeLinkCode(getSqlite(), (form.get("code") ?? "").trim(), Date.now(), clientSourceOf(request));
   if (!entry) return linkCodePage(`?${query.toString()}`, "コードが違うか、期限が切れています。アプリでコードを出し直してください。");
   const dest = new URL(redirectUri);
   dest.searchParams.set("code", issueAlexaCode(entry, redirectUri));
@@ -153,7 +161,9 @@ export const Route = createFileRoute("/api/alexa/$")({
           const authRes = await resolveHostedAuth(request);
           if (!authRes.ok) return authRes.response;
           const code = makeLinkCode(getSqlite(), authRes.owner.id);
-          return code ? Response.json({ code, expiresInSeconds: 600 }) : Response.json({ error: "too_many_codes" }, { status: 429 });
+          return code
+            ? Response.json({ code, expiresInSeconds: 600 }, { headers: { "Cache-Control": "private, no-store" } })
+            : Response.json({ error: "too_many_codes" }, { status: 429, headers: { "Cache-Control": "private, no-store" } });
         }
         if (path === "smart-home") return skill(request);
         if (path === "custom") {
