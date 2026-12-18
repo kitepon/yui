@@ -21,6 +21,14 @@ import { gateEntitlement, type Entitlement } from "@/lib/server/hosted/entitleme
 function paywall(billing?: Entitlement) {
   return Response.json({ error: "read_only", ...(billing ? { billing } : {}) }, { status: 402 });
 }
+import {
+  BodyTooLargeError,
+  MAX_API_BODY_BYTES,
+  MAX_HOME_BODY_BYTES,
+  decodeJsonBytes,
+  payloadTooLargeResponse,
+  readBoundedBytes,
+} from "@/lib/server/body-limit";
 import { hostedEnabled } from "@/lib/server/hosted/config";
 import { resolveHostedAuth } from "@/lib/server/hosted/library";
 
@@ -30,7 +38,6 @@ import { resolveHostedAuth } from "@/lib/server/hosted/library";
 // dev は nitro plugin が動かないので、ここでだけ起こす。
 if (import.meta.env.DEV) startControlRunner();
 
-const MAX_HOME_POST_BYTES = 2 * 1024 * 1024;
 const MAX_DEVICES_PER_HOME = 200;
 
 function isCrossSiteCookieMutation(request: Request): boolean {
@@ -50,31 +57,37 @@ function isCrossSiteCookieMutation(request: Request): boolean {
   return false;
 }
 
-async function readJson(request: Request): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; status: number }> {
-  const lenHeader = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(lenHeader) && lenHeader > MAX_HOME_POST_BYTES) {
-    return { ok: false, status: 413 };
+async function readJson(
+  request: Request,
+  preReadBody?: Uint8Array,
+): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; response: Response }> {
+  let bytes: Uint8Array;
+  if (preReadBody) {
+    bytes = preReadBody;
+  } else {
+    try {
+      bytes = await readBoundedBytes(request, MAX_HOME_BODY_BYTES);
+    } catch (err) {
+      if (err instanceof BodyTooLargeError) return { ok: false, response: payloadTooLargeResponse() };
+      throw err;
+    }
   }
   try {
-    const text = await request.text();
-    if (Buffer.byteLength(text, "utf8") > MAX_HOME_POST_BYTES) {
-      return { ok: false, status: 413 };
-    }
-    return { ok: true, data: (text ? JSON.parse(text) : {}) as Record<string, unknown> };
+    return { ok: true, data: decodeJsonBytes<Record<string, unknown>>(bytes) };
   } catch {
     return { ok: true, data: {} };
   }
 }
 
 type OwnerCheck =
-  | { ok: true; id: string; lanOwner: boolean }
+  | { ok: true; id: string; lanOwner: boolean; body?: Uint8Array }
   | { ok: false; response: Response };
 
-async function requireOwner(request: Request): Promise<OwnerCheck> {
+async function requireOwner(request: Request, maxBytes = MAX_API_BODY_BYTES): Promise<OwnerCheck> {
   if (hostedEnabled()) {
-    const authRes = await resolveHostedAuth(request);
+    const authRes = await resolveHostedAuth(request, maxBytes);
     if (!authRes.ok) return authRes;
-    return { ok: true, id: authRes.owner.id, lanOwner: homeBelongsToLanOwner(authRes.owner.id) };
+    return { ok: true, id: authRes.owner.id, lanOwner: homeBelongsToLanOwner(authRes.owner.id), body: authRes.body };
   }
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user?.id) return { ok: false, response: deny() };
@@ -128,16 +141,14 @@ export const Route = createFileRoute("/api/home")({
         if (isCrossSiteCookieMutation(request)) {
           return Response.json({ error: "forbidden_origin" }, { status: 403 });
         }
-        const who = await requireOwner(request);
+        const who = await requireOwner(request, MAX_HOME_BODY_BYTES);
         if (!who.ok) return who.response;
         const userId = who.id;
         const entitlement = await gateEntitlement(userId);
         if (entitlement && !entitlement.writable) return paywall();
         const { id: homeId, snap } = await loadHome(userId);
-        const parsed = await readJson(request);
-        if (!parsed.ok) {
-          return Response.json({ error: "要求が大きすぎます" }, { status: parsed.status });
-        }
+        const parsed = await readJson(request, who.body);
+        if (!parsed.ok) return parsed.response;
         const body = parsed.data;
         const op = String(body.op ?? "");
 

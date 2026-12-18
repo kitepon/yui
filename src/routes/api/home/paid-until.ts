@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { MAX_API_BODY_BYTES, decodeJsonBytes } from "@/lib/server/body-limit";
 import { ensureHome } from "@/lib/server/home-db";
 import { hostedEnabled } from "@/lib/server/hosted/config";
 import { resolveHostedAuth } from "@/lib/server/hosted/library";
@@ -11,9 +12,14 @@ export const Route = createFileRoute("/api/home/paid-until")({
     handlers: {
       POST: async ({ request }) => {
         if (!hostedEnabled()) return new Response("Not Found", { status: 404 });
-        const authRes = await resolveHostedAuth(request);
+        const authRes = await resolveHostedAuth(request, MAX_API_BODY_BYTES);
         if (!authRes.ok) return authRes.response;
-        const body = (await request.json().catch(() => ({}))) as { paidUntil?: unknown };
+        let body: { paidUntil?: unknown };
+        try {
+          body = decodeJsonBytes<{ paidUntil?: unknown }>(authRes.body);
+        } catch {
+          body = {};
+        }
         await ensureHome(authRes.owner.id);
         try {
           const stored = statePaidUntil(getSqlite(), authRes.owner.id, body.paidUntil);

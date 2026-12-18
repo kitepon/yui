@@ -4,6 +4,13 @@ import { handleAlexaEvent } from "@/lib/server/alexa";
 import type { AlexaEvent } from "@/lib/server/alexa-core";
 import { handleAlexaCustom } from "@/lib/server/alexa-custom";
 import { allowedAlexaRedirect } from "@/lib/server/alexa-core";
+import {
+  BodyTooLargeError,
+  MAX_API_BODY_BYTES,
+  payloadTooLargeResponse,
+  readBoundedJson,
+  readBoundedText,
+} from "@/lib/server/body-limit";
 import { hostedEnabled } from "@/lib/server/hosted/config";
 import { resolveHostedAuth } from "@/lib/server/hosted/library";
 import { consumeLinkCode, makeLinkCode } from "@/lib/server/hosted/link-code";
@@ -22,10 +29,10 @@ import {
 
 async function readTokenBody(request: Request) {
   const type = request.headers.get("content-type") ?? "";
+  const text = await readBoundedText(request, MAX_API_BODY_BYTES);
   if (type.includes("application/json")) {
-    return (await request.json()) as Record<string, string>;
+    return (text ? JSON.parse(text) : {}) as Record<string, string>;
   }
-  const text = await request.text();
   return Object.fromEntries(new URLSearchParams(text)) as Record<string, string>;
 }
 
@@ -64,7 +71,14 @@ async function authorize(request: Request) {
 /** Hosted: the person typed the code the app made for them (no cookie, no browser key). */
 async function authorizeWithCode(request: Request) {
   if (!alexaOAuthConfigured()) return new Response("Alexa が未設定です", { status: 503 });
-  const form = new URLSearchParams(await request.text());
+  let text: string;
+  try {
+    text = await readBoundedText(request, MAX_API_BODY_BYTES);
+  } catch (err) {
+    if (err instanceof BodyTooLargeError) return payloadTooLargeResponse();
+    throw err;
+  }
+  const form = new URLSearchParams(text);
   const query = new URLSearchParams(form.get("query") ?? "");
   const clientId = query.get("client_id") ?? "";
   const redirectUri = query.get("redirect_uri") ?? "";
@@ -82,7 +96,13 @@ async function authorizeWithCode(request: Request) {
 
 async function token(request: Request) {
   if (!alexaOAuthConfigured()) return Response.json({ error: "invalid_client" }, { status: 401 });
-  const body = await readTokenBody(request);
+  let body: Record<string, string>;
+  try {
+    body = await readTokenBody(request);
+  } catch (err) {
+    if (err instanceof BodyTooLargeError) return payloadTooLargeResponse();
+    throw err;
+  }
   const basic = clientFromBasic(request);
   const clientId = body.client_id || basic.client_id || "";
   const clientSecret = body.client_secret || basic.client_secret || "";
@@ -104,7 +124,13 @@ async function token(request: Request) {
 
 async function skill(request: Request) {
   if (!alexaOAuthConfigured()) return Response.json({ error: "Alexa が未設定です" }, { status: 503 });
-  const event = (await request.json()) as AlexaEvent;
+  let event: AlexaEvent;
+  try {
+    event = await readBoundedJson<AlexaEvent>(request, MAX_API_BODY_BYTES);
+  } catch (err) {
+    if (err instanceof BodyTooLargeError) return payloadTooLargeResponse();
+    throw err;
+  }
   return Response.json(await handleAlexaEvent(event));
 }
 
@@ -132,7 +158,12 @@ export const Route = createFileRoute("/api/alexa/$")({
         if (path === "smart-home") return skill(request);
         if (path === "custom") {
           if (!alexaOAuthConfigured()) return Response.json({ error: "Alexa が未設定です" }, { status: 503 });
-          return Response.json(await handleAlexaCustom(await request.json()));
+          try {
+            return Response.json(await handleAlexaCustom(await readBoundedJson(request, MAX_API_BODY_BYTES)));
+          } catch (err) {
+            if (err instanceof BodyTooLargeError) return payloadTooLargeResponse();
+            throw err;
+          }
         }
         return new Response("Not Found", { status: 404 });
       },

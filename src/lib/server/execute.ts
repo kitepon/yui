@@ -11,6 +11,7 @@ import type { HomeSnapshot } from "@/lib/home/snapshot";
 import type { AnalysisSource } from "@/lib/home/analysis-series";
 import { deviceStateChanges, loadHomeRecord, saveDeviceState, saveHomeRecord } from "./home-db";
 import { homeBelongsToLanOwner } from "./lan-owner";
+import { isForbiddenAlexaUnlock } from "./alexa-lock-guard";
 import { newWaveId, patchDetail, recordEvent, recordOnSample, type DeviceLog } from "./analysis";
 
 /** 宛先をサーバーの環境変数が持つコネクタ。利用者ごとの認証情報が無い。 */
@@ -70,6 +71,10 @@ async function executeCurrentDevice(
   log?: DeviceLog,
 ) {
   const patch = sanitizeControlPatch(rawPatch);
+  // Only Alexa.LockController.Unlock may unlock a physical door lock via Alexa (SEC-133 / SEC-238).
+  if (isForbiddenAlexaUnlock(device, patch, log?.source, log?.allowAlexaUnlock)) {
+    throw new Error("音声からの解錠は Smart Home の LockController のみ許可されています");
+  }
   const next = { ...device, ...patch };
   if (isMomentaryBot(next)) next.on = false;
   try {
@@ -166,8 +171,8 @@ export async function executeScene(
       }
     }
     if (!hit) continue;
-    // Never unlock physical door locks via Alexa scenes; only Alexa.LockController.Unlock may unlock (SEC-133).
-    if (source === "alexa" && device.kind === "lock" && patch.on === false) continue;
+    // Never unlock physical door locks via Alexa scenes; only Alexa.LockController.Unlock may unlock (SEC-133 / SEC-238).
+    if (isForbiddenAlexaUnlock(device, patch, source, false)) continue;
     targets.push({ device, patch });
   }
   // Phase-3 F12: execute independent connectors concurrently while keeping shared hubs

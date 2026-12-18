@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { BodyTooLargeError, MAX_API_BODY_BYTES, payloadTooLargeResponse } from "@/lib/server/body-limit";
 import { hostedEnabled, hostedOrigin } from "@/lib/server/hosted/config";
 import { getKeyholes, toKeyholeRequest } from "@/lib/server/hosted/library";
 
@@ -19,7 +20,14 @@ function corsFor(request: Request, res: Response) {
 async function serve(request: Request) {
   if (!hostedEnabled()) return new Response("Not Found", { status: 404 });
   if (request.method === "OPTIONS") return corsFor(request, new Response(null, { status: 204 }));
-  const res = await (await getKeyholes()).handle(await toKeyholeRequest(request));
+  let kreq;
+  try {
+    kreq = await toKeyholeRequest(request, MAX_API_BODY_BYTES);
+  } catch (err) {
+    if (err instanceof BodyTooLargeError) return corsFor(request, payloadTooLargeResponse());
+    throw err;
+  }
+  const res = await (await getKeyholes()).handle(kreq);
   return corsFor(request, res);
 }
 
