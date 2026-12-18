@@ -1,3 +1,4 @@
+import { BodyTooLargeError, MAX_API_BODY_BYTES, payloadTooLargeResponse, readBoundedBytes } from "../body-limit.ts";
 import { getSqlite } from "../sqlite.ts";
 import { handleEntryEvent, type EntryEvent } from "./entry-events.ts";
 import { HOSTED_APP_ID, hostedOrigin } from "./config.ts";
@@ -31,20 +32,20 @@ export function getKeyholes() {
   return keyholes;
 }
 
-/** The path and body exactly as the device signed them. */
-export async function toKeyholeRequest(request: Request): Promise<KeyholeRequest> {
+/** The path and body exactly as the device signed them, bounded before buffering or verification (SEC-236). */
+export async function toKeyholeRequest(request: Request, maxBytes = MAX_API_BODY_BYTES): Promise<KeyholeRequest> {
   const url = new URL(request.url);
   return {
     method: request.method,
     path: url.pathname + url.search,
     headers: request.headers,
-    body: new Uint8Array(await request.clone().arrayBuffer()),
+    body: await readBoundedBytes(request, maxBytes),
   };
 }
 
 export type HostedOwner = { id: string; role: "parent" | "child" };
 export type HostedAuthResult =
-  | { ok: true; owner: HostedOwner }
+  | { ok: true; owner: HostedOwner; body: Uint8Array }
   | { ok: false; response: Response };
 
 /**
@@ -61,12 +62,19 @@ export function keyholeErrorResponse(err: unknown): Response | null {
   return Response.json({ error: "unauthorized" }, { status });
 }
 
-/** Hosted: verify signed device-key request, preserving KeyholeError responses (incl. time_off + now). */
-export async function resolveHostedAuth(request: Request): Promise<HostedAuthResult> {
+/** Hosted: verify signed device-key request, enforcing body limit before verify and preserving KeyholeError responses. */
+export async function resolveHostedAuth(request: Request, maxBytes = MAX_API_BODY_BYTES): Promise<HostedAuthResult> {
+  let kreq: KeyholeRequest;
   try {
-    const who = await (await getKeyholes()).verify(await toKeyholeRequest(request));
+    kreq = await toKeyholeRequest(request, maxBytes);
+  } catch (err) {
+    if (err instanceof BodyTooLargeError) return { ok: false, response: payloadTooLargeResponse() };
+    throw err;
+  }
+  try {
+    const who = await (await getKeyholes()).verify(kreq);
     touchHome(getSqlite(), who.entry);
-    return { ok: true, owner: { id: who.entry, role: who.role } };
+    return { ok: true, owner: { id: who.entry, role: who.role }, body: kreq.body };
   } catch (err) {
     const res = keyholeErrorResponse(err);
     if (res) return { ok: false, response: res };

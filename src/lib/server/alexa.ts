@@ -91,7 +91,12 @@ export async function handleAlexaEvent(event: AlexaEvent) {
   if ("error" in patch) return alexaError(event.directive, "INVALID_DIRECTIVE", patch.error);
 
   try {
-    const next = await executeDevice(homeId, snap, device, patch, { source: "alexa", waveId: newWaveId() });
+    const allowAlexaUnlock = intent.type === "lock" && !intent.locked;
+    const next = await executeDevice(homeId, snap, device, patch, {
+      source: "alexa",
+      waveId: newWaveId(),
+      allowAlexaUnlock,
+    });
     // 指で押したときと同じにする。機器トリガーのオートメーションは入口で差を付けない。
     if (patch.on !== undefined) await fireDeviceOnServer(homeId, device.id, patch.on, "alexa");
     const latest = patch.on !== undefined ? (await loadHome(userId)).snap : next;

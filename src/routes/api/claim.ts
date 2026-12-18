@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { auth } from "@/lib/auth/server";
 import { revokeAppleLogin } from "@/lib/server/apple-login";
+import { MAX_API_BODY_BYTES, decodeJsonBytes } from "@/lib/server/body-limit";
 import { ClaimError, claimLegacyHome } from "@/lib/server/hosted/claim";
 import { verifySocialClaimUserId } from "@/lib/server/hosted/claim-proof";
+import { claimPasswordRateLimiter } from "@/lib/server/hosted/claim-rate-limit";
 import { claimUntilIso, claimWindowOpen, hostedEnabled } from "@/lib/server/hosted/config";
 import { resolveHostedAuth } from "@/lib/server/hosted/library";
 import { getSqlite } from "@/lib/server/sqlite";
@@ -56,16 +58,40 @@ export const Route = createFileRoute("/api/claim")({
       POST: async ({ request }) => {
         if (!hostedEnabled()) return Response.json({ error: "not_found" }, { status: 404 });
         if (!claimWindowOpen()) return Response.json({ error: "claim_window_closed" }, { status: 404 });
-        const authRes = await resolveHostedAuth(request);
+        const authRes = await resolveHostedAuth(request, MAX_API_BODY_BYTES);
         if (!authRes.ok) return authRes.response;
-        const proof = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        let proof: Record<string, unknown>;
+        try {
+          proof = decodeJsonBytes<Record<string, unknown>>(authRes.body);
+        } catch {
+          proof = {};
+        }
+        const isPassword = proof.method === "password";
+        const email = isPassword ? String(proof.email ?? "") : "";
+        if (isPassword) {
+          const gate = claimPasswordRateLimiter.check(email, authRes.owner.id);
+          if (!gate.allowed) {
+            return Response.json(
+              {
+                error: "too_many_attempts",
+                retryAfterSeconds: gate.retryAfterSeconds,
+                message: "試行回数が多すぎます。しばらく待ってからもう一度お試しください。",
+              },
+              { status: 429, headers: { "Retry-After": String(gate.retryAfterSeconds) } },
+            );
+          }
+        }
         let legacy: string | undefined;
         try {
           legacy = await legacyUserId(proof);
         } catch {
           return Response.json({ error: "claim_verifier_unavailable" }, { status: 503 });
         }
-        if (!legacy) return Response.json({ error: "claim_proof_invalid" }, { status: 403 });
+        if (!legacy) {
+          if (isPassword) claimPasswordRateLimiter.recordFailure(email, authRes.owner.id);
+          return Response.json({ error: "claim_proof_invalid" }, { status: 403 });
+        }
+        if (isPassword) claimPasswordRateLimiter.clear(email, authRes.owner.id);
         try {
           await revokeAppleLogin(legacy);
           claimLegacyHome(getSqlite(), authRes.owner.id, legacy);

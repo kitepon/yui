@@ -24,6 +24,8 @@ export type DeviceLog = {
   waveId: string;
   automationId?: string;
   automationName?: string;
+  /** Set exclusively by Smart Home Alexa.LockController.Unlock (SEC-133 / SEC-238). */
+  allowAlexaUnlock?: boolean;
 };
 
 export type AnalysisSeries = {

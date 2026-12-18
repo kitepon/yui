@@ -1,5 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  BodyTooLargeError,
+  MAX_API_BODY_BYTES,
+  payloadTooLargeResponse,
+  readBoundedJson,
+} from "@/lib/server/body-limit";
 import { backupConfigured, pushBackup, restoreLatest } from "@/lib/server/home-backup";
 
 function requireOps(request: Request) {
@@ -23,7 +29,13 @@ export const Route = createFileRoute("/api/ops/backup")({
         if (!backupConfigured()) {
           return Response.json({ error: "バックアップ先が無い" }, { status: 503 });
         }
-        const body = (await request.json().catch(() => ({}))) as { op?: string };
+        let body: { op?: string };
+        try {
+          body = await readBoundedJson<{ op?: string }>(request, MAX_API_BODY_BYTES);
+        } catch (err) {
+          if (err instanceof BodyTooLargeError) return payloadTooLargeResponse();
+          body = {};
+        }
         if (body.op === "backup") {
           const info = await pushBackup();
           return Response.json(info);
