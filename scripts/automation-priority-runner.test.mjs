@@ -32,6 +32,7 @@ const fixtureUrl = `data:text/javascript,${encodeURIComponent(`
   };
   export const recordHomeSamples = () => {};
   export const pruneAnalysis = () => {};
+  export const recordAndPruneAnalysis = () => {};
   export const startTuyaLanDiscovery = () => {};
   export const tuyaLanRefreshSensors = async () => ({ read: new Set(), errors: [] });
   export const tuyaLanTargetOf = () => undefined;

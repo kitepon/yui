@@ -1,7 +1,25 @@
+import { createHash } from "node:crypto";
 import { AC_MODE_LABEL, type AcMode, type Climate, type Device, type FanSpeed, type FanSwing } from "./types.ts";
 import type { DevicePatch } from "./device-patch.ts";
 
 const BASE = "https://api.nature.global/1";
+const SIGNAL_CACHE_TTL_MS = 10 * 60_000;
+// Phase-3 F11: cache Remo appliance IR signal lists per token+appliance to avoid
+// refetching /appliances on every IR send (1 HTTP call instead of 2).
+const signalCache = new Map<string, { signals: Array<{ id: string; name: string }>; expiresAt: number }>();
+
+function signalCacheKey(token: string, applianceId: string): string {
+  return `${createHash("sha256").update(token).digest("hex").slice(0, 16)}:${applianceId}`;
+}
+
+function cacheApplianceSignals(token: string, appliances: RemoAppliance[]) {
+  const expiresAt = Date.now() + SIGNAL_CACHE_TTL_MS;
+  for (const a of appliances) {
+    if (a.signals?.length) {
+      signalCache.set(signalCacheKey(token, a.id), { signals: a.signals, expiresAt });
+    }
+  }
+}
 
 async function remo<T>(token: string, path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
@@ -223,11 +241,13 @@ export function sensorsToDevices(devices: RemoDevice[]): Device[] {
   }));
 }
 
-export async function remoSync(token: string) {
+export async function remoSync(token: string, signal?: AbortSignal) {
+  const init = signal ? { signal } : undefined;
   const [devices, appliances] = await Promise.all([
-    remo<RemoDevice[]>(token, "/devices"),
-    remo<RemoAppliance[]>(token, "/appliances"),
+    remo<RemoDevice[]>(token, "/devices", init),
+    remo<RemoAppliance[]>(token, "/appliances", init),
   ]);
+  cacheApplianceSignals(token, appliances);
   return {
     devices: [...sensorsToDevices(devices), ...appliancesToDevices(appliances)],
     climate: climateFromRemo(devices),
@@ -295,17 +315,31 @@ export function pickRemoSignal(
 
 /** 赤外線機器は登録済みの信号を送る。 */
 async function remoSendSignal(token: string, device: Device, on?: boolean) {
+  const sendFrom = async (signals: Array<{ id: string; name: string }>) => {
+    if (!signals.length) {
+      throw new Error(`${device.name} に登録された赤外線信号がありません`);
+    }
+    const hit = pickRemoSignal(signals, on);
+    if (!hit) {
+      throw new Error(
+        `${device.name} のどの信号を送るか決められません（${signals.map((s) => s.name).join("・")}）`,
+      );
+    }
+    await remo(token, `/signals/${hit.id}/send`, { method: "POST" });
+  };
+
+  const key = signalCacheKey(token, device.nativeId ?? "");
+  const cached = device.nativeId ? signalCache.get(key) : undefined;
+  if (cached && Date.now() < cached.expiresAt) {
+    try {
+      await sendFrom(cached.signals);
+      return;
+    } catch {
+      signalCache.delete(key);
+    }
+  }
   const appliances = await remo<RemoAppliance[]>(token, "/appliances");
+  cacheApplianceSignals(token, appliances);
   const appliance = appliances.find((a) => a.id === device.nativeId);
-  const signals = appliance?.signals ?? [];
-  if (!signals.length) {
-    throw new Error(`${device.name} に登録された赤外線信号がありません`);
-  }
-  const hit = pickRemoSignal(signals, on);
-  if (!hit) {
-    throw new Error(
-      `${device.name} のどの信号を送るか決められません（${signals.map((s) => s.name).join("・")}）`,
-    );
-  }
-  await remo(token, `/signals/${hit.id}/send`, { method: "POST" });
+  await sendFrom(appliance?.signals ?? []);
 }

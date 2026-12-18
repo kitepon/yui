@@ -80,7 +80,7 @@ function HostedBrowserLogin({ next }: { next: string }) {
     <main className="mx-auto grid min-h-dvh max-w-lg place-items-center bg-bg px-6">
       <div className="w-full max-w-sm">
         <div className="flex items-center gap-3">
-          <img src="/yui-icon.png" alt="結 Yui" className="h-12 w-12 rounded-xl" />
+          <img src="/yui-icon-96.png" alt="結 Yui" width={48} height={48} className="h-12 w-12 rounded-xl" />
           <p className="text-xs tracking-[0.2em] text-faint">YUI</p>
         </div>
         <h1 className="mt-3 font-display text-4xl text-fg">結に入る</h1>
@@ -213,7 +213,7 @@ function SelfHostedLogin({ next }: { next: string }) {
     <main className="mx-auto grid min-h-dvh max-w-lg place-items-center bg-bg px-6">
       <form className="w-full max-w-sm" onSubmit={(e) => void submit(e)}>
         <div className="flex items-center gap-3">
-          <img src="/yui-icon.png" alt="結 Yui" className="h-12 w-12 rounded-xl" />
+          <img src="/yui-icon-96.png" alt="結 Yui" width={48} height={48} className="h-12 w-12 rounded-xl" />
           <p className="text-xs tracking-[0.2em] text-faint">YUI</p>
         </div>
         <h1 className="mt-3 font-display text-4xl text-fg">結に入る</h1>

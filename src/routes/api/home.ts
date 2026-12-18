@@ -11,7 +11,8 @@ import { patchFromAction } from "@/lib/home/device-patch";
 import { parseNativeAutomation, parseNativeDeviceGroup, parseNativeSceneSteps } from "@/lib/server/native-edit";
 import type { Brand, Device, Scene } from "@/lib/home/types";
 import { auth } from "@/lib/auth/server";
-import { clientHome, loadHome, replaceHome, saveDeviceReadings, saveHome } from "@/lib/server/home-db";
+import { clientHome, loadHome, readHomeMeta, replaceHome, saveDeviceReadings, saveHome } from "@/lib/server/home-db";
+import { tuyaLanDiscoveryStatus } from "@/lib/home/tuya-lan";
 import { executeDevice, executeScene } from "@/lib/server/execute";
 import { fireDeviceOnServer, fireSceneOnServer, startControlRunner } from "@/lib/server/runner";
 import { newWaveId } from "@/lib/server/analysis";
@@ -94,9 +95,34 @@ export const Route = createFileRoute("/api/home")({
         const who = await requireOwner(request);
         if (!who.ok) return who.response;
         const userId = who.id;
-        const { snap } = await loadHome(userId);
         const billing = await gateEntitlement(userId);
-        return Response.json({ ...clientHome(snap, request.headers.get("host"), who.lanOwner), billing });
+        const host = request.headers.get("host") ?? "";
+        const lan = tuyaLanDiscoveryStatus();
+        const meta = readHomeMeta(userId);
+        const makeEtag = (updatedAt: string) =>
+          `W/"${updatedAt}:${billing?.status ?? "none"}:${billing?.writable ? 1 : 0}:${who.lanOwner ? 1 : 0}:${lan.listening ? 1 : 0}:${lan.seen}:${host}"`;
+        if (meta) {
+          const etag = makeEtag(meta.updatedAt);
+          if (request.headers.get("if-none-match") === etag) {
+            return new Response(null, {
+              status: 304,
+              headers: { ETag: etag, "Cache-Control": "private, no-cache" },
+            });
+          }
+          const { snap } = await loadHome(userId);
+          return Response.json(
+            { ...clientHome(snap, request.headers.get("host"), who.lanOwner), billing },
+            { headers: { ETag: etag, "Cache-Control": "private, no-cache" } },
+          );
+        }
+        const { snap } = await loadHome(userId);
+        const afterMeta = readHomeMeta(userId);
+        const headers: Record<string, string> = { "Cache-Control": "private, no-cache" };
+        if (afterMeta) headers.ETag = makeEtag(afterMeta.updatedAt);
+        return Response.json(
+          { ...clientHome(snap, request.headers.get("host"), who.lanOwner), billing },
+          { headers },
+        );
       },
       POST: async ({ request }) => {
         if (isCrossSiteCookieMutation(request)) {
@@ -120,7 +146,7 @@ export const Route = createFileRoute("/api/home")({
           const saved = await saveHome(userId, {
             credentials: { ...snap.credentials, ...incoming },
           });
-          return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         if (op === "automation-toggle") {
@@ -136,7 +162,7 @@ export const Route = createFileRoute("/api/home")({
               automation.id === automationId ? { ...automation, enabled: body.enabled as boolean } : automation,
             ),
           });
-          return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         if (op === "automation-save") {
@@ -156,7 +182,7 @@ export const Route = createFileRoute("/api/home")({
             ? snap.automations.map((item) => item.id === previous.id ? automation : item)
             : [...snap.automations, automation];
           const saved = await saveHome(userId, { automations });
-          return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         if (op === "automation-remove") {
@@ -165,7 +191,7 @@ export const Route = createFileRoute("/api/home")({
             return Response.json({ error: "オートメーションが見つかりません" }, { status: 404 });
           }
           const saved = await saveHome(userId, { automations: snap.automations.filter((item) => item.id !== automationId) });
-          return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         if (op === "automation-run") {
@@ -187,7 +213,7 @@ export const Route = createFileRoute("/api/home")({
               }
             }
             const saved = await saveHome(userId, { lastRanAutomationId: automation.id });
-            return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+            return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
           } catch (error) {
             return Response.json({ error: error instanceof Error ? error.message : "実行に失敗しました" }, { status: 400 });
           }
@@ -204,19 +230,19 @@ export const Route = createFileRoute("/api/home")({
             const moved = moveById(snap.rooms.map((name) => ({ id: name })), id, direction);
             if (!moved) return Response.json({ error: "場所を移動できません" }, { status: 400 });
             const saved = await saveHome(userId, { rooms: moved.map((room) => room.id) });
-            return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+            return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
           }
           if (target === "scene") {
             const moved = moveById(snap.scenes, id, direction);
             if (!moved) return Response.json({ error: "項目を移動できません" }, { status: 400 });
             const saved = await saveHome(userId, { scenes: moved });
-            return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+            return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
           }
           if (target === "automation") {
             const moved = moveById(snap.automations, id, direction);
             if (!moved) return Response.json({ error: "項目を移動できません" }, { status: 400 });
             const saved = await saveHome(userId, { automations: moved });
-            return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+            return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
           }
           if (target === "device") {
             const device = snap.devices.find((item) => item.id === id);
@@ -228,7 +254,7 @@ export const Route = createFileRoute("/api/home")({
             const saved = await saveHome(userId, {
               deviceOrder: { ...snap.deviceOrder, [device.room]: moved.map((item) => item.id) },
             });
-            return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+            return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
           }
           return Response.json({ error: "並べ替え対象が不正です" }, { status: 400 });
         }
@@ -251,7 +277,7 @@ export const Route = createFileRoute("/api/home")({
             overrides: { ...snap.overrides, [deviceId]: { ...snap.overrides[deviceId], name, room } },
             deviceOrder,
           });
-          return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         if (op === "room-add") {
@@ -260,7 +286,7 @@ export const Route = createFileRoute("/api/home")({
             return Response.json({ error: "その場所は追加できません" }, { status: 400 });
           }
           const saved = await saveHome(userId, { rooms: [...snap.rooms, name] });
-          return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         if (op === "room-rename" || op === "room-remove") {
@@ -289,7 +315,7 @@ export const Route = createFileRoute("/api/home")({
             ? snap.rooms.map((room) => room === from ? to : room)
             : snap.rooms.filter((room) => room !== from);
           const saved = await saveHome(userId, { rooms, overrides, deviceOrder });
-          return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         if (op === "scene-save") {
@@ -308,7 +334,7 @@ export const Route = createFileRoute("/api/home")({
             ? snap.scenes.map((item) => item.id === previous.id ? scene : item)
             : [...snap.scenes, scene];
           const saved = await saveHome(userId, { scenes });
-          return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         if (op === "scene-remove") {
@@ -317,7 +343,7 @@ export const Route = createFileRoute("/api/home")({
             return Response.json({ error: "場面が見つかりません" }, { status: 404 });
           }
           const saved = await saveHome(userId, { scenes: snap.scenes.filter((scene) => scene.id !== sceneId) });
-          return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         if (op === "group-save") {
@@ -334,7 +360,7 @@ export const Route = createFileRoute("/api/home")({
             ? groups.map((item) => item.id === previous.id ? group : item)
             : [...groups, group];
           const saved = await saveHome(userId, { deviceGroups });
-          return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         if (op === "group-remove") {
@@ -344,7 +370,7 @@ export const Route = createFileRoute("/api/home")({
             return Response.json({ error: "グループが見つかりません" }, { status: 404 });
           }
           const saved = await saveHome(userId, { deviceGroups: groups.filter((group) => group.id !== groupId) });
-          return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         if (op === "push") {
@@ -354,7 +380,7 @@ export const Route = createFileRoute("/api/home")({
             return Response.json({ error: `機器が多すぎます（上限 ${MAX_DEVICES_PER_HOME} 台）` }, { status: 400 });
           }
           const saved = await replaceHome(userId, next);
-          return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         if (op === "sync") {
@@ -384,7 +410,7 @@ export const Route = createFileRoute("/api/home")({
                   },
                 },
               });
-              return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+              return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
             }
             if (brand === "switchbot") {
               const incoming = await switchbotSync(
@@ -407,7 +433,7 @@ export const Route = createFileRoute("/api/home")({
                   },
                 },
               });
-              return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+              return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
             }
             if (brand === "smartlife") {
               const res = await tuyaSync(
@@ -433,7 +459,7 @@ export const Route = createFileRoute("/api/home")({
                   },
                 },
               });
-              return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+              return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
             }
             if (brand === "daikin") {
               const res = await daikinSync();
@@ -453,7 +479,7 @@ export const Route = createFileRoute("/api/home")({
                   },
                 },
               });
-              return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+              return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
             }
             if (brand === "odelec") {
               const res = await odelicSync(snap.devices);
@@ -470,7 +496,7 @@ export const Route = createFileRoute("/api/home")({
                   },
                 },
               });
-              return Response.json(clientHome(saved, request.headers.get("host"), who.lanOwner));
+              return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
             }
             return Response.json({ error: "未対応の接続です" }, { status: 400 });
           } catch (err) {
@@ -494,7 +520,7 @@ export const Route = createFileRoute("/api/home")({
             await executeDevice(homeId, snap, device, patch, { source: "control", waveId: newWaveId() });
             if (patch.on !== undefined) await fireDeviceOnServer(homeId, device.id, patch.on, "control");
             const latest = await loadHome(userId);
-            return Response.json(clientHome(latest.snap, request.headers.get("host"), who.lanOwner));
+            return Response.json({ ...clientHome(latest.snap, request.headers.get("host"), who.lanOwner), billing: entitlement });
           } catch (err) {
             return Response.json(
               { error: err instanceof Error ? err.message : "操作に失敗しました" },
@@ -515,7 +541,7 @@ export const Route = createFileRoute("/api/home")({
           }
           await fireSceneOnServer(homeId, sceneId, "scene");
           const latest = await loadHome(userId);
-          return Response.json(clientHome(latest.snap, request.headers.get("host"), who.lanOwner));
+          return Response.json({ ...clientHome(latest.snap, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
         return Response.json({ error: "不明な操作です" }, { status: 400 });

@@ -22,7 +22,7 @@ import { purgeUnusedHomes } from "./hosted/paid";
 import { getSqlite } from "./sqlite";
 import { clockInTokyo } from "@/lib/home/clock";
 import { SENSOR_TICK_SECONDS } from "@/lib/home/control-tick";
-import { newWaveId, pruneAnalysis, recordEvent, recordHomeSamples, recordStoppedEvent } from "./analysis";
+import { newWaveId, recordAndPruneAnalysis, recordEvent, recordStoppedEvent } from "./analysis";
 
 let started = false;
 let ticking = false;
@@ -235,9 +235,12 @@ async function runPendingGroupActions(homeId: string) {
   return cur;
 }
 
-async function tickMatching(homeId: string, snap: HomeSnapshot) {
-  const now = clockInTokyo();
-  const nowMs = Date.now();
+async function tickMatching(
+  homeId: string,
+  snap: HomeSnapshot,
+  now: ReturnType<typeof clockInTokyo> = clockInTokyo(),
+  nowMs: number = Date.now(),
+) {
   const holds = new Set<string>();
   const keys = new Map<string, string>();
   const firing = collectMatchingAutomations(snap.automations, (auto) => {
@@ -293,12 +296,17 @@ async function tickMatching(homeId: string, snap: HomeSnapshot) {
   return runPrioritized(homeId, cur, firing, holds, "tick");
 }
 
-async function refreshSensorReadings(homeId: string, snap: HomeSnapshot) {
+async function refreshSensorReadings(
+  homeId: string,
+  snap: HomeSnapshot,
+  ownerUserId?: string,
+  signal?: AbortSignal,
+) {
   let cur = snap;
   const cred = cur.credentials.natureToken;
   if (cred.trim()) {
     try {
-      const res = await remoSync(cred);
+      const res = await remoSync(cred, signal);
       cur = await saveDeviceReadings(homeId, cur.devices, cur.devices.map((d) => {
           const live = res.devices.find((n) => n.id === d.id);
           return live ? { ...d, ...live, name: d.name, room: d.room } : d;
@@ -308,7 +316,8 @@ async function refreshSensorReadings(homeId: string, snap: HomeSnapshot) {
     }
   }
   // LAN 直結は持ち主の家にだけ入れる。他人の家へ機器を配らない。
-  if (daikinConfigured() && homeBelongsToLanOwner((await loadHomeRecord(homeId))?.ownerUserId ?? "")) {
+  const resolvedOwner = ownerUserId ?? (await loadHomeRecord(homeId))?.ownerUserId ?? "";
+  if (daikinConfigured() && homeBelongsToLanOwner(resolvedOwner)) {
     try {
       const res = await daikinSync();
       // 認証不要の env 直結なので、手動同期を待たず新規機器もここで取り込む。
@@ -335,7 +344,7 @@ async function refreshSensorReadings(homeId: string, snap: HomeSnapshot) {
   ) {
     try {
       const devices = cur.devices.map((d) => ({ ...d }));
-      await switchbotRefreshSensors(sbToken, sbSecret, devices);
+      await switchbotRefreshSensors(sbToken, sbSecret, devices, signal);
       cur = await saveDeviceReadings(homeId, cur.devices, devices);
     } catch {
       /* keep last */
@@ -359,7 +368,7 @@ async function refreshSensorReadings(homeId: string, snap: HomeSnapshot) {
     ) {
       try {
         const copy = viaCloud.map((d) => ({ ...d }));
-        const cloud = await tuyaRefreshSensors(tuya.tuyaAccessId, tuya.tuyaSecret, tuya.tuyaRegion, copy);
+        const cloud = await tuyaRefreshSensors(tuya.tuyaAccessId, tuya.tuyaSecret, tuya.tuyaRegion, copy, signal);
         for (const err of cloud.errors) console.error("[yui] smartlife cloud", homeId, err.message);
         const byId = new Map(copy.map((d) => [d.id, d]));
         cur = await saveDeviceReadings(homeId, cur.devices, cur.devices.map((d) => byId.get(d.id) ?? d));
@@ -371,25 +380,38 @@ async function refreshSensorReadings(homeId: string, snap: HomeSnapshot) {
   return cur;
 }
 
-export async function tickHome(homeId: string) {
-  const rec = await loadHomeRecord(homeId);
+export async function tickHome(
+  homeId: string,
+  opts?: {
+    rec?: { ownerUserId: string; snap: HomeSnapshot };
+    now?: ReturnType<typeof clockInTokyo>;
+    nowMs?: number;
+    signal?: AbortSignal;
+  },
+) {
+  const rec = opts?.rec ?? (await loadHomeRecord(homeId));
   if (!rec) return;
+  const now = opts?.now ?? clockInTokyo();
+  const nowMs = opts?.nowMs ?? Date.now();
   let snap = rec.snap;
-  snap = await refreshSensorReadings(homeId, snap);
-  recordHomeSamples(homeId, snap);
-  await tickMatching(homeId, snap);
+  snap = await refreshSensorReadings(homeId, snap, rec.ownerUserId, opts?.signal);
+  recordAndPruneAnalysis(homeId, snap, nowMs);
+  await tickMatching(homeId, snap, now, nowMs);
   await runPendingGroupActions(homeId);
-  pruneAnalysis(homeId);
 }
 
 const TICK_HOME_TIMEOUT_MS = 25_000;
 
-function withTickTimeout<T>(promise: Promise<T>, homeId: string): Promise<T> {
+function withTickTimeout<T>(fn: (signal: AbortSignal) => Promise<T>, homeId: string): Promise<T> {
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
-    promise,
+    fn(controller.signal),
     new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(`tickHome timeout (${TICK_HOME_TIMEOUT_MS}ms) for ${homeId}`)), TICK_HOME_TIMEOUT_MS);
+      timer = setTimeout(() => {
+        controller.abort(new Error(`tickHome timeout (${TICK_HOME_TIMEOUT_MS}ms) for ${homeId}`));
+        reject(new Error(`tickHome timeout (${TICK_HOME_TIMEOUT_MS}ms) for ${homeId}`));
+      }, TICK_HOME_TIMEOUT_MS);
     }),
   ]).finally(() => {
     if (timer) clearTimeout(timer);
@@ -401,10 +423,14 @@ export async function tickAllHomes() {
   if (ticking) return;
   ticking = true;
   try {
+    // Phase-3 F2(a): capture clock & timestamp ONCE at the start of the tick so
+    // external API latency cannot cause time-based automations to skip a minute.
+    const tickClock = clockInTokyo();
+    const tickNowMs = Date.now();
     if (hostedEnabled()) {
       const db = getSqlite();
       const until = claimUntilMs();
-      if (until !== null && Date.now() >= until && hasUnclaimedLegacyData(db)) {
+      if (until !== null && tickNowMs >= until && hasUnclaimedLegacyData(db)) {
         endClaimWindow(db);
       }
       purgeUnusedHomes(db);
@@ -416,7 +442,10 @@ export async function tickAllHomes() {
         if (!rec) continue;
         const entitlement = await gateEntitlement(rec.ownerUserId);
         if (entitlement && !entitlement.writable) continue;
-        await withTickTimeout(tickHome(id), id);
+        await withTickTimeout(
+          (signal) => tickHome(id, { rec, now: tickClock, nowMs: tickNowMs, signal }),
+          id,
+        );
       } catch (err) {
         console.error("[yui] tick home failed", id, err);
       }

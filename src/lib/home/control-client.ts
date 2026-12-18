@@ -28,7 +28,16 @@ function endpoint() {
   return `${base}/api/home`;
 }
 
+let lastHomeEtag: string | null = null;
+let lastHomeBody: string | null = null;
+
+export function resetPullHomeCache() {
+  lastHomeEtag = null;
+  lastHomeBody = null;
+}
+
 async function call(op: string, extra?: Record<string, unknown>) {
+  resetPullHomeCache();
   const url = endpoint();
   const body = JSON.stringify({ op, ...extra });
   const signed = HOSTED_WEB_ENABLED ? await hostedSignedHeaders("POST", url, body) : {};
@@ -48,17 +57,27 @@ async function call(op: string, extra?: Record<string, unknown>) {
   return json;
 }
 
-export async function pullHome() {
+export async function pullHome(): Promise<(HomeSnapshot & { error?: string; runner?: boolean; host?: string }) | null> {
   const url = endpoint();
   const signed = HOSTED_WEB_ENABLED ? await hostedSignedHeaders("GET", url) : {};
+  const headers: Record<string, string> = { ...signed };
+  if (lastHomeEtag) headers["if-none-match"] = lastHomeEtag;
   const res = await fetch(url, {
     credentials: HOSTED_WEB_ENABLED ? "omit" : "include",
-    headers: signed,
+    headers,
   });
-  const json = (await res.json()) as HomeSnapshot & { error?: string; runner?: boolean; host?: string };
-  if (res.status === 401) throw new Error("ログインが必要です");
+  if (res.status === 304) return null;
+  if (res.status === 401) {
+    resetPullHomeCache();
+    throw new Error("ログインが必要です");
+  }
+  const text = await res.text();
+  if (res.ok && text === lastHomeBody) return null;
+  const json = JSON.parse(text) as HomeSnapshot & { error?: string; runner?: boolean; host?: string };
   if (res.status === 402) throw new Error(json.error || "契約が必要です");
   if (!res.ok) throw new Error(json.error || `サーバーエラー ${res.status}`);
+  lastHomeEtag = res.headers.get("etag");
+  lastHomeBody = text;
   return json;
 }
 

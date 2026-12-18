@@ -45,6 +45,13 @@ export default defineConfig(({ command }) => ({
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.
             serverDir: "./server",
+            // Phase-3 F8: cache static images/icons so repeat loads avoid 304 round trips.
+            routeRules: {
+              "/images/**": { headers: { "cache-control": "public, max-age=86400, stale-while-revalidate=604800" } },
+              "/brand/**": { headers: { "cache-control": "public, max-age=86400, stale-while-revalidate=604800" } },
+              "/yui-icon*.png": { headers: { "cache-control": "public, max-age=86400, stale-while-revalidate=604800" } },
+              "/favicon.svg": { headers: { "cache-control": "public, max-age=86400, stale-while-revalidate=604800" } },
+            },
           }),
         ]
       : []),
