@@ -293,8 +293,12 @@ public sealed class SettingsPage : ContentPage
 		var json = await Account.Current.Api.ExportAsync();
 		var path = ExportFile.PathIn(FileSystem.CacheDirectory);
 		await File.WriteAllTextAsync(path, json);
+		// RequestAsync returns once the chooser is up, not once the target has read the file: delete when Yui is resumed after sharing.
+		var window = Window!;
+		void Done(object? s, EventArgs e) { window.Resumed -= Done; ExportFile.Delete(FileSystem.CacheDirectory); }
 		try { await Share.Default.RequestAsync(new ShareFileRequest("結のデータ", new ShareFile(path))); }
-		finally { ExportFile.Delete(FileSystem.CacheDirectory); }
+		catch { ExportFile.Delete(FileSystem.CacheDirectory); throw; }
+		window.Resumed += Done;
 	}
 
 	private async Task SignOut(Label _)
