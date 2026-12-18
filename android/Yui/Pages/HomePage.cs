@@ -9,13 +9,15 @@ public sealed class HomePage : ContentPage
 {
 	private readonly VerticalStackLayout body = new() { Spacing = 10, Padding = 16 };
 	private readonly RefreshView refresh;
+	private readonly LoadGuard guard = new();
+	private HomeSnapshot? shown;
 
 	public HomePage()
 	{
 		refresh = new RefreshView { Content = new ScrollView { Content = body } };
 		refresh.Refreshing += async (_, _) =>
 		{
-			await Load(() => Account.Current.Api.HomeAsync());
+			await Refresh();
 			refresh.IsRefreshing = false;
 		};
 		Content = refresh;
@@ -24,10 +26,21 @@ public sealed class HomePage : ContentPage
 	protected override async void OnAppearing()
 	{
 		base.OnAppearing();
-		await Load(() => Account.Current.Api.HomeAsync());
+		if (Account.Current.Home.Latest is { } cached) Show(cached); // the last home at once; the refresh below replaces it only if it changed
+		await Refresh();
 	}
 
-	private Task Load(Func<Task<HomeSnapshot>> call) => Ui.RunAsync(this, async () => Render(await call()));
+	private Task Refresh() => Load(ct => Account.Current.Home.RefreshAsync(ct));
+
+	/// <summary>Overlapping loads (appear, pull, a quick action) cancel each other; only the latest answer is shown.</summary>
+	private Task Load(Func<CancellationToken, Task<HomeSnapshot>> call) => Ui.RunAsync(this, () => guard.RunAsync(call, Show));
+
+	private void Show(HomeSnapshot home)
+	{
+		if (ReferenceEquals(home, shown)) return; // unchanged: no rebuild
+		shown = home;
+		Render(home);
+	}
 
 	private void Render(HomeSnapshot home)
 	{
@@ -57,7 +70,7 @@ public sealed class HomePage : ContentPage
 		if (device.CanQuickAct)
 		{
 			var b = Theme.Secondary(device.IsMomentary ? "押す" : device.Kind == "curtain" ? ((device.Position ?? 0) == 0 ? "開ける" : "閉める") : (device.On == true ? "切る" : "入れる"));
-			b.Clicked += (_, _) => _ = Load(() => Account.Current.Api.ControlAsync(device.Id, device.QuickPatch()));
+			b.Clicked += (_, _) => _ = Load(async _ => Account.Current.Home.Set(await Account.Current.Api.ControlAsync(device.Id, device.QuickPatch())));
 			row.Add(b, 1);
 		}
 		return Theme.Card(row);

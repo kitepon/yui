@@ -21,7 +21,7 @@ public sealed class RoomsPage : ContentPage
 	protected override async void OnAppearing()
 	{
 		base.OnAppearing();
-		await Ui.RunAsync(this, async () => Apply(await Account.Current.Api.HomeAsync()));
+		await Ui.RunAsync(this, async () => Apply(await Account.Current.Home.RefreshAsync()));
 	}
 
 	private void Apply(HomeSnapshot snapshot)

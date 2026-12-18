@@ -56,7 +56,7 @@ public sealed class ScenesPage : ContentPage
 		await Load();
 	}
 
-	private Task Load() => Act(() => Account.Current.Api.HomeAsync());
+	private Task Load() => Act(() => Account.Current.Home.RefreshAsync());
 
 	/// <summary>Runs one call with the page locked; the answer re-renders, a failure shows beside the spinner and puts the rows back.</summary>
 	private Task Act(Func<Task<HomeSnapshot>> call) => Ui.RunInlineAsync(body, progress, status, async () =>

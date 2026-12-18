@@ -33,7 +33,7 @@ public sealed class AutomationEditorPage : ContentPage
 		if (home is not null) return;
 		await Ui.RunAsync(this, async () =>
 		{
-			home = await Account.Current.Api.HomeAsync();
+			home = await Account.Current.Home.RefreshAsync();
 			Build();
 		});
 	}
