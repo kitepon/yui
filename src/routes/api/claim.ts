@@ -94,9 +94,6 @@ export const Route = createFileRoute("/api/claim")({
               { status: 429, headers: { "Retry-After": String(gate.retryAfterSeconds) } },
             );
           }
-          if (!knownAccount) {
-            return Response.json({ error: "claim_proof_invalid" }, { status: 403 });
-          }
         }
         let legacy: string | undefined;
         try {

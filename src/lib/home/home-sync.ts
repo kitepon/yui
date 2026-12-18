@@ -68,7 +68,8 @@ export function startHomeSync(deps: HomeSyncDeps) {
       const local = deps.local();
       const activeOwner = deps.currentOwnerId?.() ?? null;
       const cachedOwner = deps.localOwnerId?.() ?? null;
-      const ownerMatches = activeOwner === null || (cachedOwner !== null && cachedOwner === activeOwner);
+      // An owner-tagged cache is used only for that confirmed owner; unknown (null) is not a match (SEC-241).
+      const ownerMatches = cachedOwner === null || cachedOwner === activeOwner;
       if (!ownerMatches) {
         applying = true;
         deps.clearCache?.();

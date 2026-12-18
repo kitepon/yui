@@ -141,6 +141,12 @@ export function sortByOrder<T extends { id: string }>(items: T[], order?: string
   });
 }
 
+let hydrationOwner: string | null = null;
+/** The confirmed principal whose browser cache may be loaded; set before the first rehydrate (SEC-241). */
+export function setHydrationOwner(ownerId: string | null) {
+  hydrationOwner = ownerId;
+}
+
 export const useHome = create<HomeState>()(
   persist(
     (set, get) => ({
@@ -472,6 +478,8 @@ export const useHome = create<HomeState>()(
       version: 5,
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<HomeState> & { automations?: unknown[] };
+        // Another principal's cache is never loaded into the screen state (SEC-241).
+        if (typeof p.ownerId === "string" && p.ownerId !== hydrationOwner) return { ...current, ownerId: null };
         return {
           ...current,
           ...p,

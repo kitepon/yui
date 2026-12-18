@@ -116,3 +116,17 @@ test("SEC-246 boundary: 5,000 wrong proofs for made-up addresses never block a r
     false,
   );
 });
+
+test("SEC-246 enumeration: six wrong proofs for one address from fresh entries give the same allowed/429 sequence whether the account exists or not, then self-exit", () => {
+  const limiter = new ClaimPasswordRateLimiter();
+  const t0 = 1_700_000_000_000;
+  const run = (email: string, knownAccount: boolean, start: number) =>
+    Array.from({ length: CLAIM_PASSWORD_MAX_FAILURES + 1 }, (_, i) =>
+      limiter.consume(email, `fresh-${email}-${start}-${i}`, { knownAccount, now: start + i }).allowed,
+    );
+  const real = run("real@example.com", true, t0);
+  const fake = run("nobody@example.com", false, t0);
+  assert.deepEqual(fake, real);
+  assert.deepEqual(real, [true, true, true, true, true, false]);
+  assert.equal(limiter.consume("nobody@example.com", "fresh-late", { knownAccount: false, now: t0 + CLAIM_PASSWORD_WINDOW_MS + 10 }).allowed, true);
+});
