@@ -125,6 +125,7 @@ echo "[deploy] probe"
 ssh "$HOST" "cd $REMOTE_DIR/deploy && . ./$CONF 2>/dev/null; curl -fsS -o /dev/null -w '%{http_code}\n' --max-time 10 http://\${YUI_BIND:-127.0.0.1}:\${YUI_PORT:-18861}/"
 if ssh "$HOST" "cd $REMOTE_DIR/deploy && . ./$CONF 2>/dev/null; grep -q '^COMPOSE_PROFILES=.*ble' $CONF"; then
   # BLE のポートはホストへ公開しない。結が設定された接続先へ届くことを確かめる。
-  ssh "$HOST" "docker exec $NAME node --input-type=module -e 'const res = await fetch(new URL(\"/health\", process.env.YUI_SWITCHBOT_BLE_URL), { signal: AbortSignal.timeout(5000) }); if (!res.ok) throw new Error(\"Bluetooth 確認失敗: HTTP \" + res.status); console.log(await res.text());'"
+  # The bridge answers only on its Unix socket (YUI_SWITCHBOT_BLE_URL=unix:<path>).
+  ssh "$HOST" "docker exec $NAME node -e 'const p = (process.env.YUI_SWITCHBOT_BLE_URL || \"\").replace(/^unix:/, \"\"); const r = require(\"node:http\").get({ socketPath: p, path: \"/health\", timeout: 5000 }, (res) => { let b = \"\"; res.on(\"data\", (d) => (b += d)); res.on(\"end\", () => { if (res.statusCode !== 200) { console.error(\"Bluetooth 確認失敗: HTTP \" + res.statusCode); process.exit(1); } console.log(b); }); }); r.on(\"timeout\", () => r.destroy(new Error(\"timeout\"))); r.on(\"error\", (e) => { console.error(\"Bluetooth 確認失敗: \" + e.message); process.exit(1); });'"
 fi
 echo "[deploy] done $IMAGE"
