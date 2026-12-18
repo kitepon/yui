@@ -51,7 +51,7 @@ test("BLE 直結は MAC を正規化し、押すボットだけクラウドを�
     connector: "switchbot" as const,
     botMode: "press" as const,
   };
-  withBleUrl("http://127.0.0.1:18862", () => {
+  withBleUrl("unix:/ble/switchbot-ble.sock", () => {
     assert.equal(switchbotBleConfigured(), true);
     assert.equal(switchbotUsesBle(bot), true);
     const [listed] = switchbotToDevices([

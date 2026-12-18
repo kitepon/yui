@@ -32,6 +32,8 @@ services:
     volumes:
       - yui-data:/data
       - tuya-relay:/relay
+      # SwitchBot BLE bridge socket (owner-only, same uid 1001); no token (SEC-242).
+      - ble-relay:/ble
       # The folder of the module's caller socket for this app (host: .../auth-mediation/callers/yuihome). Unset: an empty folder.
       - ${YUI_AUTH_CALLER_DIR:-/var/empty}:/auth:ro
     ports:
@@ -44,7 +46,7 @@ services:
         ipv4_address: ${YUI_APP_ADDR:-172.16.240.10}
 
   # サーバーの Bluetooth で SwitchBot Bot を押す。COMPOSE_PROFILES=ble のときだけ起動。
-  # 結は同じ compose ネットワークの http://switchbot-ble:18862 へ届ける。
+  # 結は共有 volume の Unix ソケット（YUI_SWITCHBOT_BLE_URL=unix:/ble/switchbot-ble.sock）へ届ける。TCP の口は開けない。
   switchbot-ble:
     profiles: ["ble"]
     image: yuihome-switchbot-ble:local
@@ -57,11 +59,13 @@ services:
       - no-new-privileges:true
     volumes:
       - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      - ble-relay:/ble
     environment:
       TZ: ${TZ:-Asia/Tokyo}
-      SWITCHBOT_BLE_BIND: "0.0.0.0"
-      SWITCHBOT_BLE_PORT: "18862"
-      SWITCHBOT_BLE_TOKEN: ${SWITCHBOT_BLE_TOKEN:-}
+      SWITCHBOT_BLE_SOCKET: /ble/switchbot-ble.sock
+    depends_on:
+      tuya-relay-init:
+        condition: service_completed_successfully
     networks:
       - yui
 
@@ -98,7 +102,7 @@ services:
     container_name: yuihome-tuya-relay-init
     restart: "no"
     user: "0"
-    command: ["chown", "yui:yui", "/relay"]
+    command: ["chown", "yui:yui", "/relay", "/ble"]
     cap_drop:
       - ALL
     cap_add:
@@ -107,10 +111,12 @@ services:
       - no-new-privileges:true
     volumes:
       - tuya-relay:/relay
+      - ble-relay:/ble
 
 volumes:
   yui-data:
   tuya-relay:
+  ble-relay:
 
 networks:
   # 帯を固定する。docker の自動割当だと再作成のたびに変わり、

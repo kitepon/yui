@@ -41,38 +41,47 @@ test("SEC-242: Tuya UDP announcement rejects spoofed sender IP and refuses proto
   }
 });
 
-test("SEC-242: switchbotBlePress sends Authorization Bearer SWITCHBOT_BLE_TOKEN", async () => {
+test("SEC-242: switchbotBlePress reaches the bridge only over its Unix socket and sends no token", async () => {
+  const { createServer } = await import("node:http");
+  const { mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const sock = join(mkdtempSync(join(tmpdir(), "yui-ble-")), "ble.sock");
+  const seen: { auth?: string; path?: string; body: string }[] = [];
+  const server = createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      seen.push({ auth: req.headers.authorization, path: req.url, body });
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ ok: true }));
+    });
+  });
+  await new Promise<void>((r) => server.listen(sock, r));
   const prevUrl = process.env.YUI_SWITCHBOT_BLE_URL;
-  const prevToken = process.env.SWITCHBOT_BLE_TOKEN;
-  const prevFetch = globalThis.fetch;
-  let seenAuth = "";
-  globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
-    const h = new Headers(init?.headers);
-    seenAuth = h.get("authorization") ?? "";
-    return new Response(JSON.stringify({ ok: true }), { status: 200 });
-  }) as typeof fetch;
-
+  const bot: Device = {
+    id: "sb-bot-1",
+    name: "玄関ボット",
+    room: "entrance",
+    kind: "bot",
+    brand: "switchbot",
+    connector: "switchbot",
+    source: "live",
+    nativeId: "AABBCCDDEEFF",
+    on: false,
+  };
   try {
-    process.env.YUI_SWITCHBOT_BLE_URL = "http://switchbot-ble:18862";
-    process.env.SWITCHBOT_BLE_TOKEN = "test-ble-secret-token";
-    const bot: Device = {
-      id: "sb-bot-1",
-      name: "玄関ボット",
-      room: "entrance",
-      kind: "bot",
-      brand: "switchbot",
-      connector: "switchbot",
-      source: "live",
-      nativeId: "AABBCCDDEEFF",
-      on: false,
-    };
+    process.env.YUI_SWITCHBOT_BLE_URL = `unix:${sock}`;
     await switchbotControl("", "", bot, { on: true });
-    assert.equal(seenAuth, "Bearer test-ble-secret-token");
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].path, "/press");
+    assert.equal(seen[0].auth, undefined);
+    assert.deepEqual(JSON.parse(seen[0].body), { mac: "AA:BB:CC:DD:EE:FF" });
+    process.env.YUI_SWITCHBOT_BLE_URL = "http://switchbot-ble:18862";
+    await assert.rejects(switchbotControl("", "", bot, { on: true }), /unix:/);
   } finally {
-    globalThis.fetch = prevFetch;
+    server.close();
     if (prevUrl === undefined) delete process.env.YUI_SWITCHBOT_BLE_URL;
     else process.env.YUI_SWITCHBOT_BLE_URL = prevUrl;
-    if (prevToken === undefined) delete process.env.SWITCHBOT_BLE_TOKEN;
-    else process.env.SWITCHBOT_BLE_TOKEN = prevToken;
   }
 });

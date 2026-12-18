@@ -1,3 +1,4 @@
+import { request as httpRequest } from "node:http";
 import { createHmac, randomUUID } from "node:crypto";
 import { switchbotKindFromType } from "./ha-catalog.ts";
 import type { DevicePatch } from "./device-patch.ts";
@@ -260,27 +261,34 @@ export async function switchbotSync(token: string, secret: string) {
   return devices;
 }
 
+function blePost(socketPath: string, body: string): Promise<{ status: number; text: string }> {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest({ socketPath, path: "/press", method: "POST", headers: { "content-type": "application/json" } }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (chunk) => chunks.push(chunk));
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString("utf8") }));
+    });
+    req.setTimeout(25000, () => req.destroy(new Error("SwitchBot 直結が応答しません（timeout）")));
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
 async function switchbotBlePress(device: Device) {
   const base = switchbotBleUrl();
   if (!base) throw new Error(BLE_NOT_CONFIGURED);
+  // The bridge listens only on an owner-only Unix socket shared with this app; no token (SEC-242, keys inside).
+  if (!base.startsWith("unix:")) throw new Error(`SwitchBot 直結（YUI_SWITCHBOT_BLE_URL）は unix:<ソケット> で指定します。`);
   const mac = switchbotNativeMac(device.nativeId);
-  const bleToken = (process.env.SWITCHBOT_BLE_TOKEN ?? "").trim();
-  const reqHeaders: Record<string, string> = { "Content-Type": "application/json" };
-  if (bleToken) reqHeaders.Authorization = `Bearer ${bleToken}`;
-  const res = await fetch(`${base}/press`, {
-    method: "POST",
-    headers: reqHeaders,
-    body: JSON.stringify({ mac }),
-    signal: AbortSignal.timeout(25000),
-  });
-  const text = await res.text();
+  const res = await blePost(base.slice("unix:".length), JSON.stringify({ mac }));
+  const text = res.text;
   let json: { ok?: boolean; error?: string } = {};
   try {
     json = JSON.parse(text) as { ok?: boolean; error?: string };
   } catch {
     json = { error: text.slice(0, 200) };
   }
-  if (!res.ok || json.ok === false) {
+  if (res.status < 200 || res.status > 299 || json.ok === false) {
     throw new Error(`${device.name} を押せませんでした${json.error ? `（${json.error}）` : ""}`);
   }
 }
