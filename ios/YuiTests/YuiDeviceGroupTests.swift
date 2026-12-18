@@ -75,10 +75,10 @@ final class YuiDeviceGroupTests: XCTestCase {
         session.home = try snapshot()
         let group = try XCTUnwrap(session.home?.deviceGroups?.first)
         DeviceGroupProtocol.statusCode = 400
-        DeviceGroupProtocol.response = "{\"error\":\"機器は別のグループに入っています\"}"
+        DeviceGroupProtocol.response = "{\"error\":\"bad_request\"}"
         let saved = await session.saveDeviceGroup(group, draft: DeviceGroupDraft(group: group))
         XCTAssertFalse(saved)
-        XCTAssertEqual(session.error, "機器は別のグループに入っています")
+        XCTAssertEqual(session.error, ServerWords.ja["bad_request"]) // F12: machine code in, words out
         XCTAssertEqual(session.home?.deviceGroupStates?[group.id]?.pending?.automationId, "humidity-off")
         let removed = await session.removeDeviceGroup(group)
         XCTAssertFalse(removed)

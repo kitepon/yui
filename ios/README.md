@@ -2,7 +2,6 @@
 
 SwiftUI製のiPhone・iPadアプリとMac Catalyst版。接続先は `https://yuihome.kitepon.dev`。
 一般向けのiPhone・iPad版は[日本のApp Store](https://apps.apple.com/jp/app/id6816410748)から導入する。Mac版も同じアプリ登録で公開した。ストアへの反映と実機確認の状況は[iPhone・iPad版](../docs/apple-platform-release.md#iphoneipad版の一般公開)と[Mac版](../docs/apple-platform-release.md#mac版の一般公開)の配布記録を参照する。
-現在の実装範囲と残る確認は [`../docs/plan_iphone.md`](../docs/plan_iphone.md)。
 
 センサー条件の戻り幅と分析の打ち切り記録への対応、検証結果、サーバー配備後に配布する順序は[対応記録](../docs/native-automation-conditions.md)を参照する。
 
@@ -25,7 +24,7 @@ iPadはiPadシミュレーターをdestinationに指定する。Macは`platform=
 認証と契約は共通ライブラリ login-billing の Swift 部分を使う。端末の鍵は Keychain（この端末のみ）に置き、家への呼び出しはすべて `Login-Billing-Key` の署名つきで送る。サーバーはメールもトークンも持たない。
 
 - 「この端末で始める・再開」から、Apple でのログインを挟まずに利用を始める。既存の家には「別の端末から参加する」から入る。親の端末は設定から QR を読むか、参加コードを貼り付けて承認する。Mac では参加コードを使う。親の引き継ぎは、登録済みの端末の設定から行う。
-- 以前の結のアカウントは、始めた直後の画面で Apple・Google・メールのどれかで確かめて引き継ぐ（Google は yui-hosted の iOS クライアントでこの画面だけに使う）。
+- 以前の結のアカウントは、引き継ぎの受付中（`GET /api/claim` が open）だけ、始めた直後の画面で Apple・Google・メールのどれかで確かめて引き継ぐ（Google は yui-hosted の iOS クライアントでこの画面だけに使う）。
 - 契約は端末の StoreKit で読み、終わりの日を `/api/home/paid-until` へ送る（起動時、前面に戻った時、購入・復元後）。サーバーは Apple も Google も呼ばない。
 - 構造とデータの流れの正本は [`docs/apple-function-dataflow.md`](docs/apple-function-dataflow.md)、契約は [`../docs/hosted-login-billing-contract.md`](../docs/hosted-login-billing-contract.md)。
 
@@ -33,7 +32,7 @@ iPadはiPadシミュレーターをdestinationに指定する。Macは`platform=
 
 Appleは`ASAuthorizationAppleIDButton`の白い標準ボタンを使う。[表示基準の確認](../rag/ios-app-store-review.md)。
 
-実機へのビルドと導入は [INSTALL-DEVICE.md](INSTALL-DEVICE.md)。App Store提出とTestFlight配布の現在地は [課金設定と審査記録](../docs/apple-billing-setup.md) を参照する。
+実機へのビルドと導入は [INSTALL-DEVICE.md](INSTALL-DEVICE.md)。
 
 ## 購入処理の自動試験
 

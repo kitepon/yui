@@ -4,8 +4,8 @@ enum LoginNotice {
     static let subscriptionDisclosure = "購読で家の家電操作・自動化・複数端末同期を利用できます。期間終了の24時間前までに App Store のアカウント設定で解約しない限り自動更新されます。"
     static let dataLoss = "運営サーバーに個人を特定できる情報は保存しません。登録端末をすべて失うと家のデータは復元できません（購読は App Store で管理・復元できます）。"
     static func price(introEligible: Bool, monthly: String) -> String {
-        introEligible ? "初回1か月無料・その後は月額 \(monthly)（自動更新）／年額プランは設定から選択可"
-                      : "月額 \(monthly)（1か月ごとに自動更新）／年額プランは設定から選択可"
+        introEligible ? "初回1か月無料・その後は月額 \(monthly)（自動更新）／年額プランは「接続」から選択可"
+                      : "月額 \(monthly)（1か月ごとに自動更新）／年額プランは「接続」から選択可"
     }
 }
 
@@ -69,9 +69,6 @@ struct LoginView: View {
                         .padding(.top, 10)
                 }
 
-                if let storeError = session.accountError {
-                    Text(storeError).font(.footnote).foregroundStyle(YuiTheme.warning)
-                }
                 Text(LoginNotice.subscriptionDisclosure)
                     .font(.footnote)
                     .foregroundStyle(YuiTheme.muted)

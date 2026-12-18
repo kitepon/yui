@@ -24,14 +24,6 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>dev.kitepon.yuihome.auth</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>yuihome</string>
-			</array>
-		</dict>
-		<dict>
-			<key>CFBundleURLName</key>
 			<string>dev.kitepon.yuihome.google</string>
 			<key>CFBundleURLSchemes</key>
 			<array>

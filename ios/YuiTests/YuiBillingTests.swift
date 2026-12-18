@@ -54,7 +54,8 @@ final class YuiBillingTests: XCTestCase {
         XCTAssertEqual(sent.json["paidUntil"] as? Int64, Int64(end.timeIntervalSince1970 * 1000))
         XCTAssertEqual(session.paidUntil.map { Int64($0.timeIntervalSince1970 * 1000) }, Int64(end.timeIntervalSince1970 * 1000))
         XCTAssertNotNil(session.planCheckedAt)
-        XCTAssertNil(session.accountError)
+        XCTAssertNil(session.actionErrors["purchase"])
+        XCTAssertNil(session.actionErrors["paid"])
         XCTAssertFalse(session.appleBusy)
     }
 
@@ -89,7 +90,7 @@ final class YuiBillingTests: XCTestCase {
         await session.purchase(productId: monthly)
 
         XCTAssertTrue(HostedProtocol.requests.isEmpty)
-        XCTAssertNil(session.accountError)
+        XCTAssertNil(session.actionErrors["purchase"])
         #endif
     }
 
@@ -100,7 +101,7 @@ final class YuiBillingTests: XCTestCase {
 
         await session.purchase(productId: monthly)
 
-        XCTAssertEqual(session.accountError, "購入は承認待ちです。承認されたら契約状態を更新してください")
+        XCTAssertEqual(session.actionErrors["purchase"], "購入は承認待ちです。承認されたら契約状態を更新してください")
         XCTAssertTrue(HostedProtocol.requests.isEmpty)
     }
 
@@ -120,18 +121,96 @@ final class YuiBillingTests: XCTestCase {
         XCTAssertTrue(again)
     }
 
+    private let claimBody: [String: Any] = ["method": "password", "email": "a@example.invalid", "password": "x"]
+
     func test引き継ぎの失敗は理由ごとの文になる() async throws {
-        for (status, text) in [(401, "以前のログインを確かめられませんでした"), (404, "引き継げる以前の家がありません"), (409, "すでに家があるか")] {
-            HostedProtocol.answers["POST /api/claim"] = (status, ["error": "x"])
+        let cases: [(Int, String)] = [(403, "claim_proof_invalid"), (404, "claim_window_closed"), (404, "no_legacy_home"),
+                                      (409, "entry_has_home"), (503, "claim_verifier_unavailable"), (500, "Internal Server Error")]
+        for (status, code) in cases {
+            HostedProtocol.answers["POST /api/claim"] = (status, ["error": code])
             do {
-                try await YuiClient.shared.claim(["method": "password", "email": "a@example.invalid", "password": "x"])
+                try await YuiClient.shared.claim(claimBody)
                 XCTFail("claim \(status) should fail")
             } catch YuiError.message(let message) {
-                XCTAssertTrue(message.contains(text.prefix(6)), "\(status): \(message)")
+                XCTAssertEqual(message, ServerWords.ja[code] ?? ServerWords.fallback, "\(status) \(code)")
             }
         }
+        HostedProtocol.answers["POST /api/claim"] = (401, ["error": "unauthorized"])
+        do { try await YuiClient.shared.claim(claimBody); XCTFail("401 should fail") } catch YuiError.unauthorized {}
         HostedProtocol.answers["POST /api/claim"] = (200, ["ok": true])
-        try await YuiClient.shared.claim(["method": "password", "email": "a@example.invalid", "password": "x"])
+        try await YuiClient.shared.claim(claimBody)
+    }
+
+    /// F12: 403 claim_proof_invalid is said in words and keeps the entry; only a 401 (device key) signs the device out.
+    func test以前のログインの失敗は鍵を残して文を出す() async throws {
+        HostedProtocol.answers["POST /api/claim"] = (403, ["error": "claim_proof_invalid"])
+        let session = SessionStore()
+        session.phase = .claiming
+
+        let claimed = await session.claim(claimBody)
+
+        XCTAssertFalse(claimed)
+        XCTAssertEqual(session.phase, .claiming)
+        XCTAssertEqual(session.error, ServerWords.ja["claim_proof_invalid"])
+    }
+
+    /// F12: every machine code of the contract has Japanese words; no raw server text reaches a screen.
+    func testサーバーの機械語はすべて日本語になる() async throws {
+        let codes = ["unauthorized", "time_off", "claim_proof_invalid", "claim_window_closed", "no_legacy_home", "entry_has_home",
+                     "claim_verifier_unavailable", "bad_date", "date_too_far_ahead", "too_many_codes", "bad_request", "read_only", "server_error"]
+        for code in codes {
+            let words = try XCTUnwrap(ServerWords.ja[code], code)
+            XCTAssertNil(words.range(of: "[A-Za-z]", options: .regularExpression), "\(code): \(words)")
+        }
+        HostedProtocol.answers["POST /api/alexa/link-code"] = (429, ["error": "too_many_codes"])
+        let session = readySession()
+        await session.makeLinkCode()
+        XCTAssertEqual(session.actionErrors["link"], ServerWords.ja["too_many_codes"])
+        HostedProtocol.answers["GET /api/account-data"] = (500, ["error": "boom: stack trace"])
+        await session.exportData()
+        XCTAssertEqual(session.actionErrors["export"], ServerWords.fallback)
+    }
+
+    /// Cross-boundary: the claim screen shows only while GET /api/claim says open; closed, not hosted or unreachable skip it.
+    func test引き継ぎの受付が閉じていれば引き継ぎ画面を出さない() async {
+        HostedProtocol.answers["GET /api/claim"] = (200, ["open": true, "until": "2027-01-02T00:00:00Z"])
+        let open = await YuiClient.shared.claimOpen()
+        XCTAssertTrue(open)
+        HostedProtocol.answers["GET /api/claim"] = (200, ["open": false, "until": "2027-01-02T00:00:00Z"])
+        let closed = await YuiClient.shared.claimOpen()
+        XCTAssertFalse(closed)
+        HostedProtocol.answers["GET /api/claim"] = (404, ["error": "not_hosted"])
+        let missing = await YuiClient.shared.claimOpen()
+        XCTAssertFalse(missing)
+    }
+
+    /// F11: a 管理端末 whose home is already paid (hand-over, another OS) offers no purchase and buys nothing.
+    func test家の契約が有効なら管理端末も購入しない() async throws {
+        let session = readySession()
+        session.role = .parent
+        session.home = try JSONDecoder().decode(HomeSnapshot.self, from: Data(#"{"devices":[],"scenes":[],"billing":{"status":"active"}}"#.utf8))
+
+        XCTAssertTrue(session.householdActive)
+        await session.purchase(productId: monthly)
+
+        XCTAssertTrue(HostedProtocol.requests.isEmpty)
+        XCTAssertNil(session.pending)
+        XCTAssertNil(session.actionErrors["purchase"])
+    }
+
+    /// F4: a failed date report shows in the Settings billing card (feedback "paid"), not on the signed-out screen.
+    func test日付を送れなければ契約欄に文を出す() async throws {
+        try requireWindow()
+        try await storeKit.buyProduct(identifier: monthly)
+        HostedProtocol.answers["POST /api/home/paid-until"] = (400, ["error": "date_too_far_ahead"])
+        let session = readySession()
+
+        await session.reportPaidUntil()
+        XCTAssertEqual(session.actionErrors["paid"], ServerWords.ja["date_too_far_ahead"])
+
+        HostedProtocol.answers["POST /api/home/paid-until"] = (200, [:])
+        await session.reportPaidUntil()
+        XCTAssertNil(session.actionErrors["paid"])
     }
 
     func testリンクコードを受け取る() async throws {

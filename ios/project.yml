@@ -26,8 +26,8 @@ settings:
     SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     MARKETING_VERSION: "1.0.6"
-    CURRENT_PROJECT_VERSION: "39"
-    CURRENT_PROJECT_VERSION[sdk=macosx*]: "40"
+    CURRENT_PROJECT_VERSION: "41"
+    CURRENT_PROJECT_VERSION[sdk=macosx*]: "42"
 packages:
   LoginBilling:
     url: https://github.com/kitepon/login-billing.git
@@ -50,9 +50,6 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         CFBundleURLTypes:
-          - CFBundleURLName: dev.kitepon.yuihome.auth
-            CFBundleURLSchemes:
-              - yuihome
           - CFBundleURLName: dev.kitepon.yuihome.google
             CFBundleURLSchemes:
               - com.googleusercontent.apps.916284233737-09v748ukr3f48v56fgfqj8et7kgqt15d
@@ -83,8 +80,8 @@ targets:
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
         MARKETING_VERSION: "1.0.6"
-        CURRENT_PROJECT_VERSION: "39"
-        CURRENT_PROJECT_VERSION[sdk=macosx*]: "40"
+        CURRENT_PROJECT_VERSION: "41"
+        CURRENT_PROJECT_VERSION[sdk=macosx*]: "42"
   YuiTests:
     type: bundle.unit-test
     platform: iOS
