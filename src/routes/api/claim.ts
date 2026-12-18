@@ -69,7 +69,7 @@ export const Route = createFileRoute("/api/claim")({
         const isPassword = proof.method === "password";
         const email = isPassword ? String(proof.email ?? "") : "";
         if (isPassword) {
-          const gate = claimPasswordRateLimiter.check(email, authRes.owner.id);
+          const gate = claimPasswordRateLimiter.consume(email, authRes.owner.id);
           if (!gate.allowed) {
             return Response.json(
               {
@@ -88,7 +88,6 @@ export const Route = createFileRoute("/api/claim")({
           return Response.json({ error: "claim_verifier_unavailable" }, { status: 503 });
         }
         if (!legacy) {
-          if (isPassword) claimPasswordRateLimiter.recordFailure(email, authRes.owner.id);
           return Response.json({ error: "claim_proof_invalid" }, { status: 403 });
         }
         if (isPassword) claimPasswordRateLimiter.clear(email, authRes.owner.id);
