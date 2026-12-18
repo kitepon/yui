@@ -90,25 +90,106 @@ public class YuiApiTests
     }
 
     [Theory]
-    [InlineData(403, """{"error":"not your entry"}""", "not your entry")]
-    [InlineData(409, """{"message":"already claimed"}""", "already claimed")]
+    [InlineData(401, "unauthorized", "この端末のログインを確認できませんでした。もう一度始めてください。")]
+    [InlineData(401, "time_off", "この端末の時計がずれています。日時の設定を確かめてください。")]
+    [InlineData(403, "claim_proof_invalid", "前のログインを確認できませんでした。もう一度お試しください。")]
+    [InlineData(404, "claim_window_closed", "引き継ぎの受け付け期間は終了しました。")]
+    [InlineData(404, "no_legacy_home", "このアカウントに以前の結のデータは見つかりませんでした。")]
+    [InlineData(409, "entry_has_home", "この端末にはすでに家があるため、引き継げません。")]
+    [InlineData(503, "claim_verifier_unavailable", "引き継ぎの確認サービスに接続できません。しばらくしてからもう一度お試しください。")]
+    [InlineData(400, "bad_date", "日付が正しくありません。")]
+    [InlineData(400, "date_too_far_ahead", "日付が先すぎます。もっと近い日付にしてください。")]
+    [InlineData(429, "too_many_codes", "コードの作成が多すぎます。少し待ってからもう一度お試しください。")]
+    [InlineData(400, "bad_request", "入力内容を確かめて、もう一度お試しください。")]
+    [InlineData(403, "read_only", "この家の契約期限が切れているため、いまは見ることだけできます。")]
+    [InlineData(500, "server_error", "結のサーバーで問題が起きました。しばらくしてからもう一度お試しください。")]
+    public async Task EveryServerMachineCodeBecomesJapanese(int status, string code, string expected)
+    {
+        var h = new Handler(((HttpStatusCode)status, $$"""{"error":"{{code}}"}"""));
+        var e = await Assert.ThrowsAsync<YuiApiException>(() => Api(h, new Signer()).ClaimPasswordAsync("a@b", "pw"));
+        Assert.Equal(status, e.Status);
+        Assert.Equal(code, e.Code);
+        Assert.Equal(expected, e.Message);
+    }
+
+    [Theory]
+    [InlineData(403, """{"error":"not your entry"}""", "この操作は許可されていません。")]
+    [InlineData(409, """{"message":"already claimed"}""", "うまくいきませんでした。もう一度お試しください。")]
     [InlineData(500, "oops", "結のサーバーで問題が起きました。しばらくしてからもう一度お試しください。")]
-    public async Task ServerWordsComeThrough(int status, string body, string expected)
+    public async Task AnUnknownCodeOrRawEnglishNeverReachesTheScreen(int status, string body, string expected)
     {
         var h = new Handler(((HttpStatusCode)status, body));
         var e = await Assert.ThrowsAsync<YuiApiException>(() => Api(h, new Signer()).StatePaidUntilAsync(1));
-        Assert.Equal(status, e.Status);
         Assert.Equal(expected, e.Message);
     }
 
     [Fact]
-    public async Task MeIsNullForAKeyInNoEntry()
+    public async Task MeFor401IsAnErrorNeverANullRole()
     {
-        var h = new Handler((HttpStatusCode.Unauthorized, """{"error":"not_signed_in"}"""), (HttpStatusCode.OK, """{"entry":"e1","role":"parent"}"""));
+        var h = new Handler((HttpStatusCode.Unauthorized, """{"error":"unauthorized"}"""), (HttpStatusCode.OK, """{"entry":"e1","role":"parent"}"""));
         var api = Api(h, new Signer());
-        Assert.Null(await api.MeAsync());
+        var e = await Assert.ThrowsAsync<YuiApiException>(() => api.MeAsync());
+        Assert.Equal(401, e.Status);
         Assert.Equal(new Me("e1", "parent"), await api.MeAsync());
         Assert.Equal("{}", h.Bodies[0]);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, """{"open":true,"until":"2027-01-02T00:00:00Z"}""", true)]
+    [InlineData(HttpStatusCode.OK, """{"open":false,"until":"2027-01-02T00:00:00Z"}""", false)]
+    [InlineData(HttpStatusCode.NotFound, "Not Found", false)]
+    [InlineData(HttpStatusCode.OK, "not json", false)]
+    public async Task ClaimWindowIsOpenOnlyWhenTheServerSaysSoAndIsNotSigned(HttpStatusCode status, string body, bool expected)
+    {
+        var h = new Handler((status, body)); var s = new Signer();
+        Assert.Equal(expected, await Api(h, s).ClaimOpenAsync());
+        Assert.Equal(HttpMethod.Get, h.Seen[0].Method);
+        Assert.Equal(0, s.Calls);
+    }
+
+    [Fact]
+    public async Task ClaimWindowUnreachableMeansNotOpen()
+    {
+        var api = new YuiApi(new HttpClient(new Down()), new Signer(), new Uri("https://yuihome.kitepon.dev"));
+        Assert.False(await api.ClaimOpenAsync());
+    }
+
+    [Fact]
+    public async Task OpenClaimWindowShowsTheClaimBeforeTheHomeIsMade()
+    {
+        var entered = 0;
+        var h = new Handler((HttpStatusCode.OK, """{"open":true}"""));
+        Assert.True(await StartFlow.ClaimFirstAsync(Api(h, new Signer()), () => { entered++; return Task.CompletedTask; }));
+        Assert.Equal(0, entered);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, """{"open":false}""")]
+    [InlineData(HttpStatusCode.NotFound, "Not Found")]
+    public async Task ClosedOrMissingClaimWindowGoesStraightToTheHome(HttpStatusCode status, string body)
+    {
+        var entered = 0;
+        var h = new Handler((status, body));
+        Assert.False(await StartFlow.ClaimFirstAsync(Api(h, new Signer()), () => { entered++; return Task.CompletedTask; }));
+        Assert.Equal(1, entered);
+    }
+
+    [Theory]
+    [InlineData(null, false, SubscriptionKind.Unknown)]
+    [InlineData("parent", false, SubscriptionKind.Unknown)] // role known but billing unread: no purchase buttons
+    public void AnUnknownRoleOrUnreadBillingNeverOffersPurchase(string? role, bool paid, SubscriptionKind expected)
+        => Assert.Equal(expected, SubscriptionView.Decide(role, null, paid));
+
+    [Fact]
+    public void PurchaseButtonsAppearOnlyOnAnUnpaidParent()
+    {
+        var active = new Billing(true, "active"); var lapsed = new Billing(false, "past_due");
+        Assert.Equal(SubscriptionKind.Unknown, SubscriptionView.Decide(null, active, false));
+        Assert.Equal(SubscriptionKind.ParentOffers, SubscriptionView.Decide("parent", lapsed, false));
+        Assert.Equal(SubscriptionKind.ParentActive, SubscriptionView.Decide("parent", active, false));
+        Assert.Equal(SubscriptionKind.ParentPaid, SubscriptionView.Decide("parent", lapsed, true));
+        Assert.Equal(SubscriptionKind.ChildActive, SubscriptionView.Decide("child", active, false));
+        Assert.Equal(SubscriptionKind.ChildInactive, SubscriptionView.Decide("child", lapsed, false));
     }
 
     [Fact]

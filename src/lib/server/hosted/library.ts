@@ -42,14 +42,40 @@ export async function toKeyholeRequest(request: Request): Promise<KeyholeRequest
   };
 }
 
-/** Hosted: the entry of a signed request, or null. Any key of an entry counts as that entry's owner. */
-export async function resolveHostedOwner(request: Request): Promise<{ id: string; role: "parent" | "child" } | null> {
+export type HostedOwner = { id: string; role: "parent" | "child" };
+export type HostedAuthResult =
+  | { ok: true; owner: HostedOwner }
+  | { ok: false; response: Response };
+
+/**
+ * Convert a KeyholeError into its exact HTTP response, preserving `time_off` + `now`
+ * so native clients can re-sign once on clock skew instead of being signed out (F3).
+ */
+export function keyholeErrorResponse(err: unknown): Response | null {
+  const e = err as { name?: string; code?: string; status?: number; now?: number };
+  if (e?.name !== "KeyholeError") return null;
+  const status = typeof e.status === "number" && e.status >= 400 && e.status < 600 ? e.status : 401;
+  if (e.code === "time_off") {
+    return Response.json({ error: "time_off", now: typeof e.now === "number" ? e.now : Date.now() }, { status: 401 });
+  }
+  return Response.json({ error: "unauthorized" }, { status });
+}
+
+/** Hosted: verify signed device-key request, preserving KeyholeError responses (incl. time_off + now). */
+export async function resolveHostedAuth(request: Request): Promise<HostedAuthResult> {
   try {
     const who = await (await getKeyholes()).verify(await toKeyholeRequest(request));
     touchHome(getSqlite(), who.entry);
-    return { id: who.entry, role: who.role };
+    return { ok: true, owner: { id: who.entry, role: who.role } };
   } catch (err) {
-    if ((err as { name?: string }).name === "KeyholeError") return null;
+    const res = keyholeErrorResponse(err);
+    if (res) return { ok: false, response: res };
     throw err;
   }
+}
+
+/** Hosted: the entry of a signed request, or null. Any key of an entry counts as that entry's owner. */
+export async function resolveHostedOwner(request: Request): Promise<HostedOwner | null> {
+  const auth = await resolveHostedAuth(request);
+  return auth.ok ? auth.owner : null;
 }

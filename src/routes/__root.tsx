@@ -2,7 +2,6 @@ import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/r
 import { useEffect } from "react";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PersistHydrator } from "@/components/persist-hydrator";
-import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { clockInTokyo, isLightPeriod } from "@/lib/home/clock";
 import { PeriodProvider, useTokyoClock } from "@/lib/home/period";
 import { Toaster } from "sonner";
@@ -116,7 +115,6 @@ export const Route = createRootRoute({
         <HeadContent />
       </head>
       <body>
-        <PreviewHostBridge />
         <PersistHydrator />
         <AuthProvider>
           <PeriodProvider>

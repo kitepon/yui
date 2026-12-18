@@ -51,7 +51,7 @@ function Support() {
             から確認・解約できます。
           </li>
         </ul>
-        <p>契約が反映されない時は、アプリの「設定」にある「購入を復元」をお試しください。</p>
+        <p>契約が反映されない時は、アプリの「接続」タブから購入（購読）の復元をお試しください。</p>
       </section>
 
       <section className="space-y-2">
@@ -97,7 +97,7 @@ function Support() {
       <section className="space-y-2">
         <h2 className="font-medium text-fg">アカウントとデータの削除</h2>
         <p>
-          iPhone・iPad・Mac または Android アプリの「設定」→「アカウントを削除」からいつでも削除できます（詳細：
+          iPhone・iPad・Mac または Android アプリの「接続」→「アカウントを削除」からいつでも削除できます（詳細：
           <a href="/delete-account" className="underline underline-offset-4">
             アカウントとデータの削除
           </a>

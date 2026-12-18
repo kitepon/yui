@@ -22,9 +22,11 @@ DockerfileとCIは22.23.4を使う。[2026年10月のNode.js保安更新](https:
 |---|---|---|
 | `BETTER_AUTH_SECRET` | 必須 | セッションの署名鍵。`openssl rand -hex 32` |
 | `HOME_SECRETS_KEY` | 必須 | 家電トークンの暗号化鍵（32 バイト）。`openssl rand -hex 32` |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 任意 | Google でログインする場合 |
-| `APPLE_SIGNIN_TEAM_ID` / `APPLE_SIGNIN_KEY_ID` / `APPLE_SIGNIN_PRIVATE_KEY_BASE64` | 公式iPhone版で必須 | Appleログインの認可コード交換とアカウント削除時のトークン解除 |
-| `APPLE_APP_ID` / `APPLE_IAP_KEY_ID` / `APPLE_IAP_ISSUER_ID` / `APPLE_IAP_PRIVATE_KEY_BASE64` | 公式iPhone版で必須 | App Storeの契約検証と状態照会 |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 任意（self-hosted のみ） | self-hosted 版で Google ログインを使う場合 |
+| `YUI_HOSTED` | 公式 hosted 版で `1` | 端末鍵方式（`@kitepon/login-billing`）を有効にし、`/api/auth/*` を閉じる |
+| `YUI_CLAIM_UNTIL` | 公式 hosted 版で任意 | 旧アカウント引き継ぎ窓の終了時刻（ISO 8601、既定 `2027-01-02T00:00:00Z`） |
+| `YUI_HOSTED_GOOGLE_CLAIM_AUDIENCES` | 公式 hosted 版の引き継ぎ期間中 | `POST /api/claim` の Google ID Token 検証で許可する `aud`（カンマ区切り） |
+| `APPLE_SIGNIN_TEAM_ID` / `APPLE_SIGNIN_KEY_ID` / `APPLE_SIGNIN_PRIVATE_KEY_BASE64` | 公式 hosted 版の引き継ぎ期間中のみ任意 | 旧アカウントの Apple ログイン取り消しトークン解除 |
 | `ALEXA_CLIENT_ID` / `ALEXA_CLIENT_SECRET` | 任意 | Echo から使う場合（[docs/alexa.md](../docs/alexa.md)） |
 | `YUI_BACKUP_URL` / `YUI_BACKUP_SECRET` | 任意 | 家データを外部へ定期退避する場合 |
 | `YUI_AUTH_SOCK` / `YUI_AUTH_CALLER_DIR` | 任意 | BellTeam の認証仲介が家の鍵を解く場合だけ。ソケットの場所と、そのフォルダ（[docs/home-key-contract.md](../docs/home-key-contract.md)） |
@@ -157,11 +159,12 @@ with restricted permissions and a documented expiry for rollback.
 サーバーに `op` があり、login shell で `op whoami` が通ること。Docker Compose v5.3.1 と `op` 2.40.0 で確かめた。
 
 When `${HOME:-}/.local/bin/auth` is executable, `up.sh` runs itself through
-`auth exec <full path of up.sh> -- <arguments>` and removes the login shell's
-service-account token first. The broker reads the item named by the script's full
-path, so the values are not taken from the `op://` references in `op.env`; the
-file still lists the variable names. Otherwise the existing `op run`
-authentication is used.
+`auth exec <full path of up.sh> -- <arguments>` only when the deploy directory
+explicitly opts in via a `.bellteam-auth-broker` marker file, and removes the
+login shell's service-account token first. The broker reads the item named by
+the script's full path, so the values are not taken from the `op://` references
+in `op.env`; the file still lists the variable names. Otherwise the existing
+`op run` authentication is used.
 
 1. 秘密を 1Password の項目へ入れる。
 2. `deploy/op.env`（権限 600）を置く。書き方は `.env` と同じで、秘密だけを参照に替える。ほかの設定は値のまま書く。
@@ -180,7 +183,7 @@ authentication is used.
 - `op.env` に書いた名前をすべて `app` へ渡す。値が空の名前が一つでもあれば起こさない。
 - `op` が読めない時は、Docker まで進まずに終わる。動いている結はそのまま残る。
 - 1Password から読んだ値が、動いている結の値と違う時は起こさない。項目が意図せず書き換わった時に、動いている鍵を捨てないため。
-  鍵を入れ替えた時は、変数名を書いて通す（`YUI_ACCEPT_CHANGED="STRIPE_SECRET_KEY" ./up.sh --force-recreate`）。
+  鍵を入れ替えた時は、変数名を書いて通す（`YUI_ACCEPT_CHANGED="BETTER_AUTH_SECRET" ./up.sh --force-recreate`）。
   `HOME_SECRETS_KEY` を入れ替えると、保存済みの家電トークンと予備は復号できなくなる。
 - 置き場に `.env` が残っていても読まない。
 

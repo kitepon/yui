@@ -10,7 +10,7 @@ function Privacy() {
   return (
     <LegalPage title="プライバシーポリシー">
       <p className="text-xs text-muted">
-        制定日：2026年11月20日／改定日：2026年12月17日（サインイン不要の利用開始・端末鍵方式およびストア課金への統一に合わせました）
+        制定日：2026年11月20日／改定日：2026年12月18日（サインイン不要の利用開始・端末鍵方式、ストア課金への統一およびアプリ内タブ表記に合わせました）
       </p>
 
       <section className="space-y-2">
@@ -83,7 +83,7 @@ function Privacy() {
       <section className="space-y-2">
         <h2 className="font-medium text-fg">5. 削除と保存期間</h2>
         <p>
-          iPhone・iPad・Mac または Android アプリの「設定」→「アカウントを削除」から、いつでも家とデータを削除できます（手順の詳細：
+          iPhone・iPad・Mac または Android アプリの「接続」→「アカウントを削除」から、いつでも家とデータを削除できます（手順の詳細：
           <a href="/delete-account" className="underline underline-offset-4">
             アカウントとデータの削除
           </a>

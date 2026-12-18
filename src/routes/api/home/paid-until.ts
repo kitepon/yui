@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ensureHome } from "@/lib/server/home-db";
 import { hostedEnabled } from "@/lib/server/hosted/config";
-import { resolveHostedOwner } from "@/lib/server/hosted/library";
+import { resolveHostedAuth } from "@/lib/server/hosted/library";
 import { PaidDateError, statePaidUntil } from "@/lib/server/hosted/paid";
 import { getSqlite } from "@/lib/server/sqlite";
 
@@ -11,12 +11,12 @@ export const Route = createFileRoute("/api/home/paid-until")({
     handlers: {
       POST: async ({ request }) => {
         if (!hostedEnabled()) return new Response("Not Found", { status: 404 });
-        const who = await resolveHostedOwner(request);
-        if (!who) return Response.json({ error: "unauthorized" }, { status: 401 });
+        const authRes = await resolveHostedAuth(request);
+        if (!authRes.ok) return authRes.response;
         const body = (await request.json().catch(() => ({}))) as { paidUntil?: unknown };
-        await ensureHome(who.id);
+        await ensureHome(authRes.owner.id);
         try {
-          const stored = statePaidUntil(getSqlite(), who.id, body.paidUntil);
+          const stored = statePaidUntil(getSqlite(), authRes.owner.id, body.paidUntil);
           return Response.json({ paidUntil: stored });
         } catch (err) {
           if (err instanceof PaidDateError) return Response.json({ error: err.message }, { status: 400 });

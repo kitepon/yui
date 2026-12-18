@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { requireUser } from "@/lib/server/billing";
+import { auth } from "@/lib/auth/server";
 import { loadHome } from "@/lib/server/home-db";
+import { hostedEnabled } from "@/lib/server/hosted/config";
+import { resolveHostedAuth } from "@/lib/server/hosted/library";
 import { ANALYSIS_RETENTION_MS } from "@/lib/home/analysis-series";
 import { loadAnalysis, unauthorizedAnalysis } from "@/lib/server/analysis";
 
@@ -23,9 +25,17 @@ export const Route = createFileRoute("/api/analysis")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const user = await requireUser(request);
-        if (!user) return unauthorizedAnalysis();
-        const { id, snap } = await loadHome(user.id);
+        let userId: string;
+        if (hostedEnabled()) {
+          const authRes = await resolveHostedAuth(request);
+          if (!authRes.ok) return authRes.response;
+          userId = authRes.owner.id;
+        } else {
+          const session = await auth.api.getSession({ headers: request.headers });
+          if (!session?.user?.id) return unauthorizedAnalysis();
+          userId = session.user.id;
+        }
+        const { id, snap } = await loadHome(userId);
         const url = new URL(request.url);
         const { from, to } = clampRange(url.searchParams.get("from"), url.searchParams.get("to"));
         return Response.json(loadAnalysis(id, from, to, snap));

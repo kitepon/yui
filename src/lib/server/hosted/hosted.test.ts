@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { handleEntryEvent, deleteAccountData, purgeTombstones, TOMBSTONE_KEEP_MS } from "./entry-events.ts";
 import { SqliteKeyholeStore } from "./keyhole-store.ts";
-import { claimLegacyHome, ClaimError, endClaimWindow } from "./claim.ts";
+import { claimLegacyHome, ClaimError, endClaimWindow, hasUnclaimedLegacyData } from "./claim.ts";
+import { claimWindowOpen, claimUntilIso } from "./config.ts";
+import { keyholeErrorResponse } from "./library.ts";
 import { homeBelongsToLanOwner } from "../lan-owner.ts";
 import { consumeLinkCode, makeLinkCode, resetLinkCodeFailuresForTests } from "./link-code.ts";
 import { GRACE_MS, homePaid, MAX_AHEAD_MS, PaidDateError, purgeUnusedHomes, statePaidUntil, touchHome } from "./paid.ts";
@@ -157,13 +159,16 @@ test("end of the window: unclaimed homes, legacy users, tokens and the emptied t
   addHome(db, "u1");
   db.prepare("INSERT INTO alexa_tokens VALUES ('a', 'r', 'u1', 'x')").run();
   db.prepare("INSERT INTO verification (id, identifier, value, expiresAt) VALUES ('v', 'a@x.test', 'x', 'z')").run();
-  db.prepare("INSERT INTO stripe_webhook_events (id, type, received_at) VALUES ('e1', 't', 'z')").run();
   addHome(db, "entry");
+  // Retired Stripe/Apple billing tables are already dropped by migration 0013.
+  assert.equal(
+    db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'stripe_webhook_events'").get(),
+    undefined,
+  );
   assert.equal(endClaimWindow(db, 4000), 1);
   assert.equal(count(db, 'SELECT COUNT(*) n FROM "user"'), 0);
   assert.equal(count(db, "SELECT COUNT(*) n FROM alexa_tokens"), 0);
   assert.equal(count(db, "SELECT COUNT(*) n FROM verification"), 0);
-  assert.equal(count(db, "SELECT COUNT(*) n FROM stripe_webhook_events"), 0);
   assert.equal(count(db, "SELECT COUNT(*) n FROM homes"), 1);
   assert.equal(count(db, "SELECT COUNT(*) n FROM homes WHERE owner_user_id = 'u1'"), 0);
 });
@@ -187,4 +192,63 @@ test("claim preserves YUI_LAN_OWNER access for the claimed entry after legacy us
     if (prev === undefined) delete process.env.YUI_LAN_OWNER;
     else process.env.YUI_LAN_OWNER = prev;
   }
+});
+
+test("F1: hasUnclaimedLegacyData detects legacy rows and clears after endClaimWindow; claimWindowOpen tracks YUI_CLAIM_UNTIL", () => {
+  const db = testDb();
+  assert.equal(hasUnclaimedLegacyData(db), false);
+  addUser(db, "u1");
+  addHome(db, "u1");
+  assert.equal(hasUnclaimedLegacyData(db), true);
+  endClaimWindow(db, 5000);
+  assert.equal(hasUnclaimedLegacyData(db), false);
+
+  const prev = process.env.YUI_CLAIM_UNTIL;
+  try {
+    process.env.YUI_CLAIM_UNTIL = "2027-01-02T00:00:00.000Z";
+    assert.equal(claimUntilIso(), "2027-01-02T00:00:00.000Z");
+    assert.equal(claimWindowOpen(Date.parse("2027-01-01T23:59:59.000Z")), true);
+    assert.equal(claimWindowOpen(Date.parse("2027-01-02T00:00:00.000Z")), false);
+  } finally {
+    if (prev === undefined) delete process.env.YUI_CLAIM_UNTIL;
+    else process.env.YUI_CLAIM_UNTIL = prev;
+  }
+});
+
+test("F3: keyholeErrorResponse preserves KeyholeError 401 time_off with server now", async () => {
+  const err = Object.assign(new Error("time_off"), {
+    name: "KeyholeError",
+    code: "time_off",
+    status: 401,
+    now: 1_700_000_000_000,
+  });
+  const res = keyholeErrorResponse(err);
+  assert.ok(res);
+  assert.equal(res.status, 401);
+  assert.deepEqual(await res.json(), { error: "time_off", now: 1_700_000_000_000 });
+
+  const invalid = Object.assign(new Error("key_invalid"), {
+    name: "KeyholeError",
+    code: "key_invalid",
+    status: 401,
+  });
+  const res2 = keyholeErrorResponse(invalid);
+  assert.ok(res2);
+  assert.equal(res2.status, 401);
+  assert.deepEqual(await res2.json(), { error: "unauthorized" });
+
+  assert.equal(keyholeErrorResponse(new Error("unexpected")), null);
+});
+
+test("F12: PaidDateError uses machine error codes bad_date and date_too_far_ahead", () => {
+  const db = testDb();
+  const now = Date.UTC(2026, 5, 1);
+  assert.throws(
+    () => statePaidUntil(db, "e1", "not-a-date", now),
+    (e: unknown) => e instanceof PaidDateError && e.message === "bad_date",
+  );
+  assert.throws(
+    () => statePaidUntil(db, "e1", now + MAX_AHEAD_MS + D, now),
+    (e: unknown) => e instanceof PaidDateError && e.message === "date_too_far_ahead",
+  );
 });

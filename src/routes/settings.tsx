@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
 import { RequireAuth } from "@/lib/auth/gates";
@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { createAlexaLinkCode, exportAccountData, saveCredentials, serverSync } from "@/lib/home/control-client";
-import { BILLING, firstCharge } from "@/lib/billing-plan";
 import { useHome } from "@/lib/home/store";
 import type { HomeSnapshot } from "@/lib/home/snapshot";
 import { recentDeviceLan, type Brand, type Device } from "@/lib/home/types";
@@ -44,14 +43,6 @@ export function SettingsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [syncPhases, setSyncPhases] = useState<Partial<Record<Brand, ConnectorSyncPhase>>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [billing, setBilling] = useState<{
-    configured: boolean;
-    purchasePendingProvider: "stripe" | "apple" | null;
-    entitlement: { writable: boolean; provider: "stripe" | "apple" | null; message: string; status: string };
-    stripeEntitlement: { writable: boolean; provider: "stripe" | "apple" | null };
-    trialEligible: boolean | null;
-  } | null>(null);
-  const [confirmPlan, setConfirmPlan] = useState<"monthly" | "annual" | null>(null);
   const [alexaCode, setAlexaCode] = useState<string | null>(null);
 
   async function issueAlexaCode() {
@@ -84,72 +75,6 @@ export function SettingsPage() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "家のデータを書き出せませんでした");
     } finally {
-      setBusy(null);
-    }
-  }
-
-  useEffect(() => {
-    if (HOSTED_WEB_ENABLED) return;
-    const checkout = new URLSearchParams(window.location.search).get("checkout");
-    void (checkout === "canceled"
-      ? fetch("/api/stripe/checkout", { method: "DELETE", credentials: "include" }).then(async (res) => {
-          if (!res.ok) throw new Error((await res.json() as { error?: string }).error ?? "購入をキャンセルできません");
-        })
-      : Promise.resolve())
-      .then(() => fetch(`/api/stripe/status${checkout ? "?refresh=1" : ""}`, { credentials: "include" }))
-      .then(async (res) => {
-        if (!res.ok) return;
-        setBilling((await res.json()) as typeof billing);
-      })
-      .catch((error) => toast.error(error instanceof Error ? error.message : "契約状態を確認できません"));
-  }, []);
-
-  async function startPlan(plan: "monthly" | "annual") {
-    setBusy(plan);
-    try {
-      const res = await fetch("/api/stripe/checkout", {
-        method: "POST",
-        credentials: "include",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ plan }),
-      });
-      const json = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !json.url) throw new Error(json.error || "Checkout を開けない");
-      window.location.assign(json.url);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Checkout を開けない");
-      setBusy(null);
-    }
-  }
-
-  async function cancelCheckout() {
-    setBusy("cancel-checkout");
-    try {
-      const res = await fetch("/api/stripe/checkout", { method: "DELETE", credentials: "include" });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(json.error || "購入をキャンセルできません");
-      const status = await fetch("/api/stripe/status?refresh=1", { credentials: "include" });
-      if (!status.ok) throw new Error("契約状態を確認できません");
-      setBilling((await status.json()) as typeof billing);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "購入をキャンセルできません");
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function openPortal() {
-    setBusy("portal");
-    try {
-      const res = await fetch("/api/stripe/portal", {
-        method: "POST",
-        credentials: "include",
-      });
-      const json = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !json.url) throw new Error(json.error || "契約管理を開けない");
-      window.location.assign(json.url);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "契約管理を開けない");
       setBusy(null);
     }
   }
@@ -243,76 +168,6 @@ export function SettingsPage() {
               </a>
             </div>
             <p className="mt-1 text-xs text-faint">バージョン 1.0.6</p>
-          </section>
-        ) : billing?.configured ? (
-          <section className="rounded-lg border border-border bg-surface p-4">
-            <p className="text-[11px] tracking-wide text-faint">契約</p>
-            <h2 className="mt-0.5 text-lg font-medium text-fg">
-              Web契約: 月額{BILLING.monthlyYen}円 / 年額{BILLING.annualYen.toLocaleString("ja-JP")}円
-            </h2>
-            <p className="mt-2 text-sm text-muted">
-              {billing.entitlement.message ??
-                `初回${BILLING.trialDays}日間は無料です。カード・Apple Pay・Google Pay。`}
-            </p>
-            {billing.entitlement.provider === "apple" ? (
-              <>
-                <p className="mt-3 text-sm text-muted">Appleで契約中です。iPhoneの「設定」からサブスクリプションを管理できます。</p>
-                {billing.stripeEntitlement.provider === "stripe" && billing.stripeEntitlement.writable && (
-                  <Button className="mt-3 w-full" disabled={busy === "portal"} onClick={() => void openPortal()}>
-                    Web契約の支払い方法・解約も管理する
-                  </Button>
-                )}
-              </>
-            ) : billing.entitlement.provider === "stripe" ? (
-              <Button className="mt-3 w-full" disabled={busy === "portal"} onClick={() => void openPortal()}>
-                支払い方法の変更・解約
-              </Button>
-            ) : billing.entitlement.writable ? null : billing.purchasePendingProvider ? (
-              <div className="mt-3 space-y-2">
-                <p className="text-sm text-muted">
-                  {billing.purchasePendingProvider === "apple"
-                    ? "App Storeの購入手続き中です。完了後に契約状態を更新してください。"
-                    : "Webの購入手続き中です。開いている決済画面で完了してください。"}
-                </p>
-                {billing.purchasePendingProvider === "apple" && (
-                  <a className="text-sm text-accent underline" href="mailto:contact@kitepon.dev">
-                    承認待ちが解決しない場合は問い合わせ
-                  </a>
-                )}
-                {billing.purchasePendingProvider === "stripe" && (
-                  <Button variant="outline" disabled={Boolean(busy)} onClick={() => void cancelCheckout()}>
-                    Webの購入手続きをキャンセルする
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button disabled={Boolean(busy)} onClick={() => setConfirmPlan("monthly")}>月額ではじめる</Button>
-                <Button variant="outline" disabled={Boolean(busy)} onClick={() => setConfirmPlan("annual")}>年額ではじめる</Button>
-              </div>
-            )}
-            {confirmPlan && !billing.entitlement.writable && !billing.purchasePendingProvider ? (
-              <CheckoutConfirm
-                plan={confirmPlan}
-                trialEligible={billing.trialEligible}
-                busy={Boolean(busy)}
-                onApply={() => void startPlan(confirmPlan)}
-                onBack={() => setConfirmPlan(null)}
-              />
-            ) : null}
-            <p className="mt-3 text-xs text-faint">
-              <a className="underline" href="/terms">
-                利用規約
-              </a>
-              {" · "}
-              <a className="underline" href="/privacy">
-                プライバシー
-              </a>
-              {" · "}
-              <a className="underline" href="https://kitepon.dev/specified-commercial-transactions/#yui">
-                特商法
-              </a>
-            </p>
           </section>
         ) : (
           <section className="rounded-lg border border-border bg-surface p-4">
@@ -666,53 +521,6 @@ function SmartLifeLanStatus({
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-/** 特商法12条の6の申込み確認。Stripeの支払い画面へ進む直前に、条件をこの利用者向けに出す。 */
-function CheckoutConfirm(props: {
-  plan: "monthly" | "annual";
-  trialEligible: boolean | null;
-  busy: boolean;
-  onApply: () => void;
-  onBack: () => void;
-}) {
-  const { plan, trialEligible } = props;
-  const price = (plan === "monthly" ? BILLING.monthlyYen : BILLING.annualYen).toLocaleString("ja-JP");
-  const charge = trialEligible === null ? null : firstCharge(plan, trialEligible, Date.now());
-  const chargeDate = charge
-    ? new Date(charge.at).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "long", day: "numeric" })
-    : null;
-  return (
-    <div className="mt-3 space-y-2 rounded-md border border-border p-3 text-sm text-muted">
-      <p className="font-medium text-fg">申込みの確認</p>
-      <ul className="list-disc space-y-1 pl-5">
-        <li>
-          プラン: {plan === "monthly" ? "月額" : "年額"}プラン、{price}円（税込）。解約するまで{plan === "monthly" ? "毎月" : "毎年"}自動で更新します。
-        </li>
-        <li>支払方法: クレジットカード、Apple Pay、Google Pay（Stripe）。</li>
-        <li>
-          {charge && chargeDate
-            ? trialEligible
-              ? `初回の請求: ${chargeDate}に${price}円（税込）。それまでの${BILLING.trialDays}日間は無料で、期間が終わる前に解約すれば料金はかかりません。`
-              : `初回の請求: 無料体験の対象ではないため、申込みの完了時（${chargeDate}）に${price}円（税込）を請求します。`
-            : "初回の請求日を確認できませんでした。しばらくしてからもう一度開いてください。"}
-        </li>
-        <li>利用開始: 支払い手続きの完了を確認した後、すぐ使えます。</li>
-        <li>解約: この画面の「支払い方法の変更・解約」から、いつでも。支払い済みの期間の終わりに終了します。</li>
-        <li>
-          返金: 利用者の都合による返金はしません。二重請求などは
-          <a className="underline" href="https://kitepon.dev/terms/">利用規約</a>のとおり返金します。
-        </li>
-      </ul>
-      <p className="text-xs text-faint">
-        <a className="underline" href="https://kitepon.dev/specified-commercial-transactions/#yui">特定商取引法に基づく表記</a>
-      </p>
-      <div className="grid grid-cols-2 gap-2">
-        <Button disabled={props.busy || !charge} onClick={props.onApply}>申し込む（Stripeの支払い画面へ進む）</Button>
-        <Button variant="outline" disabled={props.busy} onClick={props.onBack}>戻る</Button>
-      </div>
     </div>
   );
 }

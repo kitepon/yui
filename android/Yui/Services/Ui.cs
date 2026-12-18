@@ -6,11 +6,13 @@ namespace Yui.Services;
 
 public static class Ui
 {
+	public const string NotParent = "管理端末の「接続」タブから、このQRまたはコードを読み取ってください。";
+
 	public static string Describe(Exception e) => e switch
 	{
 		YuiApiException y => y.Message,
 		LoginBillingException { Code: "other_account" } => "管理端末と同じ Apple または Google アカウントで、もう一度お試しください。",
-		LoginBillingException { Code: "signer_not_parent" } => "管理端末の設定から、このQRまたはコードを読み取ってください。",
+		LoginBillingException { Code: "signer_not_parent" } => NotParent,
 		LoginBillingException { Code: "billing_unavailable" } => "Google Play に接続できません。通信と Google Play の設定を確認してください。",
 		LoginBillingException { Code: "purchase_failed" } => "Google Play の購入画面を開けませんでした。もう一度お試しください。",
 		LoginBillingException { Code: "unreachable" } => "結のサーバーに接続できません。通信を確かめてください",

@@ -3,8 +3,8 @@ import { isLanOwner, recordLanOwnerEntry } from "../lan-owner.ts";
 import { deleteHomeOf } from "./entry-events.ts";
 
 export class ClaimError extends Error {
-  readonly status: 401 | 404 | 409;
-  constructor(status: 401 | 404 | 409, message: string) {
+  readonly status: 403 | 404 | 409;
+  constructor(status: 403 | 404 | 409, message: string) {
     super(message);
     this.status = status;
   }
@@ -17,8 +17,8 @@ export class ClaimError extends Error {
 export function claimLegacyHome(db: DatabaseSync, entry: string, legacyUserId: string, now = Date.now()) {
   db.exec("BEGIN IMMEDIATE");
   try {
-    if (db.prepare("SELECT 1 FROM homes WHERE owner_user_id = ?").get(entry)) throw new ClaimError(409, "entry already has a home");
-    if (!db.prepare("SELECT 1 FROM homes WHERE owner_user_id = ?").get(legacyUserId)) throw new ClaimError(404, "no legacy home");
+    if (db.prepare("SELECT 1 FROM homes WHERE owner_user_id = ?").get(entry)) throw new ClaimError(409, "entry_has_home");
+    if (!db.prepare("SELECT 1 FROM homes WHERE owner_user_id = ?").get(legacyUserId)) throw new ClaimError(404, "no_legacy_home");
     const legacyUser = db.prepare('SELECT email FROM "user" WHERE id = ?').get(legacyUserId) as { email?: string } | undefined;
     if (isLanOwner(legacyUser?.email)) recordLanOwnerEntry(db, entry);
     db.prepare("UPDATE homes SET owner_user_id = ? WHERE owner_user_id = ?").run(entry, legacyUserId);
@@ -37,7 +37,20 @@ export function claimLegacyHome(db: DatabaseSync, entry: string, legacyUserId: s
 const EMPTIED_AT_WINDOW_END = [
   "billing_customers", "billing_purchase_attempts", "apple_subscriptions", "apple_billing_accounts",
   "apple_deleted_transactions", "apple_notification_events", "stripe_webhook_events", "verification",
+  "session", "account", "apple_login_tokens",
 ];
+
+function existingTable(db: DatabaseSync, name: string): boolean {
+  return Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name));
+}
+
+export function hasUnclaimedLegacyData(db: DatabaseSync): boolean {
+  if (existingTable(db, "user") && db.prepare('SELECT 1 FROM "user" LIMIT 1').get()) return true;
+  for (const t of EMPTIED_AT_WINDOW_END) {
+    if (existingTable(db, t) && db.prepare(`SELECT 1 FROM "${t}" LIMIT 1`).get()) return true;
+  }
+  return false;
+}
 
 /**
  * The end of the claim window, run by code on the fixed end date: every unclaimed legacy home is deleted with the legacy rows,
@@ -47,11 +60,15 @@ export function endClaimWindow(db: DatabaseSync, now = Date.now()) {
   db.exec("BEGIN IMMEDIATE");
   let users = 0;
   try {
-    const ids = db.prepare('SELECT id FROM "user"').all() as { id: string }[];
-    users = ids.length;
-    for (const { id } of ids) deleteHomeOf(db, id, now);
-    db.prepare('DELETE FROM "user"').run();
-    for (const t of EMPTIED_AT_WINDOW_END) db.prepare(`DELETE FROM ${t}`).run();
+    if (existingTable(db, "user")) {
+      const ids = db.prepare('SELECT id FROM "user"').all() as { id: string }[];
+      users = ids.length;
+      for (const { id } of ids) deleteHomeOf(db, id, now);
+      db.prepare('DELETE FROM "user"').run();
+    }
+    for (const t of EMPTIED_AT_WINDOW_END) {
+      if (existingTable(db, t)) db.prepare(`DELETE FROM "${t}"`).run();
+    }
     db.exec("COMMIT");
   } catch (err) {
     db.exec("ROLLBACK");

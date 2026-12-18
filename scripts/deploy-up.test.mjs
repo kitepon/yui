@@ -54,7 +54,7 @@ YUI_BIND=127.0.0.9
 COMPOSE_PROFILES=ble
 `;
 
-function workspace({ opEnv = OP_ENV, container, helper = false } = {}) {
+function workspace({ opEnv = OP_ENV, container, helper = false, marker = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "yui-up-"));
   mkdirSync(join(dir, "bin"));
   copyFileSync(UP, join(dir, "up.sh"));
@@ -64,6 +64,7 @@ function workspace({ opEnv = OP_ENV, container, helper = false } = {}) {
   }
   if (opEnv !== null) writeFileSync(join(dir, "op.env"), opEnv);
   if (container) writeFileSync(join(dir, "container.env"), container);
+  if (marker) writeFileSync(join(dir, ".bellteam-auth-broker"), "");
   if (helper) {
     mkdirSync(join(dir, ".local", "bin"), { recursive: true });
     const file = join(dir, ".local", "bin", "auth");
@@ -88,7 +89,7 @@ function up(dir, args = [], env = {}) {
 }
 
 test("host runner receives exact argv without the inherited token and forwards whitespace", () => {
-  const dir = workspace({ helper: true });
+  const dir = workspace({ helper: true, marker: true });
   const run = up(dir, ["--force-recreate"], { HOME: dir });
 
   assert.equal(run.status, 0, run.stderr);
@@ -102,12 +103,21 @@ test("host runner receives exact argv without the inherited token and forwards w
 });
 
 test("host runner failure returns immediately without op fallback or Docker", () => {
-  const dir = workspace({ helper: true });
+  const dir = workspace({ helper: true, marker: true });
   const run = up(dir, [], { HOME: dir, FAKE_HELPER_FAIL: "1" });
 
   assert.equal(run.status, 2);
   assert.equal(run.argv, null);
   assert.equal(existsSync(join(dir, "op-called")), false);
+});
+
+test("host runner without .bellteam-auth-broker marker is ignored and keeps ordinary op authentication", () => {
+  const dir = workspace({ helper: true, marker: false });
+  const run = up(dir, [], { HOME: dir });
+
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(existsSync(join(dir, "helper-argv")), false);
+  assert.equal(existsSync(join(dir, "op-called")), true);
 });
 
 test("absent host runner keeps ordinary op authentication", () => {

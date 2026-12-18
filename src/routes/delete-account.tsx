@@ -12,7 +12,7 @@ function DeleteAccount() {
       <section>
         <h2 className="font-medium text-fg">アプリからの削除手順</h2>
         <p>
-          Yui（結）のアカウントとデータは、iPhone・iPad・Mac または Android のアプリ内からいつでも削除できます。アプリを開き、設定画面の「アカウントを削除」を実行してください。
+          結（Yui）のアカウントとデータは、iPhone・iPad・Mac または Android のアプリ内からいつでも削除できます。アプリを開き、「接続」→「アカウントを削除」を実行してください。
         </p>
       </section>
       <section>

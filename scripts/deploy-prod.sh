@@ -23,8 +23,8 @@ if [ -z "${DEPLOY_HOST:-}" ]; then
 fi
 HOST=$DEPLOY_HOST
 REMOTE_DIR=${DEPLOY_REMOTE_DIR:-yuihome}
-# 公開する URL。サーバーの .env にも要るが、ビルド時にも埋める。
-PUBLIC_HOSTNAME=${DEPLOY_PUBLIC_HOSTNAME:-}
+# 公開する URL。サーバーの .env にも要るが、ビルド時にも埋める（og:image / canonical に使う）。
+PUBLIC_HOSTNAME=${DEPLOY_PUBLIC_HOSTNAME:-yuihome.kitepon.dev}
 # サーバーの CPU に合わせる（ミニ PC は amd64、Raspberry Pi は arm64）。
 PLATFORM=${DEPLOY_PLATFORM:-linux/amd64}
 BUILD_ON_HOST=${DEPLOY_BUILD_ON_HOST:-}
@@ -62,11 +62,6 @@ if [ -n "$PUBLIC_HOSTNAME" ]; then
   export VITE_PUBLIC_HOSTNAME="$PUBLIC_HOSTNAME"
 fi
 npm run build
-
-# nitro が pglite の wasm/data を .output に出さないので、参照先へ置く。
-PGLITE_DIST="$ROOT/node_modules/@electric-sql/pglite/dist"
-PGLITE_OUT="$ROOT/.output/server/_libs"
-cp "$PGLITE_DIST/pglite.data" "$PGLITE_DIST/pglite.wasm" "$PGLITE_DIST/initdb.wasm" "$PGLITE_OUT/"
 
 BLE_IMAGE="yuihome-switchbot-ble:$TAG"
 if [ -n "$BUILD_ON_HOST" ]; then

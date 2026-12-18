@@ -160,7 +160,9 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .disabled(session.busy)
-                Text("この端末だけログアウトします。家のデータとほかの端末はそのまま残り、同じアカウントでログインし直せば続けられます。")
+                Text(session.signedInProvider == nil
+                     ? "この端末だけログアウトします。家のデータとほかの端末はそのまま残り、「この端末で始める・再開」で続けられます。"
+                     : "この端末だけログアウトします。家のデータとほかの端末はそのまま残り、同じアカウントでログインし直せば続けられます。")
                     .font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
                 feedback("signout")
 
@@ -343,18 +345,19 @@ struct SettingsView: View {
                 .font(.system(size: 11, weight: .bold)).foregroundStyle(YuiTheme.muted)
             if session.role == .child {
                 // F5: an added device reads the household subscription from the home; it never offers a purchase.
-                let household = session.home?.billing?.status == "active"
+                let household = session.householdActive
                 Text(household ? "この家の契約は有効です" : "この家の契約を確認できません")
                     .font(.system(size: 17, weight: .semibold)).foregroundStyle(YuiTheme.fg)
                 Text(household ? "契約と購入は管理端末で行います。この端末では購入できません。" : "契約や購入は管理端末で行います。管理端末で契約状態を確かめてください。")
                     .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
-            } else if active || grace {
-                Text(active ? "App Storeで契約中" : "契約の更新を確認しています")
+            } else if active || grace || session.householdActive {
+                // F11: a 管理端末 whose home is paid by another purchase (hand-over, another OS) shows that and offers no purchase.
+                Text(active ? "App Storeで契約中" : session.householdActive ? "この家の契約は有効です" : "契約の更新を確認しています")
                     .font(.system(size: 17, weight: .semibold)).foregroundStyle(YuiTheme.fg)
-                Text(active ? "家を操作できます" : "更新が確認できるまでの猶予期間です。猶予が終わると、家は見るだけになります")
+                Text(active || session.householdActive ? "家を操作できます" : "更新が確認できるまでの猶予期間です。猶予が終わると、家は見るだけになります")
                     .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
-                Link("Appleのサブスクリプションを管理", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
-                    .font(.system(size: 12)).foregroundStyle(YuiTheme.accent)
+                if active || grace { Link("Appleのサブスクリプションを管理", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
+                    .font(.system(size: 12)).foregroundStyle(YuiTheme.accent) }
             } else {
                 Text("App Storeで利用を始める")
                     .font(.system(size: 17, weight: .semibold)).foregroundStyle(YuiTheme.fg)
@@ -385,6 +388,7 @@ struct SettingsView: View {
                     .disabled(session.appleBusy)
                 feedback("restore")
             }
+            feedback("paid")
             HStack(spacing: 12) {
                 helpLink("利用規約", path: "/terms")
                 helpLink("プライバシー", path: "/privacy")

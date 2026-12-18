@@ -20,7 +20,7 @@ final class YuiOfflineWordsTests: XCTestCase {
 
     /// F3: Poli's canonical Layer-1 price lines.
     func testLayerOnePriceLines() {
-        XCTAssertEqual(LoginNotice.price(introEligible: true, monthly: "¥100"), "初回1か月無料・その後は月額 ¥100（自動更新）／年額プランは設定から選択可")
-        XCTAssertEqual(LoginNotice.price(introEligible: false, monthly: "¥100"), "月額 ¥100（1か月ごとに自動更新）／年額プランは設定から選択可")
+        XCTAssertEqual(LoginNotice.price(introEligible: true, monthly: "¥100"), "初回1か月無料・その後は月額 ¥100（自動更新）／年額プランは「接続」から選択可")
+        XCTAssertEqual(LoginNotice.price(introEligible: false, monthly: "¥100"), "月額 ¥100（1か月ごとに自動更新）／年額プランは「接続」から選択可")
     }
 }
