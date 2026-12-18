@@ -49,7 +49,7 @@ Acceptance: the coordinator accepts that an app does what Yui needs against the 
 
 ## Apple app (E.H.)
 
-Own diagram: `ios/docs/apple-function-dataflow.md`. Scope: `@kitepon/login-billing` Swift part (`v0.31.8`), StoreKit 2 read + `POST /api/home/paid-until`, `GET/POST /api/claim` (shown on fresh start before `GET /api/home` only while `open == true`), household `home.billing` check on both `追加端末` and `管理端末`, `actionErrors` inline error routing on Settings billing card, Alexa link code, export, account deletion, Associated Domains `applinks:login-billing.kitepon.dev`. Release builds: iOS/iPadOS + Mac Catalyst archived with manual App Store profiles and uploaded to TestFlight; unit tests in `ios/YuiBilling.xctestplan` cover `YuiHostedRulesTests`, `YuiOfflineWordsTests`, and `YuiBillingTests`.
+Own diagram: `ios/docs/apple-function-dataflow.md`. Scope: `@kitepon/login-billing` Swift part (`v0.31.8`), StoreKit 2 read + `POST /api/home/paid-until`, `GET/POST /api/claim` (shown on fresh start before `GET /api/home` only while `open == true`), household `home.billing` check on both `追加端末` and `管理端末`, `actionErrors` inline error routing on Settings billing card, Alexa link code, export, account deletion, Associated Domains `applinks:login-billing.kitepon.dev`. Release builds: iOS/iPadOS + Mac Catalyst archived with the manual profiles "Yui App Store 20261203" (iOS) and "Yui Mac Catalyst App Store 20261203" (Mac), valid until 2027-09-28, and uploaded to TestFlight; unit tests in `ios/YuiBilling.xctestplan` cover `YuiHostedRulesTests`, `YuiOfflineWordsTests`, and `YuiBillingTests`.
 
 ## Android app (Crow)
 
@@ -60,6 +60,6 @@ Own diagram: `android/docs/android-function-dataflow.md`. No Android job in publ
 Server, Apple app and Android app ship together on one login-billing version (and with the Stripe removal). Steps and their seats:
 
 1. Server: the coordinator deploys with the Owner's approval of the window.
-2. Apple: E.H. archives and signs with the manual "Yui App Store" profile and uploads to App Store Connect (TestFlight). Sky submits for review on the coordinator's instruction.
+2. Apple: E.H. archives and signs with the manual "Yui App Store 20261203" (iOS) and "Yui Mac Catalyst App Store 20261203" (Mac) profiles (the older "Yui App Store" profile lacks Associated Domains and is invalid) and uploads to App Store Connect (TestFlight). Sky submits for review on the coordinator's instruction.
 3. Android: Crow builds the unsigned release AAB. Sakura signs it with the upload key. Cielo uploads it to the internal track, and to production on the coordinator's instruction.
 4. Owner: approves the release (Approval Box) after the coordinator's acceptance and Mint's ruling.
