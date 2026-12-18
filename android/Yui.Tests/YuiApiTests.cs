@@ -159,8 +159,18 @@ public class YuiApiTests
     {
         var entered = 0;
         var h = new Handler((HttpStatusCode.OK, """{"open":true}"""));
-        Assert.True(await StartFlow.ClaimFirstAsync(Api(h, new Signer()), () => { entered++; return Task.CompletedTask; }));
+        Assert.True(await StartFlow.ClaimFirstAsync(true, Api(h, new Signer()), () => { entered++; return Task.CompletedTask; }));
         Assert.Equal(0, entered);
+    }
+
+    [Fact]
+    public async Task ResumingAnExistingEntryGoesStraightToTheHomeWithoutAskingForTheClaim()
+    {
+        var entered = 0;
+        var h = new Handler((HttpStatusCode.OK, """{"open":true}"""));
+        Assert.False(await StartFlow.ClaimFirstAsync(false, Api(h, new Signer()), () => { entered++; return Task.CompletedTask; }));
+        Assert.Equal(1, entered);
+        Assert.Empty(h.Seen);
     }
 
     [Theory]
@@ -170,7 +180,7 @@ public class YuiApiTests
     {
         var entered = 0;
         var h = new Handler((status, body));
-        Assert.False(await StartFlow.ClaimFirstAsync(Api(h, new Signer()), () => { entered++; return Task.CompletedTask; }));
+        Assert.False(await StartFlow.ClaimFirstAsync(true, Api(h, new Signer()), () => { entered++; return Task.CompletedTask; }));
         Assert.Equal(1, entered);
     }
 
