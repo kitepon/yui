@@ -438,14 +438,20 @@ async function queryForRefresh(target: TuyaLanTarget): Promise<Record<string, un
  * 家の Smart Life 機器のうち LAN で読める機器を読み直し、`lan` に結果を残す。
  * センサーは温度・湿度、スイッチ類は入／切を LAN の実値で更新する。
  * 読めた機器は返り値に含める（呼ぶ側はその機器をクラウドで読み直さない）。
+ * LAN の持ち主の家でなければ何も読まず、LAN の宛先も残さない（SEC-252）。
  */
 export async function tuyaLanRefreshSensors(
   devices: Device[],
   local: Record<string, TuyaLocalDevice> | undefined,
+  lanOwner: boolean,
 ): Promise<{ read: Set<string>; attempted: Set<string>; errors: Error[] }> {
   const read = new Set<string>();
   const attempted = new Set<string>();
   const errors: Error[] = [];
+  if (!lanOwner) {
+    for (const device of devices) if (device.connector === "smartlife") delete device.lan;
+    return { read, attempted, errors };
+  }
   await Promise.all(
     devices.map(async (device) => {
       if (device.connector !== "smartlife") return;

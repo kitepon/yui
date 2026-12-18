@@ -354,7 +354,7 @@ async function refreshSensorReadings(
   // 届かない理由を LAN のエラーとして残し、LAN 宛先の無い機器だけクラウドで読む。
   if (cur.devices.some((d) => d.connector === "smartlife")) {
     const devices = cur.devices.map((d) => ({ ...d }));
-    const lan = await tuyaLanRefreshSensors(devices, cur.credentials.tuyaLocal);
+    const lan = await tuyaLanRefreshSensors(devices, cur.credentials.tuyaLocal, homeBelongsToLanOwner(resolvedOwner));
     for (const err of lan.errors) console.error("[yui] smartlife lan", homeId, err.message);
     cur = await saveDeviceReadings(homeId, cur.devices, devices);
     const tuya = cur.credentials;

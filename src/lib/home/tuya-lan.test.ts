@@ -169,7 +169,7 @@ test("受け役経由でも水温計の温度を読んでクラウドへ回さ�
   try {
     noteTuyaLanAnnouncement({ gwId: ID, ip: "127.0.0.1", version: "3.3", port: dev.port });
     const d = sensor({ extra: "wsdcg", temperature: 25.1 });
-    const res = await tuyaLanRefreshSensors([d], { [ID]: { localKey: KEY, dps: WSDCG_DPS } });
+    const res = await tuyaLanRefreshSensors([d], { [ID]: { localKey: KEY, dps: WSDCG_DPS } }, true);
     assert.deepEqual(res.errors, []);
     assert.deepEqual([...res.read], [d.id]);
     assert.equal(d.temperature, 26.1);
@@ -186,7 +186,7 @@ test("LAN で読めたセンサーは温度が入り lan.readAt が付き、ク�
   noteTuyaLanAnnouncement({ gwId: ID, ip: "127.0.0.1", version: "3.3", port: dev.port });
   const d = sensor();
   const other = sensor({ id: "smartlife:x", nativeId: "x", name: "別の機器" });
-  const res = await tuyaLanRefreshSensors([d, other], { [ID]: { localKey: KEY, dps: WSDCG_DPS } });
+  const res = await tuyaLanRefreshSensors([d, other], { [ID]: { localKey: KEY, dps: WSDCG_DPS } }, true);
   assert.deepEqual(res.errors, []);
   assert.deepEqual([...res.read], [d.id]);
   assert.equal(d.temperature, 25.5);
@@ -197,6 +197,21 @@ test("LAN で読めたセンサーは温度が入り lan.readAt が付き、ク�
   assert.equal(other.lan, undefined, "名乗りの無い機器には lan を付けない");
 });
 
+test("LAN の持ち主でない家は id と鍵が合っても LAN で読まず、LAN の宛先も残さない（SEC-252）", async () => {
+  const dev = await fakeDevice({ "1": 255, "9": "c", "10": 1200 });
+  servers.push(dev.close);
+  noteTuyaLanAnnouncement({ gwId: ID, ip: "127.0.0.1", version: "3.3", port: dev.port });
+  const d = sensor({ lan: { host: "127.0.0.1", version: "3.3", readAt: "2026-12-18T00:00:00.000Z" } });
+  const keyless = sensor({ id: "smartlife:kk", nativeId: "kk", name: "鍵なし" });
+  noteTuyaLanAnnouncement({ gwId: "kk", ip: "127.0.0.2", version: "3.3", port: dev.port });
+  const res = await tuyaLanRefreshSensors([d, keyless], { [ID]: { localKey: KEY, dps: WSDCG_DPS } }, false);
+  assert.deepEqual([...res.attempted], []);
+  assert.deepEqual([...res.read], []);
+  assert.equal(d.temperature, 20, "値は変わらない");
+  assert.equal(d.lan, undefined);
+  assert.equal(keyless.lan, undefined, "id だけでも LAN の宛先を書かない");
+});
+
 test("名乗りが途切れても直近の LAN 宛先を試し、30 分より前の印は消す", async () => {
   noteTuyaLanAnnouncement({ gwId: ID, ip: "192.168.1.54", version: "3.3" }, Date.now() - 31 * 60 * 1000);
   const fresh = sensor({ lan: { host: "127.0.0.1", version: "3.3", readAt: new Date().toISOString() } });
@@ -205,7 +220,7 @@ test("名乗りが途切れても直近の LAN 宛先を試し、30 分より前
     nativeId: "old-sensor",
     lan: { host: "192.168.1.99", version: "3.3", readAt: new Date(Date.now() - 31 * 60 * 1000).toISOString() },
   });
-  const res = await tuyaLanRefreshSensors([fresh, stale], { [ID]: { localKey: KEY, dps: WSDCG_DPS } });
+  const res = await tuyaLanRefreshSensors([fresh, stale], { [ID]: { localKey: KEY, dps: WSDCG_DPS } }, true);
   assert.deepEqual([...res.attempted], [fresh.id]);
   assert.match(fresh.lan?.error ?? "", /届きません|応答/);
   assert.equal(stale.lan, undefined);
@@ -214,7 +229,7 @@ test("名乗りが途切れても直近の LAN 宛先を試し、30 分より前
 test("届かない機器は lan.error に理由が残り、値は前のまま。他の機器は止めない", async () => {
   noteTuyaLanAnnouncement({ gwId: ID, ip: "127.0.0.1", version: "3.3", port: 1 });
   const d = sensor({ temperature: 21.5 });
-  const res = await tuyaLanRefreshSensors([d], { [ID]: { localKey: KEY, dps: WSDCG_DPS } });
+  const res = await tuyaLanRefreshSensors([d], { [ID]: { localKey: KEY, dps: WSDCG_DPS } }, true);
   assert.equal(res.errors.length, 1);
   assert.deepEqual([...res.attempted], [d.id], "LAN 失敗時もクラウドの対象にはしない");
   assert.equal(d.temperature, 21.5);
@@ -369,7 +384,7 @@ test("コンセントも毎回 LAN で読み、入／切を実値にして前回
     on: true,
     lan: { host: "127.0.0.1", version: "3.1", error: "鍵がありません。接続タブで Smart Life を同期すると受け取ります" },
   });
-  const res = await tuyaLanRefreshSensors([plug], { [id]: { localKey: PLUG_KEY, dps: { "1": "switch_1", "2": "countdown_1" } } });
+  const res = await tuyaLanRefreshSensors([plug], { [id]: { localKey: PLUG_KEY, dps: { "1": "switch_1", "2": "countdown_1" } } }, true);
   assert.deepEqual(res.errors, []);
   assert.equal(plug.on, false);
   assert.equal(plug.lan?.error, undefined);
@@ -423,7 +438,7 @@ test("3.1 の定期読取中に操作が来たら中継先の接続を閉じ、�
     const local = { [id]: { localKey: PLUG_KEY, dps: { "1": "switch_1" } } };
     const target = tuyaLanTargetOf(plug, local);
     assert.ok(target);
-    const poll = tuyaLanRefreshSensors([plug], local);
+    const poll = tuyaLanRefreshSensors([plug], local, true);
     await started;
     const control = tuyaLanControl(target, { ...plug, on: false }, { on: false });
     const [refreshed] = await Promise.all([poll, control]);
@@ -431,7 +446,7 @@ test("3.1 の定期読取中に操作が来たら中継先の接続を閉じ、�
     assert.equal(plug.lan?.error, undefined);
     assert.deepEqual(received, [{ "1": false }]);
     assert.equal(overlapped, false);
-    await tuyaLanRefreshSensors([plug], local);
+    await tuyaLanRefreshSensors([plug], local, true);
     assert.equal(queries, 2, "操作直後の定期読取は一周期譲る");
     await Promise.all([
       tuyaLanControl(target, { ...plug, on: false }, { on: false }),
