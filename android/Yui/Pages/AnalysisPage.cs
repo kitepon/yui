@@ -21,10 +21,15 @@ public sealed class AnalysisPage : ContentPage
 	private readonly VerticalStackLayout eventsHost = new() { Spacing = 8 };
 	private readonly RefreshView refresh;
 
+	private static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(60);
+	private sealed record Fetched(AnalysisData Data, Dictionary<string, List<PlotPoint>> Plot);
+
+	private readonly LoadGuard guard = new();
+	private readonly ExpiringCache<int, Fetched> cache = new(CacheFor);
 	private AnalysisData? data;
 	private Dictionary<string, List<PlotPoint>> plot = [];
 	private HashSet<string> parameters = [], automations = [], devices = [];
-	private bool selectionLoaded;
+	private bool selectionFetched;
 	private int shownEvents = PageSize;
 	private int days = Preferences.Get("analysis.rangeDays", 1);
 
@@ -33,7 +38,7 @@ public sealed class AnalysisPage : ContentPage
 		Title = "分析";
 		if (!Ranges.Any(r => r.Days == days)) days = 1;
 		reload.MinimumHeightRequest = 48;
-		reload.Clicked += async (_, _) => await Load();
+		reload.Clicked += async (_, _) => await Load(force: true);
 		rangeButtons = Ranges.Select(r =>
 		{
 			var b = new Button { Text = r.Label, MinimumHeightRequest = 48, HorizontalOptions = LayoutOptions.Fill, BorderWidth = 1.5 };
@@ -61,7 +66,7 @@ public sealed class AnalysisPage : ContentPage
 		refresh = new RefreshView { Content = new ScrollView { Content = body } };
 		refresh.Refreshing += async (_, _) =>
 		{
-			await Load();
+			await Load(force: true);
 			refresh.IsRefreshing = false;
 		};
 		Content = refresh;
@@ -85,35 +90,67 @@ public sealed class AnalysisPage : ContentPage
 		}
 	}
 
-	private Task Load()
+	private void Busy(bool on)
+	{
+		progress.IsRunning = progress.IsVisible = on;
+		reload.IsEnabled = !on;
+	}
+
+	/// <summary>The previous range stays on screen while the new one loads. A range read less than 60 s ago is shown from the cache; the reload button and pull-to-refresh always ask the server.</summary>
+	private async Task Load(bool force = false)
 	{
 		StyleRanges();
-		data = null;
-		RenderAll();
-		return Ui.RunInlineAsync(reload, progress, status, async () =>
+		var range = days;
+		if (!force && cache.TryGet(range, out var hit))
 		{
-			data = await Account.Current.Api.AnalysisAsync(days);
-			Prepare(data);
-			RenderAll();
-		}, restartOnGone: true);
+			guard.Cancel();
+			Busy(false);
+			Show(hit);
+			return;
+		}
+		Busy(true);
+		status.Text = "";
+		try
+		{
+			await guard.RunAsync(async ct =>
+			{
+				var d = await Account.Current.Api.AnalysisAsync(range, ct);
+				return new Fetched(d, await Task.Run(() => PlotOf(d), ct)); // timestamps are parsed off the UI thread
+			}, loaded =>
+			{
+				cache.Put(range, loaded);
+				Show(loaded);
+			});
+		}
+		catch (YuiApiException e) when (e.Status == 401 && e.Code != "time_off") { Ui.Restart(); }
+		catch (Exception e) when (e is YuiApiException or Kitepon.LoginBilling.LoginBillingException or HttpRequestException or OperationCanceledException) { status.Text = Ui.Describe(e); }
+		finally { if (!guard.Loading) Busy(false); }
+	}
+
+	private static Dictionary<string, List<PlotPoint>> PlotOf(AnalysisData d) => d.Series.ToDictionary(s => s.Id, s => AnalysisView.Points(s.Points, 120));
+
+	private void Show(Fetched loaded)
+	{
+		data = loaded.Data;
+		plot = loaded.Plot;
+		Prepare(loaded.Data);
+		RenderAll();
 	}
 
 	private void Prepare(AnalysisData d)
 	{
 		var numeric = AnalysisView.NumericSeries(d);
-		if (!selectionLoaded)
+		if (!selectionFetched)
 		{
 			parameters = AnalysisView.SplitIds(Preferences.Get("analysis.parameters", ""));
 			automations = AnalysisView.SplitIds(Preferences.Get("analysis.automations", ""));
 			devices = AnalysisView.SplitIds(Preferences.Get("analysis.devices", ""));
-			selectionLoaded = true;
+			selectionFetched = true;
 		}
 		parameters.IntersectWith(numeric.Select(s => s.Id));
 		if (!Preferences.Get("analysis.hasSelection", false)) parameters = AnalysisView.DefaultParameters(numeric);
 		devices.IntersectWith(d.Devices.Select(x => x.Id));
 		automations.IntersectWith(d.Automations.Select(x => x.Id));
-		plot = [];
-		foreach (var s in d.Series) plot[s.Id] = AnalysisView.Points(s.Points, 120);
 		shownEvents = PageSize;
 	}
 

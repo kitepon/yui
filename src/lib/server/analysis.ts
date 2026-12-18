@@ -8,7 +8,6 @@ import {
   STOPPED_BY_REASON,
   collectOnChanges,
   collectSensorSamples,
-  downsamplePoints,
   seriesId,
   seriesLabel,
   seriesUnit,
@@ -108,7 +107,15 @@ export function insertSamples(
   const stmt = sqlite.prepare(
     "INSERT OR REPLACE INTO home_samples (home_id, ts, device_id, metric, value) VALUES (?, ?, ?, ?, ?)",
   );
-  for (const point of points) stmt.run(homeId, ts, point.deviceId, point.metric, point.value);
+  const inTx = (sqlite as { isTransaction?: boolean }).isTransaction;
+  if (!inTx) sqlite.exec("BEGIN");
+  try {
+    for (const point of points) stmt.run(homeId, ts, point.deviceId, point.metric, point.value);
+    if (!inTx) sqlite.exec("COMMIT");
+  } catch (err) {
+    if (!inTx) sqlite.exec("ROLLBACK");
+    throw err;
+  }
 }
 
 export function recordHomeSamples(homeId: string, snap: HomeSnapshot, ts = new Date().toISOString(), db?: Db) {
@@ -116,6 +123,21 @@ export function recordHomeSamples(homeId: string, snap: HomeSnapshot, ts = new D
   const sensors = collectSensorSamples(snap);
   const ons = collectOnChanges(snap.devices, latestOnValues(homeId, sqlite));
   insertSamples(homeId, ts, [...sensors, ...ons], sqlite);
+}
+
+/** Phase-3 F7: wrap per-home sample inserts and retention prune in a single transaction. */
+export function recordAndPruneAnalysis(homeId: string, snap: HomeSnapshot, now = Date.now(), db?: Db) {
+  const sqlite = dbOf(db);
+  const ts = new Date(now).toISOString();
+  sqlite.exec("BEGIN");
+  try {
+    recordHomeSamples(homeId, snap, ts, sqlite);
+    pruneAnalysis(homeId, now, sqlite);
+    sqlite.exec("COMMIT");
+  } catch (err) {
+    sqlite.exec("ROLLBACK");
+    throw err;
+  }
 }
 
 export function recordOnSample(
@@ -244,7 +266,6 @@ export function unauthorizedAnalysis() {
 }
 
 const TWO_DAYS_MS = 48 * 60 * 60 * 1000;
-const BUCKET_MS = 10 * 60 * 1000;
 
 export function loadAnalysis(
   homeId: string,
@@ -254,13 +275,40 @@ export function loadAnalysis(
   db?: Db,
 ): AnalysisPayload {
   const sqlite = dbOf(db);
-  const sampleRows = sqlite
-    .prepare(
-      `SELECT ts, device_id, metric, value FROM home_samples
-       WHERE home_id = ? AND ts >= ? AND ts <= ?
-       ORDER BY ts ASC`,
-    )
-    .all(homeId, from, to) as Array<{ ts: string; device_id: string; metric: string; value: number }>;
+  const span = Date.parse(to) - Date.parse(from);
+  const sampleRows =
+    span > TWO_DAYS_MS
+      ? ([
+          // Phase-3 F4: aggregate non-on sensor series into 10-minute UTC buckets in SQLite
+          // instead of materializing all 14-day rows into JS objects before downsampling.
+          ...(sqlite
+            .prepare(
+              `SELECT
+                 strftime('%Y-%m-%dT%H:', ts) || printf('%02d:00.000Z', (CAST(strftime('%M', ts) AS INTEGER) / 10) * 10) AS ts,
+                 device_id,
+                 metric,
+                 ROUND(AVG(value), 2) AS value
+               FROM home_samples
+               WHERE home_id = ? AND ts >= ? AND ts <= ? AND metric != ?
+               GROUP BY device_id, metric, strftime('%Y-%m-%dT%H:', ts) || printf('%02d:00.000Z', (CAST(strftime('%M', ts) AS INTEGER) / 10) * 10)
+               ORDER BY ts ASC`,
+            )
+            .all(homeId, from, to, ON_METRIC) as Array<{ ts: string; device_id: string; metric: string; value: number }>),
+          ...(sqlite
+            .prepare(
+              `SELECT ts, device_id, metric, value FROM home_samples
+               WHERE home_id = ? AND metric = ? AND ts >= ? AND ts <= ?
+               ORDER BY ts ASC`,
+            )
+            .all(homeId, ON_METRIC, from, to) as Array<{ ts: string; device_id: string; metric: string; value: number }>),
+        ])
+      : (sqlite
+          .prepare(
+            `SELECT ts, device_id, metric, value FROM home_samples
+             WHERE home_id = ? AND ts >= ? AND ts <= ?
+             ORDER BY ts ASC`,
+          )
+          .all(homeId, from, to) as Array<{ ts: string; device_id: string; metric: string; value: number }>);
 
   const priorOn = sqlite
     .prepare(
@@ -308,11 +356,10 @@ export function loadAnalysis(
   }
 
   const deviceById = new Map(snap.devices.map((d) => [d.id, d]));
-  const span = Date.parse(to) - Date.parse(from);
   const series: AnalysisSeries[] = [...byKey.entries()].map(([id, points]) => {
     const [deviceId, metric] = splitSeriesId(id);
     const device = deviceId === CLIMATE_DEVICE_ID ? undefined : deviceById.get(deviceId);
-    const raw = metric === ON_METRIC || span <= TWO_DAYS_MS ? points : downsamplePoints(points, BUCKET_MS);
+    const raw = points;
     return {
       id,
       deviceId,

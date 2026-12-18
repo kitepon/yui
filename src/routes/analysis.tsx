@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   CartesianGrid,
   ComposedChart,
@@ -126,15 +126,13 @@ function paramOrder(series: AnalysisData["series"]) {
   });
 }
 
+const FMT_HM = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
+const FMT_MDH = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit" });
+const FMT_MD = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric" });
+
 function formatTick(t: number, spanMs: number) {
-  return new Date(t).toLocaleString(
-    "ja-JP",
-    spanMs <= 6 * HOUR_MS
-      ? { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" }
-      : spanMs <= 48 * HOUR_MS
-        ? { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit" }
-        : { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric" },
-  );
+  const d = new Date(t);
+  return spanMs <= 6 * HOUR_MS ? FMT_HM.format(d) : spanMs <= 48 * HOUR_MS ? FMT_MDH.format(d) : FMT_MD.format(d);
 }
 
 function formatTimeCaption(from: number, to: number) {
@@ -173,6 +171,11 @@ function DualRange({
   minSpan: number;
   onChange: (start: number, end: number) => void;
 }) {
+  const rafRef = useRef<number | null>(null);
+  const pendingRef = useRef<[number, number] | null>(null);
+  useEffect(() => () => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+  }, []);
   if (!(max > min)) return null;
   const [a, b] = clampWindow(min, max, start, end, minSpan);
   return (
@@ -192,7 +195,14 @@ function DualRange({
           const lo = next[0];
           const hi = next[1];
           if (lo == null || hi == null) return;
-          onChange(...clampWindow(min, max, lo, hi, minSpan));
+          pendingRef.current = clampWindow(min, max, lo, hi, minSpan);
+          if (rafRef.current === null) {
+            rafRef.current = requestAnimationFrame(() => {
+              rafRef.current = null;
+              const v = pendingRef.current;
+              if (v) onChange(v[0], v[1]);
+            });
+          }
         }}
       >
         <Slider.Track className="relative h-1.5 grow rounded-full bg-border">
@@ -298,10 +308,10 @@ export function AnalysisPage() {
     );
   }, [range, seriesIds, autoIds, deviceIds]);
 
-  const paramSeries = paramOrder((data?.series ?? []).filter((s) => s.unit !== "on"));
-  const onSeries = (data?.series ?? []).filter((s) => s.metric === ON_METRIC);
-  const selectedParams = paramSeries.filter((s) => seriesIds?.includes(s.id));
-  const selectedOn = onSeries.filter((s) => deviceIds.includes(s.deviceId));
+  const paramSeries = useMemo(() => paramOrder((data?.series ?? []).filter((s) => s.unit !== "on")), [data]);
+  const onSeries = useMemo(() => (data?.series ?? []).filter((s) => s.metric === ON_METRIC), [data]);
+  const selectedParams = useMemo(() => paramSeries.filter((s) => seriesIds?.includes(s.id)), [paramSeries, seriesIds]);
+  const selectedOn = useMemo(() => onSeries.filter((s) => deviceIds.includes(s.deviceId)), [onSeries, deviceIds]);
   const fromMs = data ? Date.parse(data.from) : 0;
   const toMs = data ? Date.parse(data.to) : 0;
 
@@ -470,6 +480,7 @@ export function AnalysisPage() {
                       dot={false}
                       connectNulls
                       strokeWidth={2}
+                      isAnimationActive={false}
                     />
                   ))}
                   {rightSeries.map((s, i) => (
@@ -484,6 +495,7 @@ export function AnalysisPage() {
                       connectNulls
                       strokeWidth={2}
                       strokeDasharray={s.unit === "lux" ? "4 3" : undefined}
+                      isAnimationActive={false}
                     />
                   ))}
                   {selectedOn.map((s, i) => (
@@ -498,6 +510,7 @@ export function AnalysisPage() {
                       connectNulls
                       strokeWidth={1.5}
                       strokeOpacity={0.7}
+                      isAnimationActive={false}
                     />
                   ))}
                   {overlayEvents.map((ev) => (
@@ -560,27 +573,37 @@ export function AnalysisPage() {
         )}
       </div>
 
-      <section className="mt-8 px-4 pb-6">
-        <p className="text-[11px] tracking-[0.22em] text-faint">LOG</p>
-        <h2 className="mt-1 font-display text-2xl text-fg">記録</h2>
-        <div className="mt-3 space-y-2">
-          {(data?.events ?? []).length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted">この期間の操作はありません。</p>
-          ) : (
-            (data?.events ?? []).map((ev) => (
-              <article key={ev.id} className="rounded-lg border border-border bg-surface px-3 py-2">
-                <p className="text-xs text-faint">{eventTime(ev.ts)}</p>
-                <p className="mt-0.5 text-sm text-fg">
-                  {OUTCOME_LABEL[ev.outcome] ?? ev.outcome}
-                  {ev.automationName ? ` · ${ev.automationName}` : ""}
-                  {ev.deviceName ? ` · ${ev.deviceName}` : ""}
-                </p>
-                {ev.reason ? <p className="mt-0.5 text-xs text-muted">{reasonText(ev.reason, ev.detail, ev.ts)}</p> : null}
-              </article>
-            ))
-          )}
-        </div>
-      </section>
+      <AnalysisEventLog events={data?.events ?? []} />
     </AppShell>
   );
 }
+
+const AnalysisEventLog = memo(function AnalysisEventLog({
+  events,
+}: {
+  events: NonNullable<AnalysisData["events"]>;
+}) {
+  return (
+    <section className="mt-8 px-4 pb-6">
+      <p className="text-[11px] tracking-[0.22em] text-faint">LOG</p>
+      <h2 className="mt-1 font-display text-2xl text-fg">記録</h2>
+      <div className="mt-3 space-y-2">
+        {events.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted">この期間の操作はありません。</p>
+        ) : (
+          events.map((ev) => (
+            <article key={ev.id} className="rounded-lg border border-border bg-surface px-3 py-2">
+              <p className="text-xs text-faint">{eventTime(ev.ts)}</p>
+              <p className="mt-0.5 text-sm text-fg">
+                {OUTCOME_LABEL[ev.outcome] ?? ev.outcome}
+                {ev.automationName ? ` · ${ev.automationName}` : ""}
+                {ev.deviceName ? ` · ${ev.deviceName}` : ""}
+              </p>
+              {ev.reason ? <p className="mt-0.5 text-xs text-muted">{reasonText(ev.reason, ev.detail, ev.ts)}</p> : null}
+            </article>
+          ))
+        )}
+      </div>
+    </section>
+  );
+});

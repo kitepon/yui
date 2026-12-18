@@ -32,6 +32,9 @@ public sealed class Account : IRequestSigner
 	private readonly Keyholes keyholes;
 	public LocalForm Local { get; }
 	public YuiApi Api { get; }
+	public HomeStore Home { get; }
+	// Ready is remembered so the paid-date report does not ask keys/me again right after the launch check; NoEntry is never kept.
+	private bool ready;
 
 	private Account(Context context)
 	{
@@ -39,6 +42,14 @@ public sealed class Account : IRequestSigner
 		// Play stays null: this phone checks its own store only (Mint, 0.28.0).
 		Local = new LocalForm(context, WebClientId, new LocalConfig([WebClientId, IosClientId, AppleServicesId, AppId], AppleWeb: new LocalAppleWeb(AppleServicesId, AppleReturnUrl), AppId: AppId), keyholes: new LocalKeyholes(AppId));
 		Api = new YuiApi(new HttpClient(), this, new Uri(Origin));
+		Home = new HomeStore(Api);
+	}
+
+	/// <summary>The device is no longer signed in to its home (sign-out, leave, delete, 401): forget the session and the cached home.</summary>
+	public void Forget()
+	{
+		ready = false;
+		Home.Clear();
 	}
 
 	public string? Header(string method, string url, byte[]? body) => keyholes.Header(method, url, body);
@@ -47,8 +58,11 @@ public sealed class Account : IRequestSigner
 	public async Task<SessionState> StateAsync()
 	{
 		if (keyholes.PublicKey() is null) return SessionState.NoEntry;
-		return await TryMeAsync() is null ? SessionState.NoEntry : SessionState.Ready;
+		ready = await TryMeAsync() is not null;
+		return ready ? SessionState.Ready : SessionState.NoEntry;
 	}
+
+	public async Task<SessionState> CachedStateAsync() => ready ? SessionState.Ready : await StateAsync();
 
 	/// <summary>keys/me where "this key is in no entry" (401, not time_off) is a normal answer: null. Settings and joins use <c>Api.MeAsync</c> directly and see the 401.</summary>
 	private async Task<Me?> TryMeAsync()
@@ -101,6 +115,7 @@ public sealed class Account : IRequestSigner
 	public async Task<KeyholeEntry> SendAddAsync(KeyholeAdd add)
 	{
 		var entry = await keyholes.SendAddAsync(add);
+		Home.Clear();
 		Preferences.Default.Remove(SignedOutKey);
 		return entry;
 	}
@@ -122,6 +137,7 @@ public sealed class Account : IRequestSigner
 	{
 		await TryMeAsync();
 		Local.SignOutLocal();
+		Forget();
 		Preferences.Default.Set(SignedOutKey, true);
 	}
 
@@ -131,6 +147,7 @@ public sealed class Account : IRequestSigner
 		await TryMeAsync(); // offline the library would drop the key and orphan the home on the server (ruling 12 Dec): fail here, keep the sign-in
 		await keyholes.LeaveAsync();
 		Local.SignOutLocal();
+		Forget();
 		Preferences.Default.Remove(SignedOutKey);
 	}
 
@@ -143,6 +160,7 @@ public sealed class Account : IRequestSigner
 		await keyholes.LeaveAsync();
 		keyholes.DeleteKey();
 		Local.SignOutLocal();
+		Forget();
 		Preferences.Default.Remove(SignedOutKey);
 	}
 }

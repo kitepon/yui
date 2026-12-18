@@ -3,7 +3,8 @@ import type { HomeSnapshot } from "./snapshot.ts";
 type ServerHome = HomeSnapshot & { host?: string };
 
 export interface HomeSyncDeps {
-  pull: () => Promise<ServerHome>;
+  /** 304 / 変更なしのときは null を返す。 */
+  pull: () => Promise<ServerHome | null>;
   push: (state: HomeSnapshot) => Promise<ServerHome>;
   /** 画面がいま持っている家。 */
   local: () => HomeSnapshot;
@@ -16,6 +17,18 @@ export interface HomeSyncDeps {
 }
 
 const PUSH_DELAY_MS = 800;
+
+// Phase-3 F6: server-originated snapshot/local updates (runCommand, runScene, serverSync)
+// wrap their store writes with runWithoutPush so they do not schedule a spurious op=push.
+let externalApplyingDepth = 0;
+export function runWithoutPush<T>(fn: () => T): T {
+  externalApplyingDepth++;
+  try {
+    return fn();
+  } finally {
+    externalApplyingDepth--;
+  }
+}
 
 function hasCredential(credentials: HomeSnapshot["credentials"]) {
   return Object.values(credentials).some((v) => typeof v === "string" && v.trim());
@@ -44,7 +57,7 @@ export function startHomeSync(deps: HomeSyncDeps) {
     const startedRevision = revision;
     try {
       const snap = await deps.pull();
-      if (ignore || dirty || revision !== startedRevision) return;
+      if (!snap || ignore || dirty || revision !== startedRevision) return;
       if (snap.pairPin) deps.setPin(snap.pairPin);
       const local = deps.local();
       const serverHasLife =
@@ -91,11 +104,42 @@ export function startHomeSync(deps: HomeSyncDeps) {
     }, PUSH_DELAY_MS);
   };
 
-  void pull();
-  const poll = setInterval(() => void pull(), deps.refreshMs);
+  const isHidden = () =>
+    typeof document !== "undefined" && document.visibilityState === "hidden";
+
+  let poll: ReturnType<typeof setInterval> | undefined;
+  const startPolling = () => {
+    if (poll !== undefined) return;
+    poll = setInterval(() => {
+      if (!isHidden()) void pull();
+    }, deps.refreshMs);
+  };
+  const stopPolling = () => {
+    if (poll === undefined) return;
+    clearInterval(poll);
+    poll = undefined;
+  };
+
+  // Phase-3 F5: pause 2s polling while the tab is hidden and pull immediately on return.
+  const onVisibility = () => {
+    if (ignore) return;
+    if (isHidden()) {
+      stopPolling();
+    } else {
+      void pull();
+      startPolling();
+    }
+  };
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibility);
+  }
+  if (!isHidden()) {
+    void pull();
+    startPolling();
+  }
 
   const unsub = deps.subscribe(() => {
-    if (applying) return;
+    if (applying || externalApplyingDepth > 0) return;
     revision++;
     dirty = true;
     if (!pushing) schedulePush();
@@ -103,7 +147,10 @@ export function startHomeSync(deps: HomeSyncDeps) {
 
   return () => {
     ignore = true;
-    clearInterval(poll);
+    stopPolling();
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", onVisibility);
+    }
     clearTimeout(pushTimer);
     unsub();
   };

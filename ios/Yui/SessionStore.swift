@@ -50,6 +50,12 @@ final class SessionStore: ObservableObject {
     @Published var openedLink: String?
     private var updatesTask: Task<Void, Never>?
     private var homeRevision = 0
+    /// F5: the ETag and bytes of the last polled `GET /api/home`, valid only while `homeRevision` is unchanged.
+    private var homeTag: (revision: Int, etag: String?, bytes: Data)?
+    /// F18: each range's last analysis and when it arrived (sensors tick every 60 s).
+    private var analysisCache: [Int: (data: AnalysisData, at: Date)] = [:]
+    private var analysisRevision = 0
+    static let analysisFreshSeconds: TimeInterval = 60
     static var mayReportInBackground: Bool {
         !UserDefaults.standard.bool(forKey: "yui.signedOutLocally")
             && UserDefaults.standard.string(forKey: "yui.pendingClaimEntry") == nil
@@ -151,8 +157,7 @@ final class SessionStore: ObservableObject {
             home = try await YuiClient.shared.home()
             phase = .ready
             pendingClaimEntry = nil
-            await reportPaidUntil()
-            await loadProducts()
+            // F15: the paid-date report and products run from RootView's foreground cycle, outside `busy`.
         } catch YuiError.unauthorized {
             lostEntry()
         } catch {
@@ -246,11 +251,15 @@ final class SessionStore: ObservableObject {
     func refreshHomeIfIdle() async {
         guard !busy, isLoggedIn else { return }
         let revision = homeRevision
+        let tag = homeTag?.revision == revision ? homeTag : nil
         do {
-            let snapshot = try await YuiClient.shared.home()
+            let read = try await YuiClient.shared.home(ifNoneMatch: tag?.etag, previous: tag?.bytes)
             guard !Task.isCancelled, isLoggedIn, !busy, homeRevision == revision else { return }
-            home = snapshot
             homeRefreshError = nil
+            // F5: 304 or the same bytes leave `home` untouched, so SwiftUI does not re-render every poll.
+            guard case .changed(let snapshot, let etag, let bytes) = read else { return }
+            home = snapshot
+            homeTag = (revision, etag, bytes)
         } catch {
             guard !Task.isCancelled, isLoggedIn, homeRevision == revision else { return }
             if case YuiError.unauthorized = error { lostEntry() }
@@ -346,15 +355,30 @@ final class SessionStore: ObservableObject {
         }
     }
 
-    func loadAnalysis(days: Int) async {
+    /// F18/F29: the shown analysis stays while a newer one loads; a range read within 60 s is reused unless `force` (pull to refresh, retry).
+    func loadAnalysis(days: Int, force: Bool = false) async {
         guard isLoggedIn else { return }
+        if !force, let cached = analysisCache[days], Date().timeIntervalSince(cached.at) < Self.analysisFreshSeconds {
+            analysisRevision += 1 // a slower read of another range must not replace this one
+            analysis = cached.data
+            analysisError = nil
+            analysisLoading = false
+            return
+        }
+        analysisRevision += 1
+        let revision = analysisRevision
         analysisLoading = true
-        analysisError = nil
-        analysis = nil
-        defer { analysisLoading = false }
+        defer { if analysisRevision == revision { analysisLoading = false } }
         do {
-            analysis = try await YuiClient.shared.analysis(days: days)
+            let data = try await YuiClient.shared.analysis(days: days)
+            guard analysisRevision == revision, isLoggedIn else { return }
+            analysis = data
+            analysisCache[days] = (data, Date())
+            analysisError = nil
+        } catch is CancellationError {
+        } catch let failure as URLError where failure.code == .cancelled {
         } catch {
+            guard analysisRevision == revision else { return }
             if case YuiError.unauthorized = error { lostEntry() }
             analysisError = Self.words(error)
         }
@@ -510,6 +534,9 @@ final class SessionStore: ObservableObject {
 
     private func forget() {
         homeRevision += 1
+        homeTag = nil
+        analysisCache = [:]
+        analysisRevision += 1
         homeRefreshError = nil
         home = nil
         role = nil
@@ -564,6 +591,7 @@ final class SessionStore: ObservableObject {
     /// One settings action at a time: its spinner (`pending`) and its error (`actionErrors`) belong to the button pressed.
     @discardableResult
     private func act(_ id: String, _ work: () async throws -> Void) async -> Bool {
+        homeRevision += 1 // F5: an action may write `home`; the polled tag no longer matches what is shown
         pending = id
         busy = true
         actionErrors[id] = nil

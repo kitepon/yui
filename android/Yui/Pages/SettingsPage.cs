@@ -110,7 +110,7 @@ public sealed class SettingsPage : ContentPage
 		{
 			role = (await Account.Current.Api.MeAsync()).Role;
 			ApplyRole(role == "parent" ? "この端末は管理端末です。" : role == "child" ? "この端末は追加端末です。" : "この端末の役割を確認できませんでした。");
-			home = await Account.Current.Api.HomeAsync();
+			home = await Account.Current.Home.RefreshAsync();
 			ShowConnectors(home);
 		});
 		if (role is not ("parent" or "child")) roleStatus.Text = "この端末の役割を確認できませんでした。";

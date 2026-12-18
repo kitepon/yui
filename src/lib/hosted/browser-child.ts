@@ -90,14 +90,46 @@ export function hostedBrowserErrorMessage(err: unknown): string {
   }
 }
 
-export async function hostedBrowserMe(): Promise<{ entry: string; role: "parent" | "child" } | null> {
+// Phase-3 F13: cache hosted browser me() in module memory so tab switches render
+// immediately without firing POST /api/keys/me on every RequireAuth mount.
+let cachedMe: { entry: string; role: "parent" | "child" } | null = null;
+let cachedMeAt = 0;
+let inflightMe: Promise<{ entry: string; role: "parent" | "child" } | null> | null = null;
+const ME_CACHE_TTL_MS = 30_000;
+
+export function getCachedHostedBrowserMe(): { entry: string; role: "parent" | "child" } | null {
+  return cachedMe;
+}
+
+export function clearHostedBrowserMeCache(): void {
+  cachedMe = null;
+  cachedMeAt = 0;
+  inflightMe = null;
+}
+
+export async function hostedBrowserMe(force = false): Promise<{ entry: string; role: "parent" | "child" } | null> {
   if (!HOSTED_WEB_ENABLED || typeof window === "undefined") return null;
-  try {
-    const dev = await getDevice();
-    return (await dev.me()) ?? null;
-  } catch {
-    return null;
+  if (!force && cachedMe && Date.now() - cachedMeAt < ME_CACHE_TTL_MS) {
+    return cachedMe;
   }
+  if (!inflightMe) {
+    inflightMe = (async () => {
+      try {
+        const dev = await getDevice();
+        const me = (await dev.me()) ?? null;
+        cachedMe = me;
+        cachedMeAt = me ? Date.now() : 0;
+        return me;
+      } catch {
+        cachedMe = null;
+        cachedMeAt = 0;
+        return null;
+      } finally {
+        inflightMe = null;
+      }
+    })();
+  }
+  return inflightMe;
 }
 
 export async function hostedBrowserStartRequest(provider: "google" | "apple"): Promise<void> {
@@ -134,6 +166,7 @@ export async function hostedSignedHeaders(
 }
 
 export async function hostedBrowserSignOut(): Promise<void> {
+  clearHostedBrowserMeCache();
   if (!HOSTED_WEB_ENABLED || typeof window === "undefined") return;
   try {
     const dev = await getDevice();

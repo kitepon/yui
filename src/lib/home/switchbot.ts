@@ -186,21 +186,36 @@ export function switchbotToDevices(list: SbDevice[]): Device[] {
 }
 
 /** 保存済みの Meter など、センサーの status だけ取り直す。一覧の全件同期はしない。 */
-export async function switchbotRefreshSensors(token: string, secret: string, devices: Device[]) {
+export async function switchbotRefreshSensors(
+  token: string,
+  secret: string,
+  devices: Device[],
+  signal?: AbortSignal,
+) {
   const sensors = devices.filter((d) => d.connector === "switchbot" && d.kind === "sensor");
   if (!sensors.length) return devices;
-  await fillSwitchbotStatus(token, secret, sensors);
+  await fillSwitchbotStatus(token, secret, sensors, signal);
   return devices;
 }
 
-async function fillSwitchbotStatus(token: string, secret: string, devices: Device[]) {
+async function fillSwitchbotStatus(
+  token: string,
+  secret: string,
+  devices: Device[],
+  signal?: AbortSignal,
+) {
   const pending = devices.filter((d) => !d.id.startsWith("switchbot-ir:"));
   for (let i = 0; i < pending.length; i += 5) {
     const chunk = pending.slice(i, i + 5);
     await Promise.all(
       chunk.map(async (d) => {
         try {
-          const status = await sb<Record<string, unknown>>(token, secret, `/devices/${d.nativeId}/status`);
+          const status = await sb<Record<string, unknown>>(
+            token,
+            secret,
+            `/devices/${d.nativeId}/status`,
+            signal ? { signal } : undefined,
+          );
           Object.assign(d, applySwitchbotStatus(d, status));
         } catch {
           /* 状態が取れない機種もある。一覧の kind はそのまま。 */

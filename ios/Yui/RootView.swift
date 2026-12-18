@@ -3,6 +3,8 @@ import SwiftUI
 struct RootView: View {
     @StateObject private var session = SessionStore()
     @Environment(\.scenePhase) private var scenePhase
+    /// F15: counts returns from the background; Control Center, sheets, Split View and Mac window switches stay inactive and do not count.
+    @State private var foregrounds = 0
 
     var body: some View {
         Group {
@@ -29,8 +31,9 @@ struct RootView: View {
         }
         .task { await session.resume() }
         .onOpenURL { session.openedLink = $0.absoluteString }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase) { old, phase in
             if phase == .background { PaidUntil.scheduleRefresh() }
+            if ForegroundCycle.starts(from: old, to: phase) { foregrounds += 1 }
         }
         .sheet(isPresented: Binding(
             get: { session.isLoggedIn && session.role == .parent && session.openedLink != nil },
@@ -40,11 +43,14 @@ struct RootView: View {
         }
         .task(id: HomeRefreshTask(ready: session.isLoggedIn, active: scenePhase == .active)) {
             guard scenePhase == .active && session.isLoggedIn else { return }
+            await session.refreshWhileActive()
+        }
+        .task(id: ForegroundCycle(ready: session.isLoggedIn, foregrounds: foregrounds)) {
+            guard session.isLoggedIn else { return }
+            // Launch (or entering the home) and each return from the background: restate the date this device holds.
             await session.refreshRole()
-            // Launch and foreground: restate the date this device holds, then keep the home fresh.
             await session.reportPaidUntil()
             await session.loadProducts()
-            await session.refreshWhileActive()
         }
     }
 }
@@ -52,4 +58,11 @@ struct RootView: View {
 private struct HomeRefreshTask: Equatable {
     let ready: Bool
     let active: Bool
+}
+
+struct ForegroundCycle: Equatable {
+    let ready: Bool
+    let foregrounds: Int
+
+    static func starts(from old: ScenePhase, to new: ScenePhase) -> Bool { old == .background && new == .active }
 }

@@ -15,7 +15,20 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public Task<HomeSnapshot> HomeAsync() => Send<HomeSnapshot>(HttpMethod.Get, "/api/home");
+    // The library's Keyholes was only ever called from the UI thread; signing now runs on the pool, so keep it one at a time.
+    private readonly object signLock = new();
+
+    /// <summary>What the server answered to GET /api/home: the snapshot with its ETag and exact bytes, or null Snapshot for 304 Not Modified.</summary>
+    public sealed record HomeReply(HomeSnapshot? Snapshot, string? ETag, byte[] Raw);
+
+    public Task<HomeSnapshot> HomeAsync(CancellationToken ct = default) => Send<HomeSnapshot>(HttpMethod.Get, "/api/home", ct: ct);
+
+    /// <summary>GET /api/home with If-None-Match when <paramref name="etag"/> is known; the server answers 304 when nothing changed.</summary>
+    public async Task<HomeReply> HomeIfChangedAsync(string? etag, CancellationToken ct = default)
+    {
+        var r = await Exchange(HttpMethod.Get, "/api/home", null, etag, ct).ConfigureAwait(false);
+        return r.NotModified ? new(null, etag, []) : new(JsonSerializer.Deserialize<HomeSnapshot>(r.Content, Json)!, r.ETag, r.Content);
+    }
     public Task<HomeSnapshot> ControlAsync(string deviceId, object patch) => Send<HomeSnapshot>(HttpMethod.Post, "/api/home", new { op = "control", deviceId, patch });
     public Task<HomeSnapshot> PlaySceneAsync(string sceneId) => Send<HomeSnapshot>(HttpMethod.Post, "/api/home", new { op = "scene", sceneId });
     public Task<HomeSnapshot> SyncAsync(string brand) => Send<HomeSnapshot>(HttpMethod.Post, "/api/home", new { op = "sync", brand });
@@ -46,11 +59,11 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
     public Task<HomeSnapshot> RemoveGroupAsync(string groupId) => OpAsync("group-remove", new { groupId });
 
     /// <summary>The device readings and automation events of the last <paramref name="days"/> days (<c>GET /api/analysis</c>).</summary>
-    public Task<AnalysisData> AnalysisAsync(int days)
+    public Task<AnalysisData> AnalysisAsync(int days, CancellationToken ct = default)
     {
         var to = DateTimeOffset.UtcNow;
         static string Iso(DateTimeOffset t) => Uri.EscapeDataString(t.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'"));
-        return Send<AnalysisData>(HttpMethod.Get, $"/api/analysis?from={Iso(to.AddDays(-days))}&to={Iso(to)}");
+        return Send<AnalysisData>(HttpMethod.Get, $"/api/analysis?from={Iso(to.AddDays(-days))}&to={Iso(to)}", ct: ct);
     }
 
     /// <summary>States the paid date in epoch milliseconds; the server keeps the later of the stored and the stated.</summary>
@@ -88,40 +101,48 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
         catch (YuiApiException e) when (e.Status == 404) { }
     }
 
-    private async Task<T> Send<T>(HttpMethod method, string path, object? body = null)
+    private readonly record struct Reply(bool NotModified, string? ETag, byte[] Content);
+
+    // Every await is ConfigureAwait(false): signing, the wait and the JSON parse all stay off the UI thread.
+    private async Task<T> Send<T>(HttpMethod method, string path, object? body = null, CancellationToken ct = default)
+        => JsonSerializer.Deserialize<T>((await Exchange(method, path, body, null, ct).ConfigureAwait(false)).Content, Json)!;
+
+    private async Task<Reply> Exchange(HttpMethod method, string path, object? body, string? ifNoneMatch, CancellationToken ct)
     {
         var bytes = body is null ? null : JsonSerializer.SerializeToUtf8Bytes(body, Json);
         var url = new Uri(origin, path);
         for (var attempt = 0; ; attempt++)
         {
-            var header = signer.Header(method.Method, url.ToString(), bytes) ?? throw new YuiApiException(401, "この端末にはログインの鍵がありません");
+            var header = await Task.Run(() => { lock (signLock) return signer.Header(method.Method, url.ToString(), bytes); }, ct).ConfigureAwait(false)
+                ?? throw new YuiApiException(401, "この端末にはログインの鍵がありません");
             using var request = new HttpRequestMessage(method, url);
             request.Headers.TryAddWithoutValidation("Login-Billing-Key", header);
             request.Headers.TryAddWithoutValidation("Accept", "application/json");
+            if (ifNoneMatch is not null) request.Headers.TryAddWithoutValidation("If-None-Match", ifNoneMatch);
             if (bytes is not null)
             {
                 request.Content = new ByteArrayContent(bytes);
                 request.Content.Headers.ContentType = new("application/json");
             }
             // Android's handler throws WebException (not HttpRequestException) when DNS or the link is down; one type for the screens to catch.
-            using var response = await SendOnceAsync(request);
-            var text = await response.Content.ReadAsStringAsync();
+            using var response = await SendOnceAsync(request, ct).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.NotModified && ifNoneMatch is not null) return new(true, ifNoneMatch, []);
+            var content = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+            if (response.IsSuccessStatusCode) return new(false, response.Headers.ETag?.ToString(), content);
+            var text = System.Text.Encoding.UTF8.GetString(content);
             if (response.StatusCode == HttpStatusCode.Unauthorized && attempt == 0 && TimeOffNow(text) is { } now)
             {
-                signer.UseServerTime(now);
+                lock (signLock) signer.UseServerTime(now);
                 continue;
             }
-            if (!response.IsSuccessStatusCode) {
-                var code = ErrorCode(text);
-                throw new YuiApiException((int)response.StatusCode, Japanese(code, (int)response.StatusCode), code);
-            }
-            return JsonSerializer.Deserialize<T>(text, Json)!;
+            var code = ErrorCode(text);
+            throw new YuiApiException((int)response.StatusCode, Japanese(code, (int)response.StatusCode), code);
         }
     }
 
-    private async Task<HttpResponseMessage> SendOnceAsync(HttpRequestMessage request)
+    private async Task<HttpResponseMessage> SendOnceAsync(HttpRequestMessage request, CancellationToken ct)
     {
-        try { return await http.SendAsync(request); }
+        try { return await http.SendAsync(request, ct).ConfigureAwait(false); }
         catch (WebException e) { throw new HttpRequestException(e.Message, e); }
     }
 

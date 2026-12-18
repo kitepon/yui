@@ -317,6 +317,14 @@ export async function saveDeviceGroupStates(
   return saved;
 }
 
+/** Phase-3 F5: read id + updated_at without decrypting credentials or parsing body_json (for ETag / 304). */
+export function readHomeMeta(ownerUserId: string): { id: string; updatedAt: string } | null {
+  const row = getSqlite()
+    .prepare("SELECT id, updated_at FROM homes WHERE owner_user_id = ?")
+    .get(ownerUserId) as { id: string; updated_at: string } | undefined;
+  return row ? { id: row.id, updatedAt: row.updated_at } : null;
+}
+
 /** 読取開始後に状態が更新された機器と、読み飛ばした機器の実状態を上書きしない。 */
 export async function saveDeviceReadings(homeId: string, before: Device[], after: Device[], extra: Partial<Pick<HomeSnapshot, "climate">> = {}): Promise<HomeSnapshot> {
   const cur = readHomeRecord(homeId);
@@ -330,7 +338,11 @@ export async function saveDeviceReadings(homeId: string, before: Device[], after
     return { ...device, ...deviceStateChanges(prev, read) };
   });
   const additions = after.filter((device) => !baseline.has(device.id) && !cur.snap.devices.some((current) => current.id === device.id));
-  const saved = withOverrides({ ...cur.snap, ...extra, devices: [...devices, ...additions], savedAt: new Date().toISOString() });
+  const nextDevices = [...devices, ...additions];
+  const candidate = withOverrides({ ...cur.snap, ...extra, devices: nextDevices });
+  // Phase-3 F7: skip row rewrite + re-encryption when nothing actually changed.
+  if (isDeepStrictEqual(bodyOf(candidate), bodyOf(cur.snap))) return cur.snap;
+  const saved = { ...candidate, savedAt: new Date().toISOString() };
   persistRow(homeId, cur.ownerUserId, saved);
   return saved;
 }

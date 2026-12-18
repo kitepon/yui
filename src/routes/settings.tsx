@@ -9,6 +9,7 @@ import { UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { createAlexaLinkCode, exportAccountData, saveCredentials, serverSync } from "@/lib/home/control-client";
 import { useHome } from "@/lib/home/store";
+import { runWithoutPush } from "@/lib/home/home-sync";
 import type { HomeSnapshot } from "@/lib/home/snapshot";
 import { recentDeviceLan, type Brand, type Device } from "@/lib/home/types";
 import { useHomeHydrated } from "@/lib/home/use-hydrated";
@@ -268,7 +269,7 @@ export function SettingsPage() {
             run("nature", async () => {
               await saveCredentials(useHome.getState().credentials);
               const snap = await serverSync("nature");
-              applySnapshot(snap);
+              runWithoutPush(() => applySnapshot(snap));
               toast.success(`Remo ${snap.connectors.nature.deviceCount}台を取り込みました`);
             })
           }
@@ -295,7 +296,7 @@ export function SettingsPage() {
             run("switchbot", async () => {
               await saveCredentials(useHome.getState().credentials);
               const snap = await serverSync("switchbot");
-              applySnapshot(snap);
+              runWithoutPush(() => applySnapshot(snap));
               toast.success(`SwitchBot ${snap.connectors.switchbot.deviceCount}台を取り込みました`);
             })
           }
@@ -328,7 +329,7 @@ export function SettingsPage() {
             onSync={() =>
               run("daikin", async () => {
                 const snap = await serverSync("daikin");
-                applySnapshot(snap);
+                runWithoutPush(() => applySnapshot(snap));
                 toast.success(`ダイキン ${snap.connectors.daikin.deviceCount}台を取り込みました`);
               })
             }
@@ -348,7 +349,7 @@ export function SettingsPage() {
             onSync={() =>
               run("odelec", async () => {
                 const snap = await serverSync("odelec");
-                applySnapshot(snap);
+                runWithoutPush(() => applySnapshot(snap));
                 toast.success(`オーデリック ${snap.connectors.odelec.deviceCount}台を取り込みました`);
               })
             }
@@ -368,7 +369,7 @@ export function SettingsPage() {
             run("smartlife", async () => {
               await saveCredentials(useHome.getState().credentials);
               const snap = await serverSync("smartlife");
-              applySnapshot(snap);
+              runWithoutPush(() => applySnapshot(snap));
               toast.success(`Smart Life ${snap.connectors.smartlife.deviceCount}台を取り込みました`);
             })
           }

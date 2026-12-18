@@ -155,7 +155,7 @@ export async function executeScene(
   const scene = snap.scenes.find((s) => s.id === sceneId);
   if (!scene) throw new Error("場面がありません");
   const log: DeviceLog = { source, waveId: newWaveId() };
-  let cur = snap;
+  const targets: Array<{ device: Device; patch: Partial<Device> }> = [];
   for (const device of snap.devices) {
     let patch: Partial<Device> = {};
     let hit = false;
@@ -168,12 +168,36 @@ export async function executeScene(
     if (!hit) continue;
     // Never unlock physical door locks via Alexa scenes; only Alexa.LockController.Unlock may unlock (SEC-133).
     if (source === "alexa" && device.kind === "lock" && patch.on === false) continue;
-    try {
-      cur = await executeDevice(homeId, cur, device, patch, log);
-    } catch {
-      /* continue */
-    }
+    targets.push({ device, patch });
   }
+  // Phase-3 F12: execute independent connectors concurrently while keeping shared hubs
+  // (Nature Remo IR, Odelic bridge, SwitchBot BLE) serialized per hub.
+  const groups = new Map<string, Array<{ device: Device; patch: Partial<Device> }>>();
+  for (const t of targets) {
+    const key =
+      t.device.connector === "nature" || t.device.brand === "nature"
+        ? "hub:nature"
+        : t.device.brand === "odelec"
+          ? "hub:odelec"
+          : t.device.connector === "switchbot" && t.device.kind === "bot"
+            ? "hub:switchbot-ble"
+            : `dev:${t.device.id}`;
+    const list = groups.get(key) ?? [];
+    list.push(t);
+    groups.set(key, list);
+  }
+  await Promise.all(
+    [...groups.values()].map(async (list) => {
+      let cur = snap;
+      for (const { device, patch } of list) {
+        try {
+          cur = await executeDevice(homeId, cur, device, patch, log);
+        } catch {
+          /* continue */
+        }
+      }
+    }),
+  );
   return saveHomeRecord(homeId, { lastScene: sceneId });
 }
 

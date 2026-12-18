@@ -8,6 +8,20 @@ struct YuiClient {
         try await send(path: "/api/home", method: "GET")
     }
 
+    enum HomeRead {
+        case unchanged
+        case changed(HomeSnapshot, etag: String?, bytes: Data)
+    }
+
+    /// F5: the polled home. A 304 to `If-None-Match`, or a body identical to `previous`, is `.unchanged`.
+    func home(ifNoneMatch etag: String?, previous: Data?) async throws -> HomeRead {
+        let (data, response) = try await exchange(
+            path: "/api/home", method: "GET", headers: etag.map { ["If-None-Match": $0] } ?? [:])
+        let code = response?.statusCode ?? 0
+        if code == 304 || (code == 200 && data == previous) { return .unchanged }
+        return .changed(try decode(data, code), etag: response?.value(forHTTPHeaderField: "ETag"), bytes: data)
+    }
+
     /// States the end of the subscription this device holds; the server keeps the later date. Answers the stored date.
     func statePaidUntil(_ date: Date) async throws -> Date? {
         let response: PaidUntilResponse = try await send(
@@ -143,6 +157,13 @@ struct YuiClient {
     /// A call signed with the library's Login-Billing-Key. On 401 time_off the server's clock is taken and the same call is signed once more.
     /// Answers the body and the status; the callers turn a status into their own words.
     private func sendRaw(path: String, method: String, body: [String: Any]? = nil) async throws -> (Data, Int) {
+        let (data, response) = try await exchange(path: path, method: method, body: body)
+        return (data, response?.statusCode ?? 0)
+    }
+
+    private func exchange(
+        path: String, method: String, body: [String: Any]? = nil, headers: [String: String] = [:]
+    ) async throws -> (Data, HTTPURLResponse?) {
         guard let url = URL(string: origin.absoluteString + path) else {
             throw YuiError.message("URL が不正です")
         }
@@ -151,7 +172,10 @@ struct YuiClient {
             var request = URLRequest(url: url)
             request.httpShouldHandleCookies = false
             request.httpMethod = method
+            // F5: the URL cache would answer a conditional GET itself; the app keeps its own ETag.
+            if !headers.isEmpty { request.cachePolicy = .reloadIgnoringLocalCacheData }
             request.setValue("application/json", forHTTPHeaderField: "Accept")
+            for (field, value) in headers { request.setValue(value, forHTTPHeaderField: field) }
             if body != nil {
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
                 request.httpBody = bytes
@@ -159,14 +183,15 @@ struct YuiClient {
             if let value = await Hosted.shared.header(method: method, url: url, body: bytes) {
                 request.setValue(value, forHTTPHeaderField: "Login-Billing-Key")
             }
-            let (data, response) = try await URLSession.shared.data(for: request)
-            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let (data, received) = try await URLSession.shared.data(for: request)
+            let response = received as? HTTPURLResponse
+            let code = response?.statusCode ?? 0
             if attempt == 0, code == 401, let off = try? JSONDecoder().decode(TimeOff.self, from: data),
                off.error == "time_off", let now = off.now {
                 await Hosted.shared.useServerTime(now)
                 continue
             }
-            return (data, code)
+            return (data, response)
         }
         throw YuiError.unauthorized
     }

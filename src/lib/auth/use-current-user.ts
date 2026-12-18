@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { HOSTED_WEB_ENABLED, hostedBrowserMe } from "../hosted/browser-child";
+import { getCachedHostedBrowserMe, HOSTED_WEB_ENABLED, hostedBrowserMe } from "../hosted/browser-child";
 import { authClient, authEnabled } from "./client";
 
 /** Normalized user shape used across the app, auth on or off. */
@@ -57,7 +57,22 @@ export type CurrentUserState = {
  * call keeps a stable hook order across every render of a given component.
  */
 function useHostedBrowserUserState(): CurrentUserState {
-  const [state, setState] = useState<CurrentUserState>({ user: null, isPending: true });
+  const [state, setState] = useState<CurrentUserState>(() => {
+    const cached = getCachedHostedBrowserMe();
+    if (cached) {
+      return {
+        user: {
+          id: cached.entry,
+          displayName: "結（ブラウザ）",
+          primaryEmail: null,
+          profileImageUrl: null,
+          isDevFallback: false,
+        },
+        isPending: false,
+      };
+    }
+    return { user: null, isPending: true };
+  });
   useEffect(() => {
     let active = true;
     void hostedBrowserMe().then((me) => {

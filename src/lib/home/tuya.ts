@@ -63,11 +63,13 @@ async function tuyaGet<T>(
   secret: string,
   path: string,
   accessToken = "",
+  signal?: AbortSignal,
 ): Promise<T> {
   const t = Date.now().toString();
   const nonce = randomUUID();
   const sig = sign(secret, accessId, t, nonce, "GET", path, accessToken);
   const res = await fetch(`${host}${path}`, {
+    signal,
     headers: {
       client_id: accessId,
       sign: sig,
@@ -84,7 +86,9 @@ async function tuyaGet<T>(
     throw new Error(`Tuya: HTTP ${res.status}`);
   }
   if (!json.success) {
-    throw new Error(explainTuya(json.code, json.msg));
+    const err = new Error(explainTuya(json.code, json.msg)) as Error & { tuyaCode?: number };
+    err.tuyaCode = json.code;
+    throw err;
   }
   return json.result;
 }
@@ -96,6 +100,7 @@ async function tuyaPost<T>(
   path: string,
   accessToken: string,
   payload: unknown,
+  signal?: AbortSignal,
 ): Promise<T> {
   const t = Date.now().toString();
   const nonce = randomUUID();
@@ -103,6 +108,7 @@ async function tuyaPost<T>(
   const sig = sign(secret, accessId, t, nonce, "POST", path, accessToken, body);
   const res = await fetch(`${host}${path}`, {
     method: "POST",
+    signal,
     headers: {
       client_id: accessId,
       sign: sig,
@@ -121,13 +127,41 @@ async function tuyaPost<T>(
     throw new Error(`Tuya: HTTP ${res.status}`);
   }
   if (!json.success) {
-    throw new Error(explainTuya(json.code, json.msg));
+    const err = new Error(explainTuya(json.code, json.msg)) as Error & { tuyaCode?: number };
+    err.tuyaCode = json.code;
+    throw err;
   }
   return json.result;
 }
 
-async function getToken(host: string, accessId: string, secret: string) {
-  return tuyaGet<{ access_token: string }>(host, accessId, secret, "/v1.0/token?grant_type=1");
+// Phase-3 F9: cache Tuya access token per (host, accessId, secret) in memory until expiry.
+const tokenCache = new Map<string, { token: string; expiresAt: number }>();
+
+function tokenCacheKey(host: string, accessId: string, secret: string): string {
+  return `${host}\0${accessId}\0${createHash("sha256").update(secret).digest("hex").slice(0, 16)}`;
+}
+
+async function getToken(host: string, accessId: string, secret: string, signal?: AbortSignal) {
+  const key = tokenCacheKey(host, accessId, secret);
+  const cached = tokenCache.get(key);
+  if (cached && Date.now() < cached.expiresAt) {
+    return { access_token: cached.token };
+  }
+  const res = await tuyaGet<{ access_token: string; expire_time?: number }>(
+    host,
+    accessId,
+    secret,
+    "/v1.0/token?grant_type=1",
+    "",
+    signal,
+  );
+  const ttlMs = Math.max(60_000, ((res.expire_time ?? 7200) - 60) * 1000);
+  tokenCache.set(key, { token: res.access_token, expiresAt: Date.now() + ttlMs });
+  return { access_token: res.access_token };
+}
+
+function invalidateToken(host: string, accessId: string, secret: string) {
+  tokenCache.delete(tokenCacheKey(host, accessId, secret));
 }
 
 type RawDevice = {
@@ -572,23 +606,56 @@ async function refreshTuyaSensorStatus(
   secret: string,
   token: string,
   devices: Device[],
+  signal?: AbortSignal,
 ): Promise<Error[]> {
   const errors: Error[] = [];
   const pending = tuyaSensorsOf(devices);
-  for (let i = 0; i < pending.length; i += 5) {
-    const chunk = pending.slice(i, i + 5);
-    await Promise.all(
-      chunk.map(async (d) => {
-        try {
-          const raw = await tuyaGet<unknown>(host, accessId, secret, `/v1.0/iot-03/devices/${d.nativeId}/status`, token);
-          const status = asStatusList(raw);
-          if (status.length) applyReadings(d, status);
-        } catch (err) {
-          const e = err instanceof Error ? err : new Error(String(err));
-          errors.push(new Error(`${d.name}: ${e.message}`));
+  // Phase-3 F9: batch sensor status up to 20 devices per request, falling back per device on batch error.
+  for (let i = 0; i < pending.length; i += 20) {
+    const chunk = pending.slice(i, i + 20);
+    const ids = chunk.map((d) => d.nativeId).filter(Boolean).join(",");
+    try {
+      const batch = await tuyaGet<Array<{ id?: string; status?: unknown }>>(
+        host,
+        accessId,
+        secret,
+        `/v1.0/iot-03/devices/status?device_ids=${encodeURIComponent(ids)}`,
+        token,
+        signal,
+      );
+      if (Array.isArray(batch)) {
+        const byId = new Map(batch.map((item) => [item.id, asStatusList(item.status)]));
+        for (const d of chunk) {
+          const status = byId.get(d.nativeId);
+          if (status?.length) applyReadings(d, status);
         }
-      }),
-    );
+        continue;
+      }
+    } catch {
+      /* fallback to per-device status */
+    }
+    for (let j = 0; j < chunk.length; j += 5) {
+      const sub = chunk.slice(j, j + 5);
+      await Promise.all(
+        sub.map(async (d) => {
+          try {
+            const raw = await tuyaGet<unknown>(
+              host,
+              accessId,
+              secret,
+              `/v1.0/iot-03/devices/${d.nativeId}/status`,
+              token,
+              signal,
+            );
+            const status = asStatusList(raw);
+            if (status.length) applyReadings(d, status);
+          } catch (err) {
+            const e = err instanceof Error ? err : new Error(String(err));
+            errors.push(new Error(`${d.name}: ${e.message}`));
+          }
+        }),
+      );
+    }
   }
   return errors;
 }
@@ -599,13 +666,14 @@ export async function tuyaRefreshSensors(
   secret: string,
   region: string,
   devices: Device[],
+  signal?: AbortSignal,
 ): Promise<{ errors: Error[] }> {
   const dc = TUYA_REGIONS.find((r) => r.id === region);
   if (!dc || !accessId.trim() || !secret.trim()) return { errors: [] };
   const sensors = tuyaSensorsOf(devices.filter((d) => d.connector === "smartlife"));
   if (!sensors.length) return { errors: [] };
-  const token = await getToken(dc.host, accessId, secret);
-  const errors = await refreshTuyaSensorStatus(dc.host, accessId, secret, token.access_token, sensors);
+  const token = await getToken(dc.host, accessId, secret, signal);
+  const errors = await refreshTuyaSensorStatus(dc.host, accessId, secret, token.access_token, sensors, signal);
   return { errors };
 }
 
@@ -771,35 +839,49 @@ export async function tuyaControl(
   if (!dc) {
     throw new Error("Smart Life のデータセンターが未確定です。接続タブで一度同期してください。");
   }
-  const token = await getToken(dc.host, accessId, secret);
-  // 読めない時は止めない（unknown は offline ではない）。status の読取りが本当の失敗を返す。
-  const info = await tuyaGet<unknown>(
-    dc.host,
-    accessId,
-    secret,
-    `/v1.0/iot-03/devices/${device.nativeId}`,
-    token.access_token,
-  ).catch(() => null);
-  assertTuyaOnline(info, device.name);
-  const status = asStatusList(
-    await tuyaGet<unknown>(
+  const runControl = async (accessToken: string) => {
+    // Phase-3 F9: fetch device info and status in parallel instead of serially.
+    const [info, rawStatus] = await Promise.all([
+      tuyaGet<unknown>(
+        dc.host,
+        accessId,
+        secret,
+        `/v1.0/iot-03/devices/${device.nativeId}`,
+        accessToken,
+      ).catch(() => null),
+      tuyaGet<unknown>(
+        dc.host,
+        accessId,
+        secret,
+        `/v1.0/iot-03/devices/${device.nativeId}/status`,
+        accessToken,
+      ),
+    ]);
+    assertTuyaOnline(info, device.name);
+    const status = asStatusList(rawStatus);
+    const commands = tuyaCommandsFromPatch(status, device, cmd);
+    if (!commands.length) {
+      throw new Error(`${device.name} に送れる操作がありません`);
+    }
+    await tuyaPost(
       dc.host,
       accessId,
       secret,
-      `/v1.0/iot-03/devices/${device.nativeId}/status`,
-      token.access_token,
-    ),
-  );
-  const commands = tuyaCommandsFromPatch(status, device, cmd);
-  if (!commands.length) {
-    throw new Error(`${device.name} に送れる操作がありません`);
+      `/v1.0/iot-03/devices/${device.nativeId}/commands`,
+      accessToken,
+      { commands },
+    );
+  };
+  const token = await getToken(dc.host, accessId, secret);
+  try {
+    await runControl(token.access_token);
+  } catch (err) {
+    if ((err as { tuyaCode?: number })?.tuyaCode === 1010) {
+      invalidateToken(dc.host, accessId, secret);
+      const fresh = await getToken(dc.host, accessId, secret);
+      await runControl(fresh.access_token);
+      return;
+    }
+    throw err;
   }
-  await tuyaPost(
-    dc.host,
-    accessId,
-    secret,
-    `/v1.0/iot-03/devices/${device.nativeId}/commands`,
-    token.access_token,
-    { commands },
-  );
 }

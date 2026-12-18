@@ -73,10 +73,12 @@ async def press(mac: str) -> None:
     from bleak import BleakClient, BleakScanner
 
     address = normalize_mac(mac)
-    device = await BleakScanner.find_device_by_address(address, timeout=20)
+    # Phase-3 §9(3)/F22: bound total BLE press <= 22s so Node's 25s HTTP timeout
+    # never aborts early and causes a user retry to double-press the Bot.
+    device = await BleakScanner.find_device_by_address(address, timeout=10)
     if device is None:
         raise RuntimeError(f"{address} が見つかりません。ボットがサーバーの近くにあるか確認してください")
-    client = BleakClient(device, timeout=20)
+    client = BleakClient(device, timeout=8)
     await client.connect()
     result: bytes | None = None
     try:
@@ -115,7 +117,7 @@ def run_press(mac: str) -> None:
     if ble_loop is None:
         raise RuntimeError("BLE ループが未起動です")
     with press_lock:
-        ble_loop.run(press(mac))
+        ble_loop.run(asyncio.wait_for(press(mac), timeout=22))
 
 
 MAX_PRESS_BODY_BYTES = 4096
