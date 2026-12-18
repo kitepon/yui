@@ -50,7 +50,11 @@ public static class Ui
 		}
 	}
 
-	public static void Restart() => MainThread.BeginInvokeOnMainThread(() => Application.Current!.Windows[0].Page = new BootPage());
+	public static void Restart()
+	{
+		Account.Current.Forget();
+		MainThread.BeginInvokeOnMainThread(() => Application.Current!.Windows[0].Page = new BootPage());
+	}
 
 	public static Android.App.Activity Activity => Platform.CurrentActivity ?? throw new InvalidOperationException("no activity");
 
