@@ -95,6 +95,10 @@ async function executeCurrentDevice(
         // 同じ LAN に居て鍵を持つ機器は LAN で送る。居ない機器だけクラウドへ。
         const lan = tuyaLanTargetOf(device, snap.credentials.tuyaLocal);
         if (lan) {
+          // Tuya LAN relay reaches operator LAN RFC1918:6668; enforce the same LAN-owner boundary (SEC-243).
+          if (!homeBelongsToLanOwner(await ownerOf(homeId))) {
+            throw new Error(`${device.name} はこの家からは操作できません`);
+          }
           Object.assign(next, await tuyaLanControl(lan, device, patch));
         } else {
           await tuyaControl(

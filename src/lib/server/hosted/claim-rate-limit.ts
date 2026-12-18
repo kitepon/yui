@@ -1,120 +1,113 @@
 export const CLAIM_PASSWORD_WINDOW_MS = 15 * 60 * 1000;
 export const CLAIM_PASSWORD_MAX_FAILURES = 5;
-const MAX_BUCKETS = 4096;
+const MAX_ENTRY_BUCKETS = 4096;
 
 export type ClaimRateCheck =
   | { allowed: true }
   | { allowed: false; retryAfterSeconds: number };
 
+export type ClaimConsumeOptions = {
+  /** True only when the normalized email matches an existing legacy credential account (SEC-246). */
+  knownAccount?: boolean;
+  now?: number;
+};
+
 /**
- * Sliding-window attempt limiter for legacy email+password claims (SEC-237).
+ * Sliding-window attempt limiter for legacy email+password claims (SEC-237 / SEC-246).
  * - Counts per normalized target email AND per caller entry synchronously BEFORE password verification
  *   (no TOCTOU race under concurrent requests).
- * - Never evicts an active-window bucket; sweeps expired buckets only and refuses unseen buckets when full
- *   with automatic time-window self-exit (never a permanent lockout).
+ * - `accountBuckets` tracks ONLY real legacy credential accounts (finite set) and NEVER evicts active blocks.
+ * - `entryBuckets` is separated so made-up addresses from fresh entries can never exhaust or block
+ *   real legacy accounts (SEC-246).
+ * - Automatic time-window self-exit once timestamps age past `windowMs` (never a permanent lockout).
  */
 export class ClaimPasswordRateLimiter {
-  private readonly buckets = new Map<string, number[]>();
+  private readonly accountBuckets = new Map<string, number[]>();
+  private readonly entryBuckets = new Map<string, number[]>();
   private readonly maxFailures: number;
   private readonly windowMs: number;
-  private readonly maxBuckets: number;
+  private readonly maxEntryBuckets: number;
 
   constructor(
     maxFailures = CLAIM_PASSWORD_MAX_FAILURES,
     windowMs = CLAIM_PASSWORD_WINDOW_MS,
-    maxBuckets = MAX_BUCKETS,
+    maxEntryBuckets = MAX_ENTRY_BUCKETS,
   ) {
     this.maxFailures = maxFailures;
     this.windowMs = windowMs;
-    this.maxBuckets = maxBuckets;
+    this.maxEntryBuckets = maxEntryBuckets;
   }
 
-  private keys(email: string, entryId: string): string[] {
-    const out: string[] = [];
-    const normEmail = email.trim().toLowerCase();
-    if (normEmail) out.push(`acct:${normEmail}`);
-    if (entryId) out.push(`entry:${entryId}`);
-    return out;
-  }
-
-  private prune(key: string, now: number): number[] {
-    const list = this.buckets.get(key);
+  private prune(map: Map<string, number[]>, key: string, now: number): number[] {
+    const list = map.get(key);
     if (!list) return [];
     const cutoff = now - this.windowMs;
     const kept = list.filter((ts) => ts > cutoff);
-    if (kept.length === 0) this.buckets.delete(key);
-    else if (kept.length !== list.length) this.buckets.set(key, kept);
+    if (kept.length === 0) map.delete(key);
+    else if (kept.length !== list.length) map.set(key, kept);
     return kept;
   }
 
-  private sweepExpired(now: number): void {
+  private sweepExpired(map: Map<string, number[]>, now: number): void {
     const cutoff = now - this.windowMs;
-    for (const [key, list] of this.buckets) {
+    for (const [key, list] of map) {
       const kept = list.filter((ts) => ts > cutoff);
-      if (kept.length === 0) this.buckets.delete(key);
-      else if (kept.length !== list.length) this.buckets.set(key, kept);
+      if (kept.length === 0) map.delete(key);
+      else if (kept.length !== list.length) map.set(key, kept);
     }
-  }
-
-  private earliestExpiryMs(now: number): number {
-    let earliest = this.windowMs;
-    for (const list of this.buckets.values()) {
-      if (list.length > 0) {
-        const waitMs = list[0] + this.windowMs - now;
-        if (waitMs > 0 && waitMs < earliest) earliest = waitMs;
-      }
-    }
-    return earliest;
   }
 
   /**
    * Atomically check AND reserve one attempt before awaiting password verification.
    * Call `clear(email, entryId)` only if password verification succeeds.
    */
-  consume(email: string, entryId: string, now = Date.now()): ClaimRateCheck {
-    const targetKeys = this.keys(email, entryId);
+  consume(email: string, entryId: string, opts: ClaimConsumeOptions | number = {}): ClaimRateCheck {
+    const now = typeof opts === "number" ? opts : (opts.now ?? Date.now());
+    const knownAccount = typeof opts === "number" ? true : (opts.knownAccount ?? true);
+    const normEmail = email.trim().toLowerCase();
+    const acctKey = knownAccount && normEmail ? `acct:${normEmail}` : "";
+    const entryKey = entryId ? `entry:${entryId}` : "";
+
     let retryAfterMs = 0;
-    const current = new Map<string, number[]>();
-    for (const key of targetKeys) {
-      const kept = this.prune(key, now);
-      current.set(key, kept);
-      if (kept.length >= this.maxFailures) {
-        const waitMs = kept[0] + this.windowMs - now;
-        if (waitMs > retryAfterMs) retryAfterMs = waitMs;
-      }
+    const acctList = acctKey ? this.prune(this.accountBuckets, acctKey, now) : [];
+    if (acctKey && acctList.length >= this.maxFailures) {
+      retryAfterMs = Math.max(retryAfterMs, acctList[0] + this.windowMs - now);
+    }
+    const entryList = entryKey ? this.prune(this.entryBuckets, entryKey, now) : [];
+    if (entryKey && entryList.length >= this.maxFailures) {
+      retryAfterMs = Math.max(retryAfterMs, entryList[0] + this.windowMs - now);
     }
     if (retryAfterMs > 0) {
       return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil(retryAfterMs / 1000)) };
     }
 
-    const newKeys = targetKeys.filter((k) => !this.buckets.has(k));
-    if (newKeys.length > 0 && this.buckets.size + newKeys.length > this.maxBuckets) {
-      this.sweepExpired(now);
-      if (this.buckets.size + newKeys.length > this.maxBuckets) {
-        // Never evict active-window buckets; refuse unseen buckets until an active bucket ages out.
-        return {
-          allowed: false,
-          retryAfterSeconds: Math.max(1, Math.ceil(this.earliestExpiryMs(now) / 1000)),
-        };
-      }
+    if (acctKey) {
+      acctList.push(now);
+      this.accountBuckets.set(acctKey, acctList);
     }
-
-    for (const key of targetKeys) {
-      const kept = current.get(key) ?? [];
-      kept.push(now);
-      this.buckets.set(key, kept);
+    if (entryKey) {
+      if (!this.entryBuckets.has(entryKey) && this.entryBuckets.size >= this.maxEntryBuckets) {
+        this.sweepExpired(this.entryBuckets, now);
+        if (this.entryBuckets.size >= this.maxEntryBuckets) {
+          const oldest = this.entryBuckets.keys().next().value;
+          if (oldest !== undefined) this.entryBuckets.delete(oldest);
+        }
+      }
+      entryList.push(now);
+      this.entryBuckets.set(entryKey, entryList);
     }
     return { allowed: true };
   }
 
   clear(email: string, entryId: string): void {
-    for (const key of this.keys(email, entryId)) {
-      this.buckets.delete(key);
-    }
+    const normEmail = email.trim().toLowerCase();
+    if (normEmail) this.accountBuckets.delete(`acct:${normEmail}`);
+    if (entryId) this.entryBuckets.delete(`entry:${entryId}`);
   }
 
   reset(): void {
-    this.buckets.clear();
+    this.accountBuckets.clear();
+    this.entryBuckets.clear();
   }
 }
 

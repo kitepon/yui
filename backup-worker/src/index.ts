@@ -13,10 +13,23 @@ function deny(status: number, message: string) {
   return new Response(message, { status });
 }
 
+const encoder = new TextEncoder();
+
+function constantTimeEqual(a: string, b: string): boolean {
+  const ab = encoder.encode(a);
+  const bb = encoder.encode(b);
+  const len = Math.max(ab.length, bb.length);
+  let diff = ab.length ^ bb.length;
+  for (let i = 0; i < len; i++) {
+    diff |= (ab[i] ?? 0) ^ (bb[i] ?? 0);
+  }
+  return diff === 0;
+}
+
 function authorize(request: Request, env: Env) {
   const header = request.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  return Boolean(env.BACKUP_SECRET) && token === env.BACKUP_SECRET;
+  return Boolean(env.BACKUP_SECRET) && constantTimeEqual(token, env.BACKUP_SECRET);
 }
 
 export default {

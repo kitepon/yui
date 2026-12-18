@@ -38,7 +38,9 @@ export const Route = createFileRoute("/api/analysis")({
         const { id, snap } = await loadHome(userId);
         const url = new URL(request.url);
         const { from, to } = clampRange(url.searchParams.get("from"), url.searchParams.get("to"));
-        return Response.json(loadAnalysis(id, from, to, snap));
+        return Response.json(loadAnalysis(id, from, to, snap), {
+          headers: { "Cache-Control": "private, no-store" },
+        });
       },
     },
   },

@@ -21,7 +21,9 @@ export const Route = createFileRoute("/api/account-data")({
         const authRes = await resolveHostedAuth(request);
         if (!authRes.ok) return authRes.response;
         const { snap } = await loadHome(authRes.owner.id);
-        return Response.json(clientHome(snap, request.headers.get("host")));
+        return Response.json(clientHome(snap, request.headers.get("host")), {
+          headers: { "Cache-Control": "private, no-store" },
+        });
       },
     },
   },

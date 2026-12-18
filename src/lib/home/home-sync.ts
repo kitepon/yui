@@ -8,7 +8,13 @@ export interface HomeSyncDeps {
   push: (state: HomeSnapshot) => Promise<ServerHome>;
   /** 画面がいま持っている家。 */
   local: () => HomeSnapshot;
-  apply: (snap: ServerHome, host: string) => void;
+  apply: (snap: ServerHome, host: string, ownerId?: string | null) => void;
+  /** 現在のログイン主体 ID（SEC-241: 別利用者のキャッシュを流用・押し戻ししない）。 */
+  currentOwnerId?: () => string | null;
+  /** ローカルキャッシュが紐づく主体 ID。 */
+  localOwnerId?: () => string | null;
+  /** 別主体または外部失効時にローカルキャッシュを消去する。 */
+  clearCache?: () => void;
   /** 画面の家が変わるたびに呼ばれる。戻り値で解除する。 */
   subscribe: (listener: () => void) => () => void;
   setPin: (pin: string) => void;
@@ -60,27 +66,40 @@ export function startHomeSync(deps: HomeSyncDeps) {
       if (!snap || ignore || dirty || revision !== startedRevision) return;
       if (snap.pairPin) deps.setPin(snap.pairPin);
       const local = deps.local();
+      const activeOwner = deps.currentOwnerId?.() ?? null;
+      const cachedOwner = deps.localOwnerId?.() ?? null;
+      const ownerMatches = activeOwner === null || (cachedOwner !== null && cachedOwner === activeOwner);
+      if (!ownerMatches) {
+        applying = true;
+        deps.clearCache?.();
+        deps.apply(snap, snap.host ?? deps.host(), activeOwner);
+        applying = false;
+        return;
+      }
       const serverHasLife =
         Boolean(snap.savedAt) ||
         hasCredential(snap.credentials) ||
         snap.automations.length > 0 ||
         snap.devices.some((d) => d.source === "live");
-      const localHasLife = hasCredential(local.credentials) || local.automations.length > 0;
+      const localHasLife = ownerMatches && (hasCredential(local.credentials) || local.automations.length > 0);
       applying = true;
       if (serverHasLife) {
-        deps.apply(snap, snap.host ?? deps.host());
+        deps.apply(snap, snap.host ?? deps.host(), activeOwner);
       } else if (localHasLife) {
         applying = false;
         const saved = await deps.push(local);
         if (ignore) return;
         applying = true;
-        deps.apply(saved, deps.host());
+        deps.apply(saved, deps.host(), activeOwner);
       } else {
-        deps.apply(snap, snap.host ?? deps.host());
+        deps.apply(snap, snap.host ?? deps.host(), activeOwner);
       }
       applying = false;
-    } catch {
+    } catch (err) {
       applying = false;
+      if (err instanceof Error && err.message === "ログインが必要です") {
+        deps.clearCache?.();
+      }
     } finally {
       pulling = false;
     }
