@@ -3,7 +3,7 @@
 開発用 Team は `TPWX489GV4`。端末と Mac を接続して実行する。
 
 ```bash
-cd /Users/kite/Developer/YuiHome/ios
+cd ios  # from the repository root
 xcodegen generate
 xcodebuild -project Yui.xcodeproj -scheme Yui -configuration Debug \
   -destination 'generic/platform=iOS' -derivedDataPath /tmp/yui-device-build \

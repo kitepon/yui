@@ -65,7 +65,7 @@ final class YuiAutomationTests: XCTestCase {
         draft.hysteresis = "0.3"
         let saved = await session.saveAutomation(nil, draft: ["trigger": try draft.dictionary()])
         XCTAssertFalse(saved)
-        XCTAssertEqual(session.error, "保存できません")
+        XCTAssertEqual(session.error, ServerWords.ja["bad_request"]) // F12: the server sends a machine code, the app its words
         XCTAssertEqual(session.home?.automations?.first?.trigger.hysteresis, 0)
         XCTAssertEqual(draft.hysteresis, "0.3")
     }
@@ -137,7 +137,7 @@ private final class AutomationEditProtocol: URLProtocol {
             automation["id"] = "saved"
             let json: [String: Any] = Self.status == 200
                 ? ["devices": [], "scenes": [], "automations": [automation]]
-                : ["error": "保存できません"]
+                : ["error": "bad_request"]
             let response = HTTPURLResponse(url: request.url!, statusCode: Self.status, httpVersion: nil,
                                            headerFields: ["Content-Type": "application/json"])!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)

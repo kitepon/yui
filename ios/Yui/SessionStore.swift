@@ -33,7 +33,6 @@ final class SessionStore: ObservableObject {
     @Published var analysisLoading = false
     @Published var analysisError: String?
     /// B7(d): the action in flight and the error of each action, shown beside its own button.
-    @Published var accountError: String?
     @Published var pending: String?
     @Published var actionErrors: [String: String] = [:]
     /// The provider of the sign-in this device holds ("apple" or "google"), nil when none.
@@ -83,7 +82,7 @@ final class SessionStore: ObservableObject {
     static let offlineWords = "結のサーバーに接続できません。通信を確かめてください"
 
     /// F8: an error with no mapped sentence never shows its raw code or system text.
-    static let fallbackWords = "うまくいきませんでした。少し待ってから、もう一度お試しください"
+    static let fallbackWords = ServerWords.fallback
 
     static func words(_ error: Error) -> String {
         if error is URLError { return offlineWords }
@@ -132,7 +131,7 @@ final class SessionStore: ObservableObject {
 
             _ = try hosted.keys.ensureUnboundKey()
             let entry = try await hosted.client.start()
-            self.pendingClaimEntry = entry.entry
+            if await YuiClient.shared.claimOpen() { self.pendingClaimEntry = entry.entry }
             self.signedOutLocally = false
             await self.open(entry)
         }
@@ -264,8 +263,12 @@ final class SessionStore: ObservableObject {
     /// States the end of this device's own subscription to the server (contract: the only writer of the date from this device).
     /// The date is read from StoreKit's verified current entitlements; the server keeps the later of the stored and the stated date.
     func reportPaidUntil() async {
-        do { try await statePaidUntil(); accountError = nil } catch { accountError = Self.words(error) }
+        // F4: shown in the Settings billing card (feedback "paid"), which a signed-in person sees.
+        do { try await statePaidUntil(); actionErrors["paid"] = nil } catch { actionErrors["paid"] = Self.words(error) }
     }
+
+    /// F5/F11: the household subscription of `GET /api/home`; while it is active no device of the home offers a purchase.
+    var householdActive: Bool { home?.billing?.status == "active" }
 
     /// Purchase and Restore call this inside their own action so a failed write shows beside the pressed button.
     private func statePaidUntil() async throws {
@@ -303,7 +306,7 @@ final class SessionStore: ObservableObject {
     }
 
     func purchase(productId: String) async {
-        guard role != .child else { return } // F5: an added device never buys; the household subscription is the 管理端末's.
+        guard role != .child, !householdActive else { return } // F5/F11: an added device never buys, and an active home is never bought twice.
         appleBusy = true
         defer { appleBusy = false }
         _ = await act("purchase") {

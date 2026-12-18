@@ -43,7 +43,7 @@ struct JoinWantView: View {
                     }
                 }
                 if let request {
-                    Text("管理端末で、設定の「別の端末を追加」を開いてQRコードを読み取ります。購入に使うカメラ付きスマートフォンがおすすめです。両方の端末を同じネットワーク（LAN）につないでください。")
+                    Text("管理端末で、接続の「別の端末を追加」を開いてQRコードを読み取ります。購入に使うカメラ付きスマートフォンがおすすめです。両方の端末を同じネットワーク（LAN）につないでください。")
                         .font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
                     if let qr = qrImage(request.qr) {
                         qr.interpolation(.none).resizable().scaledToFit()
