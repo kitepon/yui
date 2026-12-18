@@ -3,10 +3,11 @@ using System.Text.Json;
 
 namespace Yui.Core;
 
-/// <summary>A refused or failed call to Yui. Status 401 means signed out (or no device key); the message is the server's own words when it gave one.</summary>
-public sealed class YuiApiException(int status, string message) : Exception(message)
+/// <summary>A refused or failed call to Yui. Status 401 means signed out (or no device key). The message is always Japanese: the server sends machine codes only, and <see cref="Code"/> keeps the code.</summary>
+public sealed class YuiApiException(int status, string message, string? code = null) : Exception(message)
 {
     public int Status { get; } = status;
+    public string? Code { get; } = code;
 }
 
 /// <summary>The only place that sends a request to Yui: signs it, maps the answer. One time_off retry, never a second.</summary>
@@ -59,11 +60,20 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
     public async Task ClaimGoogleAsync(string idToken, string nonce) => await Send<JsonElement>(HttpMethod.Post, "/api/claim", new { method = "google", idToken, nonce });
     public async Task ClaimPasswordAsync(string email, string password) => await Send<JsonElement>(HttpMethod.Post, "/api/claim", new { method = "password", email, password });
 
-    /// <summary>keys/me: the entry of this device's key, or null when the key is in no entry (or no key is kept).</summary>
-    public async Task<Me?> MeAsync()
+    /// <summary>keys/me: the entry and role of this device's key. A key in no entry is a 401 <see cref="YuiApiException"/>, never a null role.</summary>
+    public Task<Me> MeAsync() => Send<Me>(HttpMethod.Post, "/api/keys/me", new { });
+
+    /// <summary>GET /api/claim (no signature): true only while the server says the legacy claim window is open. A 404 or an unreachable server is "not open", so the app goes straight to the home.</summary>
+    public async Task<bool> ClaimOpenAsync()
     {
-        try { return await Send<Me>(HttpMethod.Post, "/api/keys/me", new { }); }
-        catch (YuiApiException e) when (e.Status == 401) { return null; }
+        try
+        {
+            using var response = await http.GetAsync(new Uri(origin, "/api/claim"));
+            if (!response.IsSuccessStatusCode) return false;
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return doc.RootElement.TryGetProperty("open", out var open) && open.ValueKind == JsonValueKind.True;
+        }
+        catch (Exception e) when (e is HttpRequestException or WebException or JsonException or TaskCanceledException) { return false; }
     }
 
     public Task<LinkCode> MakeLinkCodeAsync() => Send<LinkCode>(HttpMethod.Post, "/api/alexa/link-code");
@@ -101,7 +111,10 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
                 signer.UseServerTime(now);
                 continue;
             }
-            if (!response.IsSuccessStatusCode) throw new YuiApiException((int)response.StatusCode, ErrorText(text, (int)response.StatusCode));
+            if (!response.IsSuccessStatusCode) {
+                var code = ErrorCode(text);
+                throw new YuiApiException((int)response.StatusCode, Japanese(code, (int)response.StatusCode), code);
+            }
             return JsonSerializer.Deserialize<T>(text, Json)!;
         }
     }
@@ -123,22 +136,40 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
         catch (JsonException) { return null; }
     }
 
-    private static string ErrorText(string text, int status)
+    private static string? ErrorCode(string text)
     {
         try
         {
             using var doc = JsonDocument.Parse(text);
-            foreach (var key in new[] { "error", "message" })
-                if (doc.RootElement.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String) return v.GetString()!;
+            return doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("error", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         }
-        catch (JsonException) { }
-        return status switch
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>The server sends machine codes only; every one becomes plain Japanese here. An unknown code falls back to the status text, never to the server's words.</summary>
+    public static string Japanese(string? code, int status) => code switch
+    {
+        "unauthorized" => "この端末のログインを確認できませんでした。もう一度始めてください。",
+        "time_off" => "この端末の時計がずれています。日時の設定を確かめてください。",
+        "claim_proof_invalid" => "前のログインを確認できませんでした。もう一度お試しください。",
+        "claim_window_closed" => "引き継ぎの受け付け期間は終了しました。",
+        "no_legacy_home" => "このアカウントに以前の結のデータは見つかりませんでした。",
+        "entry_has_home" => "この端末にはすでに家があるため、引き継げません。",
+        "claim_verifier_unavailable" => "引き継ぎの確認サービスに接続できません。しばらくしてからもう一度お試しください。",
+        "bad_date" => "日付が正しくありません。",
+        "date_too_far_ahead" => "日付が先すぎます。もっと近い日付にしてください。",
+        "too_many_codes" => "コードの作成が多すぎます。少し待ってからもう一度お試しください。",
+        "bad_request" => "入力内容を確かめて、もう一度お試しください。",
+        "read_only" => "この家の契約期限が切れているため、いまは見ることだけできます。",
+        "server_error" => "結のサーバーで問題が起きました。しばらくしてからもう一度お試しください。",
+        _ => status switch
         {
+            401 => "この端末のログインを確認できませんでした。もう一度始めてください。",
             403 => "この操作は許可されていません。",
             404 => "見つかりませんでした。",
             429 => "操作が多すぎます。少し待ってからもう一度お試しください。",
             >= 500 => "結のサーバーで問題が起きました。しばらくしてからもう一度お試しください。",
             _ => "うまくいきませんでした。もう一度お試しください。",
-        };
-    }
+        },
+    };
 }

@@ -9,6 +9,6 @@ public static class Disclosure
 
     /// <summary>The free-phase variant when the monthly offer has a free phase, else the standard Play subscription line.</summary>
     public static string PriceLine(string formattedPrice, bool freePhase) => freePhase
-        ? $"初回無料体験あり・その後は月額 {formattedPrice}（自動更新）／年額プランは設定から選択可"
-        : $"月額 {formattedPrice}（1か月ごとに自動更新）／年額プランは設定から選択可";
+        ? $"初回無料体験あり・その後は月額 {formattedPrice}（自動更新）／年額プランは「接続」から選択可"
+        : $"月額 {formattedPrice}（1か月ごとに自動更新）／年額プランは「接続」から選択可";
 }

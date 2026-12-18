@@ -38,9 +38,9 @@ public static class Joins
 		}
 
 		var account = Account.Current;
-		if ((await account.Api.MeAsync())?.Role != "parent")
+		if ((await account.Api.MeAsync()).Role != "parent")
 		{
-			status.Text = "管理端末の「接続」タブから、このQRまたはコードを読み取ってください。";
+			status.Text = Ui.NotParent;
 			return;
 		}
 

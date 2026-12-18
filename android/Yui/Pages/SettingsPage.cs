@@ -75,8 +75,6 @@ public sealed class SettingsPage : ContentPage
 		body.Children.Add(Connection("Smart Life", "smartlife", ["tuyaAccessId", "tuyaSecret", "tuyaUid"], "/help/tuya", "Smart Life の接続方法", withRegion: true));
 		body.Children.Add(Action("認証情報を保存", Save).Row);
 
-		body.Children.Add(Button("前の結のデータを引き継ぐ", () => Navigation.PushModalAsync(new ClaimPage())));
-
 		body.Children.Add(Ui.Title("データ"));
 		body.Children.Add(Action("データを書き出す", Export).Row);
 
@@ -99,18 +97,33 @@ public sealed class SettingsPage : ContentPage
 	protected override async void OnAppearing()
 	{
 		base.OnAppearing();
+		await LoadAsync();
+	}
+
+	/// <summary>Role first (a failure leaves it null: no role-bound button, no purchase button), then the home, then the subscription.</summary>
+	private async Task LoadAsync()
+	{
+		role = null;
+		home = null;
+		ApplyRole("この端末の役割を確認しています…");
 		await Ui.RunInlineAsync(devices, deviceProgress, deviceStatus, async () =>
 		{
-			role = (await Account.Current.Api.MeAsync())?.Role;
-			var parent = role == "parent";
-			var child = role == "child";
-			addDevice.IsVisible = signOutOthers.IsVisible = backup.IsVisible = parent;
-			handOver.IsVisible = recover.IsVisible = recoverNote.IsVisible = leave.IsVisible = child;
-			roleStatus.Text = parent ? "この端末は管理端末です。" : child ? "この端末は追加端末です。" : "この端末の役割を確認できませんでした。";
+			role = (await Account.Current.Api.MeAsync()).Role;
+			ApplyRole(role == "parent" ? "この端末は管理端末です。" : role == "child" ? "この端末は追加端末です。" : "この端末の役割を確認できませんでした。");
 			home = await Account.Current.Api.HomeAsync();
 			ShowConnectors(home);
 		});
+		if (role is not ("parent" or "child")) roleStatus.Text = "この端末の役割を確認できませんでした。";
 		await LoadSubscription();
+	}
+
+	private void ApplyRole(string text)
+	{
+		var parent = role == "parent";
+		var child = role == "child";
+		addDevice.IsVisible = signOutOthers.IsVisible = backup.IsVisible = parent;
+		handOver.IsVisible = recover.IsVisible = recoverNote.IsVisible = leave.IsVisible = child;
+		roleStatus.Text = text;
 	}
 
 	private void ShowConnectors(HomeSnapshot snapshot)
@@ -216,22 +229,31 @@ public sealed class SettingsPage : ContentPage
 
 	private Task LoadSubscription() => Ui.RunInlineAsync(subscription, subscriptionProgress, subscriptionStatus, RefreshSubscriptionAsync);
 
-	/// <summary>An 追加端末 never buys: it reads the home's billing from GET /api/home (F5). A 管理端末 reads its own Play entitlement and offers the purchase.</summary>
+	/// <summary><see cref="SubscriptionView"/> decides: an 追加端末 never buys and reads the home's billing; a 管理端末 reads its own Play entitlement and is offered the purchase only while the home is not already paid; an unknown role shows a retry, never a purchase.</summary>
 	private async Task RefreshSubscriptionAsync()
 	{
 		subscription.Children.Clear();
-		if (role == "child")
+		var account = Account.Current;
+		var paid = role == "parent" && (await account.Local.OwnPurchasesAsync()).Any(p => p.Products.Contains(Account.ProductId));
+		var kind = SubscriptionView.Decide(role, home?.Billing, paid);
+		subscriptionStatus.TextColor = Theme.Fg;
+		if (kind == SubscriptionKind.Unknown)
 		{
-			var billing = home?.Billing;
-			subscriptionStatus.TextColor = Theme.Fg;
-			subscriptionStatus.Text = billing is { Active: true }
-				? "この家の契約は有効です。" + (billing.CurrentPeriodEnd is { } end && DateTimeOffset.TryParse(end, out var date) ? $"\n{date.ToLocalTime():yyyy年M月d日}まで" : "")
-				: "この家の契約は有効ではありません。管理端末の設定で購読を確認してください。";
+			subscriptionStatus.Text = "契約の状態を確認できませんでした。通信を確かめて、もう一度お試しください。";
+			subscription.Children.Add(Button("もう一度確かめる", LoadAsync));
 			return;
 		}
-		var account = Account.Current;
-		var own = await account.Local.OwnPurchasesAsync();
-		var paid = own.Any(p => p.Products.Contains(Account.ProductId));
+		if (kind is SubscriptionKind.ChildActive or SubscriptionKind.ParentActive)
+		{
+			var billing = home!.Billing!;
+			subscriptionStatus.Text = "この家の契約は有効です。" + (billing.CurrentPeriodEnd is { } end && DateTimeOffset.TryParse(end, out var date) ? $"\n{date.ToLocalTime():yyyy年M月d日}まで" : "");
+			return;
+		}
+		if (kind == SubscriptionKind.ChildInactive)
+		{
+			subscriptionStatus.Text = "この家の契約は有効ではありません。管理端末の「接続」タブで購読を確認してください。";
+			return;
+		}
 		subscriptionStatus.Text = (paid ? "購読中です。" : "購読していません。") + (PaidDate.LastError is { } err ? "\n支払い期日を結のサーバーに送れていません: " + err : "");
 		if (paid)
 		{

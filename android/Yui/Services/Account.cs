@@ -47,7 +47,14 @@ public sealed class Account : IRequestSigner
 	public async Task<SessionState> StateAsync()
 	{
 		if (keyholes.PublicKey() is null) return SessionState.NoEntry;
-		return await Api.MeAsync() is null ? SessionState.NoEntry : SessionState.Ready;
+		return await TryMeAsync() is null ? SessionState.NoEntry : SessionState.Ready;
+	}
+
+	/// <summary>keys/me where "this key is in no entry" (401, not time_off) is a normal answer: null. Settings and joins use <c>Api.MeAsync</c> directly and see the 401.</summary>
+	private async Task<Me?> TryMeAsync()
+	{
+		try { return await Api.MeAsync(); }
+		catch (YuiApiException e) when (e.Status == 401 && e.Code != "time_off") { return null; }
 	}
 
 	public Task SignInAsync(Android.App.Activity activity, string provider) => Local.SignInLocalAsync(activity, provider);
@@ -69,9 +76,11 @@ public sealed class Account : IRequestSigner
 		keyholes.EnsureUnboundKey();
 		if (await StateAsync() == SessionState.NoEntry) await keyholes.StartAsync();
 		Preferences.Default.Remove(SignedOutKey);
-		await PaidDate.ReportPurchaseAsync(this);
 		return true;
 	}
+
+	/// <summary>The last step of a fresh start: the paid date, which makes the home. The legacy claim (when offered) comes before it.</summary>
+	public Task EnterHomeAsync() => PaidDate.ReportPurchaseAsync(this);
 
 	public async Task<Offer[]> SubscriptionOffersAsync()
 	{
@@ -110,7 +119,7 @@ public sealed class Account : IRequestSigner
 	/// <summary>Sign out is non-destructive (contract F7): only this device's sign-in is dropped. The key stays in its home, so the home and the other devices are untouched and "start / resume" comes back to the same home. It needs the server so that an offline tap does nothing (ruling 12 Dec).</summary>
 	public async Task SignOutAsync()
 	{
-		await Api.MeAsync();
+		await TryMeAsync();
 		Local.SignOutLocal();
 		Preferences.Default.Set(SignedOutKey, true);
 	}
@@ -118,7 +127,7 @@ public sealed class Account : IRequestSigner
 	/// <summary>An added device leaves its home on purpose (the only action that removes the key from the entry; the last device leaving deletes the home at once, which is why parents never get it).</summary>
 	public async Task LeaveHomeAsync()
 	{
-		await Api.MeAsync(); // offline the library would drop the key and orphan the home on the server (ruling 12 Dec): fail here, keep the sign-in
+		await TryMeAsync(); // offline the library would drop the key and orphan the home on the server (ruling 12 Dec): fail here, keep the sign-in
 		await keyholes.LeaveAsync();
 		Local.SignOutLocal();
 		Preferences.Default.Remove(SignedOutKey);
@@ -127,7 +136,7 @@ public sealed class Account : IRequestSigner
 	/// <summary>The contract's order: 1 the data, 2 every other key (a parent only), 3 leave, 4 key and sign-in.</summary>
 	public async Task DeleteAccountAsync()
 	{
-		var me = await Api.MeAsync();
+		var me = await TryMeAsync();
 		await Api.DeleteAccountDataAsync();
 		if (me?.Role == "parent") await keyholes.SignOutOthersAsync();
 		await keyholes.LeaveAsync();

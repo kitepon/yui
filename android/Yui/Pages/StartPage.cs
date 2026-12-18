@@ -19,10 +19,14 @@ public sealed class StartPage : ContentPage
 		var buttons = new VerticalStackLayout { Spacing = 12, Children = { start, join } };
 		start.Clicked += async (_, _) => await Ui.RunInlineAsync(buttons, progress, status, async () =>
 		{
-			if (await Account.Current.StartHereAsync(Ui.Activity))
-				Application.Current!.Windows[0].Page = new TabsPage();
-			else
+			var account = Account.Current;
+			if (!await account.StartHereAsync(Ui.Activity))
+			{
 				status.Text = "購入は完了していません。続けるには、もう一度お試しください。";
+				return;
+			}
+			// The claim is offered before the paid date makes the home; once the home exists the server refuses it (entry_has_home).
+			Application.Current!.Windows[0].Page = await StartFlow.ClaimFirstAsync(account.Api, account.EnterHomeAsync) ? new ClaimPage() : new TabsPage();
 		});
 
 		Content = new ScrollView
