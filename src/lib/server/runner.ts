@@ -15,11 +15,11 @@ import { listAutomationHomeIds, loadHomeRecord, saveDeviceGroupStates, saveDevic
 import { executeAction } from "./execute";
 import { startBackupRunner } from "./home-backup";
 import { gateEntitlement } from "./hosted/entitlement";
-import { hostedEnabled } from "./hosted/config";
+import { endClaimWindow, hasUnclaimedLegacyData } from "./hosted/claim";
+import { claimUntilMs, hostedEnabled } from "./hosted/config";
 import { purgeTombstones } from "./hosted/entry-events";
 import { purgeUnusedHomes } from "./hosted/paid";
 import { getSqlite } from "./sqlite";
-import { purgeEndedPurchaseAttempts } from "./billing-purchase";
 import { clockInTokyo } from "@/lib/home/clock";
 import { SENSOR_TICK_SECONDS } from "@/lib/home/control-tick";
 import { newWaveId, pruneAnalysis, recordEvent, recordHomeSamples, recordStoppedEvent } from "./analysis";
@@ -401,10 +401,14 @@ export async function tickAllHomes() {
   if (ticking) return;
   ticking = true;
   try {
-    purgeEndedPurchaseAttempts();
     if (hostedEnabled()) {
-      purgeUnusedHomes(getSqlite());
-      purgeTombstones(getSqlite());
+      const db = getSqlite();
+      const until = claimUntilMs();
+      if (until !== null && Date.now() >= until && hasUnclaimedLegacyData(db)) {
+        endClaimWindow(db);
+      }
+      purgeUnusedHomes(db);
+      purgeTombstones(db);
     }
     for (const id of listAutomationHomeIds()) {
       try {

@@ -3,14 +3,17 @@ import { auth } from "@/lib/auth/server";
 import { revokeAppleLogin } from "@/lib/server/apple-login";
 import { ClaimError, claimLegacyHome } from "@/lib/server/hosted/claim";
 import { verifySocialClaimUserId } from "@/lib/server/hosted/claim-proof";
-import { hostedEnabled } from "@/lib/server/hosted/config";
-import { resolveHostedOwner } from "@/lib/server/hosted/library";
+import { claimUntilIso, claimWindowOpen, hostedEnabled } from "@/lib/server/hosted/config";
+import { resolveHostedAuth } from "@/lib/server/hosted/library";
 import { getSqlite } from "@/lib/server/sqlite";
 
-/** The claim window is open from the switch day until YUI_CLAIM_UNTIL (ISO date); after it the route is gone. */
-function windowOpen() {
-  const until = Date.parse(process.env.YUI_CLAIM_UNTIL ?? "");
-  return Number.isFinite(until) && Date.now() < until;
+function isJoseValidationError(err: unknown): boolean {
+  const code = (err as { code?: string })?.code;
+  return typeof code === "string" && (
+    code.startsWith("ERR_JWT_") ||
+    code.startsWith("ERR_JWS_") ||
+    code === "ERR_JWKS_NO_MATCHING_KEY"
+  );
 }
 
 /** The old login, once: Apple or Google identity token (verified with JWKS + nonce), or e-mail + password via Better Auth. */
@@ -19,17 +22,26 @@ async function legacyUserId(proof: Record<string, unknown>) {
   if (proof.method === "apple" || proof.method === "google") {
     const idToken = typeof proof.idToken === "string" ? proof.idToken : "";
     const nonce = typeof proof.nonce === "string" ? proof.nonce : undefined;
-    return verifySocialClaimUserId(db, proof.method, idToken, nonce);
+    try {
+      return await verifySocialClaimUserId(db, proof.method, idToken, nonce);
+    } catch (err) {
+      if (isJoseValidationError(err)) return undefined;
+      throw err; // upstream JWKS / network failure -> 503 claim_verifier_unavailable
+    }
   }
   if (proof.method === "password") {
     const before = new Set((db.prepare('SELECT id FROM "user"').all() as { id: string }[]).map((r) => r.id));
-    const res = await auth.api.signInEmail({ body: { email: String(proof.email ?? ""), password: String(proof.password ?? "") } });
-    const id = res?.user?.id;
-    if (id && !before.has(id)) {
-      db.prepare('DELETE FROM "user" WHERE id = ?').run(id); // a stranger's sign-in made a new user: nothing to claim, and nothing to keep
+    try {
+      const res = await auth.api.signInEmail({ body: { email: String(proof.email ?? ""), password: String(proof.password ?? "") } });
+      const id = res?.user?.id;
+      if (id && !before.has(id)) {
+        db.prepare('DELETE FROM "user" WHERE id = ?').run(id);
+        return undefined;
+      }
+      return id;
+    } catch {
       return undefined;
     }
-    return id;
   }
   return undefined;
 }
@@ -37,21 +49,26 @@ async function legacyUserId(proof: Record<string, unknown>) {
 export const Route = createFileRoute("/api/claim")({
   server: {
     handlers: {
+      GET: async () => {
+        if (!hostedEnabled()) return Response.json({ error: "not_found" }, { status: 404 });
+        return Response.json({ open: claimWindowOpen(), until: claimUntilIso() });
+      },
       POST: async ({ request }) => {
-        if (!hostedEnabled() || !windowOpen()) return new Response("Not Found", { status: 404 });
-        const who = await resolveHostedOwner(request);
-        if (!who) return Response.json({ error: "unauthorized" }, { status: 401 });
+        if (!hostedEnabled()) return Response.json({ error: "not_found" }, { status: 404 });
+        if (!claimWindowOpen()) return Response.json({ error: "claim_window_closed" }, { status: 404 });
+        const authRes = await resolveHostedAuth(request);
+        if (!authRes.ok) return authRes.response;
         const proof = (await request.json().catch(() => ({}))) as Record<string, unknown>;
         let legacy: string | undefined;
         try {
           legacy = await legacyUserId(proof);
         } catch {
-          legacy = undefined;
+          return Response.json({ error: "claim_verifier_unavailable" }, { status: 503 });
         }
-        if (!legacy) return Response.json({ error: "the old login could not be proven" }, { status: 401 });
+        if (!legacy) return Response.json({ error: "claim_proof_invalid" }, { status: 403 });
         try {
           await revokeAppleLogin(legacy);
-          claimLegacyHome(getSqlite(), who.id, legacy);
+          claimLegacyHome(getSqlite(), authRes.owner.id, legacy);
           return Response.json({ ok: true });
         } catch (err) {
           if (err instanceof ClaimError) return Response.json({ error: err.message }, { status: err.status });

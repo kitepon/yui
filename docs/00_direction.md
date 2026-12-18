@@ -1,14 +1,14 @@
 # 結 — 方針
 
 Deployment function and data-flow contracts: [deployment launch](../deploy/README.md#launch-contract-function-and-data-flow-diagrams).
-Billing function and data-flow contract: [billing](./billing-function-dataflow.md).
+Hosted login and billing contract: [hosted-login-billing-contract.md](./hosted-login-billing-contract.md) / [hosted-apps.md](./hosted-apps.md).
 
-判断の正本。実装は本書に従う。一般テンプレートや`.grok/skills/auth`と矛盾する箇所は本書を優先する。
+判断の正本。実装は本書に従う。
 
 ## 製品
 
-- 結の公式hosted版は Web（`https://yuihome.kitepon.dev`）でアカウントと家を持つ。iPhone では SwiftUI のネイティブアプリを日常の操作面とし、Web はブラウザと self-hosted 版の操作面として残す。どちらも同じ家を操作する。
-- サーバー口は `/api/auth/*` と `/api/home`。iPhone アプリの Google 認証中継は `/api/ios-auth`、分析は `/api/analysis`。Echo からは `/api/alexa`（中は同じ家の操作）。Web と iPhone アプリは同じ家のデータと操作口を使う。Echo の解釈は Alexa（Smart Home）。結は機器の実体と操作だけを持つ。
+- 結の公式 hosted 版（`https://yuihome.kitepon.dev`）は端末鍵方式（`@kitepon/login-billing`）で家を持ち、iPhone・iPad・Mac（SwiftUI / Mac Catalyst）および Android（.NET MAUI）のネイティブアプリを日常の操作面とする。Web はブラウザ追加端末および self-hosted 版の操作面として残し、どちらも同じ家を操作する。
+- サーバー口は `/api/home`、`/api/analysis`、`/api/alexa/*`、hosted 専用の `/api/keys/*`・`/api/home/paid-until`・`/api/claim`・`/api/account-data`、self-hosted 専用の `/api/auth/*`。Echo の解釈は Alexa（Smart Home）。結は機器の実体と操作だけを持つ。
 - Apple向けアプリはSwiftUIで開発し、iPhone・iPad・Macから同じ家と利用権を扱う。MacはMac Catalystを使い、同じApp Storeのアプリ登録とサブスクリプションを共有する。分析・場所・場面・オートメーション・接続の操作をネイティブ画面で扱う。広い画面にはサイドバーと画面幅に応じた機器一覧を使い、狭い画面にはタブを使う。
 - サーバーは複数世帯を受け、家電トークンは結のインフラに置く。計算はいま自宅サーバーの Docker。
 
@@ -26,22 +26,16 @@ Billing function and data-flow contract: [billing](./billing-function-dataflow.m
 - 家電トークンの平文はディスクに置かない。応答 JSON に平文を載せない。クライアントは「保存済み」だけを見る。
 - 1 ユーザーは 1 家を持つ。家族共有は次の工程。
 - 機器の名前と場所は人が付け替えられる。付けた値は `overrides` が正本で、機器そのものの名前を正本にしない。各社の同期は毎回それぞれの元の名前を返すので、保存の入口で当て直す。片方の経路だけ当てると、結の画面と Alexa の呼び名が食い違って戻る。
-- 識別は Better Auth のセッション（Cookie または `Authorization: Bearer`）。本番のサインインはメール＋パスワード、結専用 Google、iPhoneのSign in with Apple。iPhone アプリの Google ログインは iOS 標準の認証画面を使い、使い捨てコードと PKCE でセッションを受け取る。AppleログインはiOSの認証画面で得たID tokenを検証し、削除時にAppleのトークンを解除する。Grok broker / プレビュー用 OAuth は使わない。Google は本人確認にだけ使う。求める scope は email・profile・openid で、前に与えた権限をまとめる事は求めない（認可の要求から `include_granted_scopes` を外す）。受け取った Google のトークンは保存せず、本人へも返さない。呼ぶ側は scope を足せない。保存したトークンを取り出す・更新する標準の口（`/get-access-token`、`/refresh-token`、`/account-info`、`/link-social`）は閉じる。決まりは `src/lib/auth/oauth-token-policy.ts`。Apple の取り消し用トークンは `apple_login_tokens` に別に持ち、この決まりの対象にしない。
-- 永続は SQLite 方言だけ（ローカルはファイル、移転先は D1）。Postgres / PGLite / `yui.json` を正本にしない。
+- 識別は、公式 hosted 版（`YUI_HOSTED=1`）では端末鍵署名（`@kitepon/login-billing`、`/api/auth/*` は 404 で閉じる）、self-hosted 版では Better Auth のセッション（Cookie または `Authorization: Bearer`）。self-hosted の Google ログインは本人確認にだけ使い、求める scope は email・profile・openid で `include_granted_scopes` を外す。受け取った Google のトークンは保存せず、本人へも返さない。標準のトークン取得口（`/get-access-token`、`/refresh-token`、`/account-info`、`/link-social`）は閉じる（`src/lib/auth/oauth-token-policy.ts`）。
+- 永続は SQLite のみ。Postgres / PGLite / `yui.json` は使わない。
 - オートメーションの入口は `tickAllHomes()` だけ。ローカルは 60 秒間隔で同じ関数を呼ぶ（周期の正本は`src/lib/home/control-tick.ts`。画面の説明文も同じ定数を読む）。起動時の着火は Nitro プラグイン（`server/plugins/control-runner.ts`）が正で、初回リクエスト待ちにしない。Cloudflare では Cron が同じ関数を呼ぶ。プロセス常駐の 20 秒ループと、起きっぱなしの家単位ワーカーを正にしない。条件を満たした複数が同じ機器を含むとき、一覧の上だけがその機器を動かす。下は残った機器だけ動く。並びは場面タブのオートメーション欄が正。「条件成立で下の判定を打ち切る」を有効にしたオートメーションは、条件成立時にその行までで判定を終える。下の機器が違っても判定・実行しない。連続実行や同じ設定の再送を省略する回も打ち切る。条件不成立または無効なら下へ進み、設定の既定は切とする。打ち切りで判定されなかったオートメーションのうち、条件を満たしていたものは、分析に「上のオートメーションが下の判定を打ち切った」記録を残す。残すのは記録だけで、判定の状態と機器は変えない。打ち切りが続いているあいだは1行にまとめ、最後に確かめた時刻を進める。別の記録を挟んだとき、打ち切る行が替わったとき、5分より間が空いたときは、別の行にする。
 - 時刻オートメーションの粒度は 1 分。比較する時計は `Asia/Tokyo`。センサーしきい値の粒度は小数点第一位。センサー条件には戻り幅（小数点第一位、既定は 0）を付けられる。成立したあとは、値が境目から戻り幅を超えて戻るまで成立を続ける（以上は しきい値−戻り幅 を下回るまで、以下は しきい値＋戻り幅 を上回るまで、範囲は両端を戻り幅のぶん広げたあいだ）。成立するまでは元の境目で見る。一覧の上の行は元の境目で成立した時に上から取るので、戻り幅で成立を続けている下の行を待たない。戻り幅が 0 なら、境目をまたぐたびに切り替わる。センサー範囲条件は、現在設定を読み返せる機器だけを操作し、値が違うときだけ送る。赤外線など一方通行の機器には適用しない。センサーは有効なオートメーションがある家だけを起こす。全戸 20 秒ポーリングを正にしない。
 - 分析ページは `tickAllHomes()` と機器・場面の操作口が残す記録を見る面である。新しい起こし方は持たない。履歴は家のスナップショットと分け、14日で消す。
 - オートメーションと場面の操作は、画面に出ている項目を保存する。触っていない初期値も載せる。載せていない項目は送らない。
 - Web の画面は変更を少し待ってまとめて送る。送り終えるまで、再取得した家で画面を上書きしない。再取得の周期は送るまでの待ち時間より短いので、上書きすると保存した変更が送る前に消える。
 - 秘密は環境変数だけに置く。リポジトリと image に入れない。必須は `BETTER_AUTH_SECRET`、`BETTER_AUTH_URL`、`HOME_SECRETS_KEY`。バックアップを使うなら `YUI_BACKUP_URL` と `YUI_BACKUP_SECRET` も。Google で入るなら `GOOGLE_CLIENT_ID` と `GOOGLE_CLIENT_SECRET`。Echo なら `ALEXA_CLIENT_ID` と `ALEXA_CLIENT_SECRET`。
-- 公式hosted版のWeb契約は、1つの家あたり月額100円または年額1,000円（税込）、初回30日間無料で提供し、Stripeで購入・管理する。
-  iPhoneアプリの契約はApp Storeの自動更新サブスクリプションで購入・管理し、月額・年額の初回1か月無料とStoreKitが返す実際の価格・条件を表示する。
-  サーバーはStripeとAppleの有効契約を同じ家の利用権へ統合し、Appleの署名付き取引とサーバー通知を検証する。
-  購入開始は結アカウントごとの単一予約と両決済元の最新状態確認で制御し、他方の購入手続き中も新規購入を許さない。Apple契約の成立を検知したら、未完了のStripe Checkoutを失効させる。
-  Web料金は`src/lib/billing-plan.ts`、契約条件は kitepon.dev の共通ページ（利用規約、特定商取引法に基づく表記の#yui）と一致させる。`/terms`・`/privacy`は付属規約で、`/legal`は共通ページの#yuiへリダイレクトする。課金免除は`YUI_BILLING_EXEMPT`（カンマ区切りemail）だけで、
-  用途はAlexa審査用アカウントなどの特例に限る。
-- self-hosted版はMITで無料、機能制限を設けない。`STRIPE_SECRET_KEY`を設定しなければ課金機能と
-  課金ゲートは起動せず、登録した人はそのまま家を操作できる。
+- 公式 hosted 版の課金は、App Store（iPhone・iPad・Mac）と Google Play（Android）のアプリ内定期購読のみで行う。Stripe およびサーバー側 App Store 検証は廃止済み。各アプリは端末上でストアの有効期限を読み取り、署名付き `POST /api/home/paid-until` で日付のみをサーバーへ伝える（詳細は `docs/hosted-login-billing-contract.md`）。契約条件は kitepon.dev の共通ページ（利用規約、特定商取引法に基づく表記の `#yui`）と一致させ、`/terms`・`/privacy`・`/support`・`/delete-account` を公開する。
+- self-hosted 版は MIT で無料、機能制限や課金ゲートを一切設けない。
 
 ## クラウド家電（Home Assistant は同梱しない）
 

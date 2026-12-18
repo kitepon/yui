@@ -68,22 +68,15 @@ test("dump encrypts and restore puts rooms and login rows back", () => {
   const dump = dumpHomeDb(db);
   assert.equal(dump.user.length, 1);
   assert.equal(dump.homes.length, 1);
-  assert.equal(dump.apple_subscriptions?.length, 1);
-  assert.equal(dump.billing_purchase_attempts?.length, 1);
   assert.equal(dump.apple_login_tokens?.length, 1);
-  assert.equal(dump.apple_deleted_transactions?.length, 1);
   assert.equal(dump.deleted_users?.length, 1);
   const packed = packDump(dump);
   assert.equal(packed.includes("quo@example.com"), false);
   assert.equal(packed.includes("remo-secret"), false);
   assert.equal(packed.includes("apple-refresh-secret"), false);
 
-  db.exec(`DELETE FROM "apple_subscriptions"`);
-  db.exec(`DELETE FROM "billing_purchase_attempts"`);
   db.exec(`DELETE FROM "apple_login_tokens"`);
-  db.exec(`DELETE FROM "apple_deleted_transactions"`);
   db.exec(`DELETE FROM "deleted_users"`);
-  db.exec(`DELETE FROM "apple_billing_accounts"`);
   db.exec(`DELETE FROM "account"`);
   db.exec(`DELETE FROM "homes"`);
   db.exec(`DELETE FROM "user"`);
@@ -94,10 +87,7 @@ test("dump encrypts and restore puts rooms and login rows back", () => {
   assert.equal(restored.user[0]?.email, "quo@example.com");
   assert.equal(restored.account[0]?.password, "hashed");
   assert.equal(restored.homes[0]?.id, "home-1");
-  assert.equal(restored.apple_subscriptions?.[0]?.original_transaction_id, "original-1");
-  assert.equal(restored.billing_purchase_attempts?.[0]?.attempt_id, "attempt-1");
   assert.equal(restored.apple_login_tokens?.length, 1);
-  assert.equal(restored.apple_deleted_transactions?.[0]?.original_transaction_id, "deleted-original");
   assert.equal(restored.deleted_users?.[0]?.user_id, "user-deleted");
   assert.equal(String(restored.homes[0]?.body_json).includes("居間"), true);
 });
@@ -108,14 +98,30 @@ test("削除済みアカウントは古いバックアップから復活しな�
   db.prepare(`DELETE FROM "user" WHERE id = ?`).run("user-1");
   db.prepare("INSERT INTO deleted_users (user_id, deleted_at) VALUES (?, ?)")
     .run("user-1", "2026-09-26");
-  db.prepare("INSERT INTO apple_deleted_transactions (original_transaction_id, deleted_at) VALUES (?, ?)")
-    .run("original-1", "2026-09-26");
   applyHomeDump(snapshot, db);
   assert.equal(dumpHomeDb(db).user.length, 0);
   assert.equal(dumpHomeDb(db).homes.length, 0);
-  assert.equal(dumpHomeDb(db).apple_subscriptions?.length, 0);
   assert.equal(dumpHomeDb(db).deleted_users?.length, 2);
-  assert.equal(dumpHomeDb(db).apple_deleted_transactions?.length, 2);
+});
+
+test("hosted 引き継ぎ期限後は user/account/apple_login_tokens をバックアップへ書かない", () => {
+  const db = seed();
+  const prevHosted = process.env.YUI_HOSTED;
+  const prevUntil = process.env.YUI_CLAIM_UNTIL;
+  process.env.YUI_HOSTED = "1";
+  process.env.YUI_CLAIM_UNTIL = "2020-01-01T00:00:00Z";
+  try {
+    const dump = dumpHomeDb(db);
+    assert.equal(dump.user.length, 0);
+    assert.equal(dump.account.length, 0);
+    assert.equal(dump.apple_login_tokens?.length ?? 0, 0);
+    assert.equal(dump.homes.length, 1);
+  } finally {
+    if (prevHosted === undefined) delete process.env.YUI_HOSTED;
+    else process.env.YUI_HOSTED = prevHosted;
+    if (prevUntil === undefined) delete process.env.YUI_CLAIM_UNTIL;
+    else process.env.YUI_CLAIM_UNTIL = prevUntil;
+  }
 });
 
 test("unknown dump version is refused", () => {

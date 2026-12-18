@@ -5,7 +5,7 @@ import type { AlexaEvent } from "@/lib/server/alexa-core";
 import { handleAlexaCustom } from "@/lib/server/alexa-custom";
 import { allowedAlexaRedirect } from "@/lib/server/alexa-core";
 import { hostedEnabled } from "@/lib/server/hosted/config";
-import { resolveHostedOwner } from "@/lib/server/hosted/library";
+import { resolveHostedAuth } from "@/lib/server/hosted/library";
 import { consumeLinkCode, makeLinkCode } from "@/lib/server/hosted/link-code";
 import { linkCodePage } from "@/lib/server/hosted/link-page";
 import { getSqlite } from "@/lib/server/sqlite";
@@ -124,10 +124,10 @@ export const Route = createFileRoute("/api/alexa/$")({
         if (path === "oauth/token") return token(request);
         if (path === "oauth/authorize" && hostedEnabled()) return authorizeWithCode(request);
         if (path === "link-code" && hostedEnabled()) {
-          const who = await resolveHostedOwner(request);
-          if (!who) return Response.json({ error: "unauthorized" }, { status: 401 });
-          const code = makeLinkCode(getSqlite(), who.id);
-          return code ? Response.json({ code, expiresInSeconds: 600 }) : Response.json({ error: "too many codes" }, { status: 429 });
+          const authRes = await resolveHostedAuth(request);
+          if (!authRes.ok) return authRes.response;
+          const code = makeLinkCode(getSqlite(), authRes.owner.id);
+          return code ? Response.json({ code, expiresInSeconds: 600 }) : Response.json({ error: "too_many_codes" }, { status: 429 });
         }
         if (path === "smart-home") return skill(request);
         if (path === "custom") {

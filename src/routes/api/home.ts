@@ -15,10 +15,13 @@ import { clientHome, loadHome, replaceHome, saveDeviceReadings, saveHome } from 
 import { executeDevice, executeScene } from "@/lib/server/execute";
 import { fireDeviceOnServer, fireSceneOnServer, startControlRunner } from "@/lib/server/runner";
 import { newWaveId } from "@/lib/server/analysis";
-import { paywall } from "@/lib/server/billing";
-import { gateEntitlement } from "@/lib/server/hosted/entitlement";
+import { gateEntitlement, type Entitlement } from "@/lib/server/hosted/entitlement";
+
+function paywall(billing?: Entitlement) {
+  return Response.json({ error: "read_only", ...(billing ? { billing } : {}) }, { status: 402 });
+}
 import { hostedEnabled } from "@/lib/server/hosted/config";
-import { resolveHostedOwner } from "@/lib/server/hosted/library";
+import { resolveHostedAuth } from "@/lib/server/hosted/library";
 
 // 本番の着火点は server/plugins/control-runner.ts だけ。このモジュールは server と ssr の
 // 両方の bundle に入るため、ここで無条件に呼ぶと 1 プロセスに runner が 2 つ立つ
@@ -62,21 +65,26 @@ async function readJson(request: Request): Promise<{ ok: true; data: Record<stri
   }
 }
 
-async function requireOwner(request: Request) {
+type OwnerCheck =
+  | { ok: true; id: string; lanOwner: boolean }
+  | { ok: false; response: Response };
+
+async function requireOwner(request: Request): Promise<OwnerCheck> {
   if (hostedEnabled()) {
-    const owner = await resolveHostedOwner(request);
-    return owner && { id: owner.id, lanOwner: homeBelongsToLanOwner(owner.id) };
+    const authRes = await resolveHostedAuth(request);
+    if (!authRes.ok) return authRes;
+    return { ok: true, id: authRes.owner.id, lanOwner: homeBelongsToLanOwner(authRes.owner.id) };
   }
   const session = await auth.api.getSession({ headers: request.headers });
-  if (!session?.user?.id) return null;
-  return { id: session.user.id, lanOwner: isLanOwner(session.user.email) };
+  if (!session?.user?.id) return { ok: false, response: deny() };
+  return { ok: true, id: session.user.id, lanOwner: isLanOwner(session.user.email) };
 }
 
 /** LAN 直結は宛先をサーバーが持つので、持ち主以外には触らせない。 */
 const LAN_BRANDS = new Set<Brand>(["daikin", "odelec"]);
 
 function deny() {
-  return Response.json({ error: "ログインが必要です" }, { status: 401 });
+  return Response.json({ error: "unauthorized" }, { status: 401 });
 }
 
 export const Route = createFileRoute("/api/home")({
@@ -84,7 +92,7 @@ export const Route = createFileRoute("/api/home")({
     handlers: {
       GET: async ({ request }) => {
         const who = await requireOwner(request);
-        if (!who) return deny();
+        if (!who.ok) return who.response;
         const userId = who.id;
         const { snap } = await loadHome(userId);
         const billing = await gateEntitlement(userId);
@@ -92,10 +100,10 @@ export const Route = createFileRoute("/api/home")({
       },
       POST: async ({ request }) => {
         if (isCrossSiteCookieMutation(request)) {
-          return Response.json({ error: "許可されていない送信元です" }, { status: 403 });
+          return Response.json({ error: "forbidden_origin" }, { status: 403 });
         }
         const who = await requireOwner(request);
-        if (!who) return deny();
+        if (!who.ok) return who.response;
         const userId = who.id;
         const entitlement = await gateEntitlement(userId);
         if (entitlement && !entitlement.writable) return paywall();

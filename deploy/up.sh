@@ -11,7 +11,7 @@
 #
 # 1Password から読んだ値が、動いている結の値と違う時は起こさない（鍵を誤って捨てないため）。
 # 鍵を入れ替えた時は、その変数名を YUI_ACCEPT_CHANGED に書いて起こす。
-#   YUI_ACCEPT_CHANGED="STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET" ./up.sh --force-recreate
+#   YUI_ACCEPT_CHANGED="HOME_SECRETS_KEY BETTER_AUTH_SECRET" ./up.sh --force-recreate
 set -eu
 
 cd -- "$(dirname -- "$0")"
@@ -48,10 +48,10 @@ if [ "${YUI_UP_STAGE:-}" != resolved ]; then
   mv "$tmp" compose.op.yaml
   trap - EXIT
 
-  # The host runner owns its credential bootstrap; discard the login-shell token.
-  # Keys come from the BellTeam authentication broker (item named by this script's full path; 2026-11-26).
+  # Dedicated marker file gates internal host auth-broker execution so self-hosted users
+  # who happen to have an unrelated ~/.local/bin/auth CLI are never hijacked (F14).
   helper="${HOME:-}/.local/bin/auth"
-  if [ -x "$helper" ]; then
+  if [ -f .bellteam-auth-broker ] && [ -x "$helper" ]; then
     YUI_UP_STAGE=resolved exec env -u OP_SERVICE_ACCOUNT_TOKEN "$helper" exec "$PWD/$(basename -- "$0")" -- "$@"
   fi
 

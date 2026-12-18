@@ -12,8 +12,8 @@ export class PaidDateError extends Error {}
 
 /** The later of the stored and the stated date wins (a stale phone cannot lower it). Returns the stored date, or null when the entry has no home. */
 export function statePaidUntil(db: DatabaseSync, entry: string, stated: unknown, now = Date.now()) {
-  if (typeof stated !== "number" || !Number.isSafeInteger(stated) || stated < 0) throw new PaidDateError("bad date");
-  if (stated > now + MAX_AHEAD_MS) throw new PaidDateError("date too far ahead");
+  if (typeof stated !== "number" || !Number.isSafeInteger(stated) || stated < 0) throw new PaidDateError("bad_date");
+  if (stated > now + MAX_AHEAD_MS) throw new PaidDateError("date_too_far_ahead");
   const res = db
     .prepare("UPDATE homes SET paid_until = max(coalesce(paid_until, 0), ?), last_used_at = ? WHERE owner_user_id = ?")
     .run(stated, now, entry);

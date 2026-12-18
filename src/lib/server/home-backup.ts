@@ -1,4 +1,5 @@
 import { decryptJson, encryptJson, secretsKeyFromEnv } from "./home-secrets.ts";
+import { claimWindowOpen, hostedEnabled } from "./hosted/config.ts";
 import { getSqlite } from "./sqlite.ts";
 
 export const BACKUP_VERSION = 4;
@@ -31,27 +32,33 @@ export function backupConfigured() {
   return Boolean(process.env.YUI_BACKUP_URL?.trim() && process.env.YUI_BACKUP_SECRET?.trim());
 }
 
+function tableExists(sqlite: ReturnType<typeof getSqlite>, table: string): boolean {
+  return Boolean(sqlite.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table));
+}
+
 function tableRows(
   sqlite: ReturnType<typeof getSqlite>,
   table: Table,
 ): Row[] {
+  if (!tableExists(sqlite, table)) return [];
   return sqlite.prepare(`SELECT * FROM "${table}"`).all() as Row[];
 }
 
 export function dumpHomeDb(sqlite = getSqlite()): HomeDump {
+  const skipLegacy = hostedEnabled() && !claimWindowOpen();
   return {
     version: BACKUP_VERSION,
     takenAt: new Date().toISOString(),
-    user: tableRows(sqlite, "user"),
-    account: tableRows(sqlite, "account"),
+    user: skipLegacy ? [] : tableRows(sqlite, "user"),
+    account: skipLegacy ? [] : tableRows(sqlite, "account"),
     homes: tableRows(sqlite, "homes"),
-    billing_customers: tableRows(sqlite, "billing_customers"),
-    apple_billing_accounts: tableRows(sqlite, "apple_billing_accounts"),
-    apple_subscriptions: tableRows(sqlite, "apple_subscriptions"),
-    apple_notification_events: tableRows(sqlite, "apple_notification_events"),
-    billing_purchase_attempts: tableRows(sqlite, "billing_purchase_attempts"),
-    apple_deleted_transactions: tableRows(sqlite, "apple_deleted_transactions"),
-    apple_login_tokens: tableRows(sqlite, "apple_login_tokens"),
+    billing_customers: [],
+    apple_billing_accounts: [],
+    apple_subscriptions: [],
+    apple_notification_events: [],
+    billing_purchase_attempts: [],
+    apple_deleted_transactions: [],
+    apple_login_tokens: skipLegacy ? [] : tableRows(sqlite, "apple_login_tokens"),
     deleted_users: tableRows(sqlite, "deleted_users"),
   };
 }
@@ -61,7 +68,7 @@ function insertRows(
   table: Table,
   rows: Row[],
 ) {
-  if (!rows.length) return;
+  if (!rows.length || !tableExists(sqlite, table)) return;
   const cols = Object.keys(rows[0]);
   const quoted = cols.map((col) => `"${col}"`).join(", ");
   const placeholders = cols.map(() => "?").join(", ");
@@ -79,37 +86,25 @@ export function applyHomeDump(dump: HomeDump, sqlite = getSqlite()) {
   for (const row of [...tableRows(sqlite, "deleted_users"), ...(dump.deleted_users ?? [])]) {
     deleted.set(String(row.user_id), row);
   }
-  const deletedTransactions = new Map<string, Row>();
-  for (const row of [...tableRows(sqlite, "apple_deleted_transactions"), ...(dump.apple_deleted_transactions ?? [])]) {
-    deletedTransactions.set(String(row.original_transaction_id), row);
-  }
   const activeRows = (rows: Row[] | undefined) => (rows ?? []).filter((row) =>
     !deleted.has(String(row.userId ?? row.user_id ?? row.owner_user_id ?? row.id)));
+  const clear = (t: string) => {
+    if (tableExists(sqlite, t)) sqlite.exec(`DELETE FROM "${t}"`);
+  };
   sqlite.exec("BEGIN");
   try {
-    sqlite.exec(`DELETE FROM "session"`);
-    sqlite.exec(`DELETE FROM "verification"`);
-    sqlite.exec(`DELETE FROM "account"`);
-    sqlite.exec(`DELETE FROM "billing_customers"`);
-    sqlite.exec(`DELETE FROM "billing_purchase_attempts"`);
-    sqlite.exec(`DELETE FROM "apple_login_tokens"`);
-    sqlite.exec(`DELETE FROM "apple_notification_events"`);
-    sqlite.exec(`DELETE FROM "apple_subscriptions"`);
-    sqlite.exec(`DELETE FROM "apple_billing_accounts"`);
-    sqlite.exec(`DELETE FROM "homes"`);
-    sqlite.exec(`DELETE FROM "user"`);
-    sqlite.exec(`DELETE FROM "apple_deleted_transactions"`);
+    for (const t of [
+      "session", "verification", "account", "billing_customers", "billing_purchase_attempts",
+      "apple_login_tokens", "apple_notification_events", "apple_subscriptions",
+      "apple_billing_accounts", "homes", "user", "apple_deleted_transactions",
+    ]) {
+      clear(t);
+    }
     insertRows(sqlite, "user", activeRows(dump.user));
     insertRows(sqlite, "account", activeRows(dump.account));
     insertRows(sqlite, "homes", activeRows(dump.homes));
-    insertRows(sqlite, "billing_customers", activeRows(dump.billing_customers));
-    insertRows(sqlite, "billing_purchase_attempts", activeRows(dump.billing_purchase_attempts));
     insertRows(sqlite, "apple_login_tokens", activeRows(dump.apple_login_tokens));
-    insertRows(sqlite, "apple_deleted_transactions", [...deletedTransactions.values()]);
-    insertRows(sqlite, "apple_billing_accounts", activeRows(dump.apple_billing_accounts));
-    insertRows(sqlite, "apple_subscriptions", activeRows(dump.apple_subscriptions));
-    insertRows(sqlite, "apple_notification_events", dump.apple_notification_events ?? []);
-    sqlite.exec(`DELETE FROM "deleted_users"`);
+    clear("deleted_users");
     insertRows(sqlite, "deleted_users", [...deleted.values()]);
     sqlite.exec("COMMIT");
   } catch (err) {

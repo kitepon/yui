@@ -24,7 +24,6 @@ const fixtureUrl = `data:text/javascript,${encodeURIComponent(`
   export const saveDeviceReadings = async (_id, _before, devices, extra = {}) => Object.assign(state.snap, extra, { devices });
   export const listAutomationHomeIds = () => ['home'];
   export const daikinConfigured = () => false;
-  export const billingConfigured = () => false;
   export const newWaveId = () => 'wave';
   export const recordEvent = (event) => state.events.push(event);
   export const recordStoppedEvent = (event) => {
@@ -59,6 +58,7 @@ const fixtureUrl = `data:text/javascript,${encodeURIComponent(`
     unexpected as remoSync, unexpected as switchbotRefreshSensors,
     unexpected as tuyaRefreshSensors, unexpected as daikinSync,
     unexpected as isRetiredDaikinOutdoorId, unexpected as homeBelongsToLanOwner,
+    unexpected as isLanOwner, unexpected as recordLanOwnerEntry,
     unexpected as startBackupRunner, unexpected as loadEntitlement,
     unexpected as tuyaLanControl,
   };
@@ -76,7 +76,6 @@ const mocked = new Set(
     "server/home-db",
     "server/execute",
     "server/home-backup",
-    "server/billing",
     "server/analysis",
   ].map((path) => new URL(`../src/lib/${path}.ts`, import.meta.url).href),
 );

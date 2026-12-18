@@ -24,25 +24,14 @@ import { Route as ApiAccountDataRouteImport } from './routes/api/account-data'
 import { Route as ApiAnalysisRouteImport } from './routes/api/analysis'
 import { Route as ApiClaimRouteImport } from './routes/api/claim'
 import { Route as ApiHomeRouteImport } from './routes/api/home'
-import { Route as ApiIosAuthRouteImport } from './routes/api/ios-auth'
 import { Route as HelpRemoRouteImport } from './routes/help/remo'
 import { Route as HelpSwitchbotRouteImport } from './routes/help/switchbot'
 import { Route as HelpTuyaRouteImport } from './routes/help/tuya'
 import { Route as ApiAlexaSplatRouteImport } from './routes/api/alexa/$'
-import { Route as ApiAppleAccountRouteImport } from './routes/api/apple/account'
-import { Route as ApiAppleLoginTokenRouteImport } from './routes/api/apple/login-token'
-import { Route as ApiAppleNotificationsRouteImport } from './routes/api/apple/notifications'
-import { Route as ApiApplePurchaseRouteImport } from './routes/api/apple/purchase'
-import { Route as ApiAppleRefreshRouteImport } from './routes/api/apple/refresh'
-import { Route as ApiAppleTransactionRouteImport } from './routes/api/apple/transaction'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiHomePaidUntilRouteImport } from './routes/api/home/paid-until'
 import { Route as ApiKeysSplatRouteImport } from './routes/api/keys/$'
 import { Route as ApiOpsBackupRouteImport } from './routes/api/ops/backup'
-import { Route as ApiStripeCheckoutRouteImport } from './routes/api/stripe/checkout'
-import { Route as ApiStripePortalRouteImport } from './routes/api/stripe/portal'
-import { Route as ApiStripeStatusRouteImport } from './routes/api/stripe/status'
-import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -119,11 +108,6 @@ const ApiHomeRoute = ApiHomeRouteImport.update({
   path: '/api/home',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiIosAuthRoute = ApiIosAuthRouteImport.update({
-  id: '/api/ios-auth',
-  path: '/api/ios-auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const HelpRemoRoute = HelpRemoRouteImport.update({
   id: '/help/remo',
   path: '/help/remo',
@@ -142,36 +126,6 @@ const HelpTuyaRoute = HelpTuyaRouteImport.update({
 const ApiAlexaSplatRoute = ApiAlexaSplatRouteImport.update({
   id: '/api/alexa/$',
   path: '/api/alexa/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAppleAccountRoute = ApiAppleAccountRouteImport.update({
-  id: '/api/apple/account',
-  path: '/api/apple/account',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAppleLoginTokenRoute = ApiAppleLoginTokenRouteImport.update({
-  id: '/api/apple/login-token',
-  path: '/api/apple/login-token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAppleNotificationsRoute = ApiAppleNotificationsRouteImport.update({
-  id: '/api/apple/notifications',
-  path: '/api/apple/notifications',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiApplePurchaseRoute = ApiApplePurchaseRouteImport.update({
-  id: '/api/apple/purchase',
-  path: '/api/apple/purchase',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAppleRefreshRoute = ApiAppleRefreshRouteImport.update({
-  id: '/api/apple/refresh',
-  path: '/api/apple/refresh',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAppleTransactionRoute = ApiAppleTransactionRouteImport.update({
-  id: '/api/apple/transaction',
-  path: '/api/apple/transaction',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -194,26 +148,6 @@ const ApiOpsBackupRoute = ApiOpsBackupRouteImport.update({
   path: '/api/ops/backup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiStripeCheckoutRoute = ApiStripeCheckoutRouteImport.update({
-  id: '/api/stripe/checkout',
-  path: '/api/stripe/checkout',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiStripePortalRoute = ApiStripePortalRouteImport.update({
-  id: '/api/stripe/portal',
-  path: '/api/stripe/portal',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiStripeStatusRoute = ApiStripeStatusRouteImport.update({
-  id: '/api/stripe/status',
-  path: '/api/stripe/status',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
-  id: '/api/stripe/webhook',
-  path: '/api/stripe/webhook',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -231,25 +165,14 @@ export interface FileRoutesByFullPath {
   '/api/analysis': typeof ApiAnalysisRoute
   '/api/claim': typeof ApiClaimRoute
   '/api/home': typeof ApiHomeRouteWithChildren
-  '/api/ios-auth': typeof ApiIosAuthRoute
   '/help/remo': typeof HelpRemoRoute
   '/help/switchbot': typeof HelpSwitchbotRoute
   '/help/tuya': typeof HelpTuyaRoute
   '/api/alexa/$': typeof ApiAlexaSplatRoute
-  '/api/apple/account': typeof ApiAppleAccountRoute
-  '/api/apple/login-token': typeof ApiAppleLoginTokenRoute
-  '/api/apple/notifications': typeof ApiAppleNotificationsRoute
-  '/api/apple/purchase': typeof ApiApplePurchaseRoute
-  '/api/apple/refresh': typeof ApiAppleRefreshRoute
-  '/api/apple/transaction': typeof ApiAppleTransactionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/home/paid-until': typeof ApiHomePaidUntilRoute
   '/api/keys/$': typeof ApiKeysSplatRoute
   '/api/ops/backup': typeof ApiOpsBackupRoute
-  '/api/stripe/checkout': typeof ApiStripeCheckoutRoute
-  '/api/stripe/portal': typeof ApiStripePortalRoute
-  '/api/stripe/status': typeof ApiStripeStatusRoute
-  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -267,25 +190,14 @@ export interface FileRoutesByTo {
   '/api/analysis': typeof ApiAnalysisRoute
   '/api/claim': typeof ApiClaimRoute
   '/api/home': typeof ApiHomeRouteWithChildren
-  '/api/ios-auth': typeof ApiIosAuthRoute
   '/help/remo': typeof HelpRemoRoute
   '/help/switchbot': typeof HelpSwitchbotRoute
   '/help/tuya': typeof HelpTuyaRoute
   '/api/alexa/$': typeof ApiAlexaSplatRoute
-  '/api/apple/account': typeof ApiAppleAccountRoute
-  '/api/apple/login-token': typeof ApiAppleLoginTokenRoute
-  '/api/apple/notifications': typeof ApiAppleNotificationsRoute
-  '/api/apple/purchase': typeof ApiApplePurchaseRoute
-  '/api/apple/refresh': typeof ApiAppleRefreshRoute
-  '/api/apple/transaction': typeof ApiAppleTransactionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/home/paid-until': typeof ApiHomePaidUntilRoute
   '/api/keys/$': typeof ApiKeysSplatRoute
   '/api/ops/backup': typeof ApiOpsBackupRoute
-  '/api/stripe/checkout': typeof ApiStripeCheckoutRoute
-  '/api/stripe/portal': typeof ApiStripePortalRoute
-  '/api/stripe/status': typeof ApiStripeStatusRoute
-  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -304,25 +216,14 @@ export interface FileRoutesById {
   '/api/analysis': typeof ApiAnalysisRoute
   '/api/claim': typeof ApiClaimRoute
   '/api/home': typeof ApiHomeRouteWithChildren
-  '/api/ios-auth': typeof ApiIosAuthRoute
   '/help/remo': typeof HelpRemoRoute
   '/help/switchbot': typeof HelpSwitchbotRoute
   '/help/tuya': typeof HelpTuyaRoute
   '/api/alexa/$': typeof ApiAlexaSplatRoute
-  '/api/apple/account': typeof ApiAppleAccountRoute
-  '/api/apple/login-token': typeof ApiAppleLoginTokenRoute
-  '/api/apple/notifications': typeof ApiAppleNotificationsRoute
-  '/api/apple/purchase': typeof ApiApplePurchaseRoute
-  '/api/apple/refresh': typeof ApiAppleRefreshRoute
-  '/api/apple/transaction': typeof ApiAppleTransactionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/home/paid-until': typeof ApiHomePaidUntilRoute
   '/api/keys/$': typeof ApiKeysSplatRoute
   '/api/ops/backup': typeof ApiOpsBackupRoute
-  '/api/stripe/checkout': typeof ApiStripeCheckoutRoute
-  '/api/stripe/portal': typeof ApiStripePortalRoute
-  '/api/stripe/status': typeof ApiStripeStatusRoute
-  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -342,25 +243,14 @@ export interface FileRouteTypes {
     | '/api/analysis'
     | '/api/claim'
     | '/api/home'
-    | '/api/ios-auth'
     | '/help/remo'
     | '/help/switchbot'
     | '/help/tuya'
     | '/api/alexa/$'
-    | '/api/apple/account'
-    | '/api/apple/login-token'
-    | '/api/apple/notifications'
-    | '/api/apple/purchase'
-    | '/api/apple/refresh'
-    | '/api/apple/transaction'
     | '/api/auth/$'
     | '/api/home/paid-until'
     | '/api/keys/$'
     | '/api/ops/backup'
-    | '/api/stripe/checkout'
-    | '/api/stripe/portal'
-    | '/api/stripe/status'
-    | '/api/stripe/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -378,25 +268,14 @@ export interface FileRouteTypes {
     | '/api/analysis'
     | '/api/claim'
     | '/api/home'
-    | '/api/ios-auth'
     | '/help/remo'
     | '/help/switchbot'
     | '/help/tuya'
     | '/api/alexa/$'
-    | '/api/apple/account'
-    | '/api/apple/login-token'
-    | '/api/apple/notifications'
-    | '/api/apple/purchase'
-    | '/api/apple/refresh'
-    | '/api/apple/transaction'
     | '/api/auth/$'
     | '/api/home/paid-until'
     | '/api/keys/$'
     | '/api/ops/backup'
-    | '/api/stripe/checkout'
-    | '/api/stripe/portal'
-    | '/api/stripe/status'
-    | '/api/stripe/webhook'
   id:
     | '__root__'
     | '/'
@@ -414,25 +293,14 @@ export interface FileRouteTypes {
     | '/api/analysis'
     | '/api/claim'
     | '/api/home'
-    | '/api/ios-auth'
     | '/help/remo'
     | '/help/switchbot'
     | '/help/tuya'
     | '/api/alexa/$'
-    | '/api/apple/account'
-    | '/api/apple/login-token'
-    | '/api/apple/notifications'
-    | '/api/apple/purchase'
-    | '/api/apple/refresh'
-    | '/api/apple/transaction'
     | '/api/auth/$'
     | '/api/home/paid-until'
     | '/api/keys/$'
     | '/api/ops/backup'
-    | '/api/stripe/checkout'
-    | '/api/stripe/portal'
-    | '/api/stripe/status'
-    | '/api/stripe/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -451,24 +319,13 @@ export interface RootRouteChildren {
   ApiAnalysisRoute: typeof ApiAnalysisRoute
   ApiClaimRoute: typeof ApiClaimRoute
   ApiHomeRoute: typeof ApiHomeRouteWithChildren
-  ApiIosAuthRoute: typeof ApiIosAuthRoute
   HelpRemoRoute: typeof HelpRemoRoute
   HelpSwitchbotRoute: typeof HelpSwitchbotRoute
   HelpTuyaRoute: typeof HelpTuyaRoute
   ApiAlexaSplatRoute: typeof ApiAlexaSplatRoute
-  ApiAppleAccountRoute: typeof ApiAppleAccountRoute
-  ApiAppleLoginTokenRoute: typeof ApiAppleLoginTokenRoute
-  ApiAppleNotificationsRoute: typeof ApiAppleNotificationsRoute
-  ApiApplePurchaseRoute: typeof ApiApplePurchaseRoute
-  ApiAppleRefreshRoute: typeof ApiAppleRefreshRoute
-  ApiAppleTransactionRoute: typeof ApiAppleTransactionRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiKeysSplatRoute: typeof ApiKeysSplatRoute
   ApiOpsBackupRoute: typeof ApiOpsBackupRoute
-  ApiStripeCheckoutRoute: typeof ApiStripeCheckoutRoute
-  ApiStripePortalRoute: typeof ApiStripePortalRoute
-  ApiStripeStatusRoute: typeof ApiStripeStatusRoute
-  ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -578,13 +435,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHomeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/ios-auth': {
-      id: '/api/ios-auth'
-      path: '/api/ios-auth'
-      fullPath: '/api/ios-auth'
-      preLoaderRoute: typeof ApiIosAuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/help/remo': {
       id: '/help/remo'
       path: '/help/remo'
@@ -613,48 +463,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAlexaSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/apple/account': {
-      id: '/api/apple/account'
-      path: '/api/apple/account'
-      fullPath: '/api/apple/account'
-      preLoaderRoute: typeof ApiAppleAccountRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/apple/login-token': {
-      id: '/api/apple/login-token'
-      path: '/api/apple/login-token'
-      fullPath: '/api/apple/login-token'
-      preLoaderRoute: typeof ApiAppleLoginTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/apple/notifications': {
-      id: '/api/apple/notifications'
-      path: '/api/apple/notifications'
-      fullPath: '/api/apple/notifications'
-      preLoaderRoute: typeof ApiAppleNotificationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/apple/purchase': {
-      id: '/api/apple/purchase'
-      path: '/api/apple/purchase'
-      fullPath: '/api/apple/purchase'
-      preLoaderRoute: typeof ApiApplePurchaseRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/apple/refresh': {
-      id: '/api/apple/refresh'
-      path: '/api/apple/refresh'
-      fullPath: '/api/apple/refresh'
-      preLoaderRoute: typeof ApiAppleRefreshRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/apple/transaction': {
-      id: '/api/apple/transaction'
-      path: '/api/apple/transaction'
-      fullPath: '/api/apple/transaction'
-      preLoaderRoute: typeof ApiAppleTransactionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -681,34 +489,6 @@ declare module '@tanstack/react-router' {
       path: '/api/ops/backup'
       fullPath: '/api/ops/backup'
       preLoaderRoute: typeof ApiOpsBackupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/stripe/checkout': {
-      id: '/api/stripe/checkout'
-      path: '/api/stripe/checkout'
-      fullPath: '/api/stripe/checkout'
-      preLoaderRoute: typeof ApiStripeCheckoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/stripe/portal': {
-      id: '/api/stripe/portal'
-      path: '/api/stripe/portal'
-      fullPath: '/api/stripe/portal'
-      preLoaderRoute: typeof ApiStripePortalRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/stripe/status': {
-      id: '/api/stripe/status'
-      path: '/api/stripe/status'
-      fullPath: '/api/stripe/status'
-      preLoaderRoute: typeof ApiStripeStatusRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/stripe/webhook': {
-      id: '/api/stripe/webhook'
-      path: '/api/stripe/webhook'
-      fullPath: '/api/stripe/webhook'
-      preLoaderRoute: typeof ApiStripeWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -741,24 +521,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAnalysisRoute: ApiAnalysisRoute,
   ApiClaimRoute: ApiClaimRoute,
   ApiHomeRoute: ApiHomeRouteWithChildren,
-  ApiIosAuthRoute: ApiIosAuthRoute,
   HelpRemoRoute: HelpRemoRoute,
   HelpSwitchbotRoute: HelpSwitchbotRoute,
   HelpTuyaRoute: HelpTuyaRoute,
   ApiAlexaSplatRoute: ApiAlexaSplatRoute,
-  ApiAppleAccountRoute: ApiAppleAccountRoute,
-  ApiAppleLoginTokenRoute: ApiAppleLoginTokenRoute,
-  ApiAppleNotificationsRoute: ApiAppleNotificationsRoute,
-  ApiApplePurchaseRoute: ApiApplePurchaseRoute,
-  ApiAppleRefreshRoute: ApiAppleRefreshRoute,
-  ApiAppleTransactionRoute: ApiAppleTransactionRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiKeysSplatRoute: ApiKeysSplatRoute,
   ApiOpsBackupRoute: ApiOpsBackupRoute,
-  ApiStripeCheckoutRoute: ApiStripeCheckoutRoute,
-  ApiStripePortalRoute: ApiStripePortalRoute,
-  ApiStripeStatusRoute: ApiStripeStatusRoute,
-  ApiStripeWebhookRoute: ApiStripeWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
