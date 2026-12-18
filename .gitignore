@@ -24,3 +24,7 @@ ios/Yui.xcodeproj/project.xcworkspace/xcuserdata/
 # 読ませたい経緯と証跡は docs/ へ清書して置く。
 .lattice/
 .codex-sidecar/
+
+# Python bytecode (switchbot-ble tests)
+__pycache__/
+*.pyc
