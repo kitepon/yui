@@ -153,16 +153,17 @@ public sealed class Account : IRequestSigner
 		Preferences.Default.Remove(SignedOutKey);
 	}
 
-	/// <summary>The contract's order: 1 the data, 2 every other key (a parent only), 3 leave, 4 key and sign-in.</summary>
-	public async Task DeleteAccountAsync()
-	{
-		var me = await TryMeAsync();
-		await Api.DeleteAccountDataAsync();
-		if (me?.Role == "parent") await keyholes.SignOutOthersAsync();
-		await keyholes.LeaveAsync();
-		keyholes.DeleteKey();
-		Local.SignOutLocal();
-		Forget();
-		Preferences.Default.Remove(SignedOutKey);
-	}
+	/// <summary>The contract's order, by the live role (<see cref="AccountDeletion"/>): a parent 1 the data, 2 every other key, 3 leave, 4 key and sign-in; a child only 3 and 4, so the home and the other devices stay.</summary>
+	public Task DeleteAccountAsync() => AccountDeletion.RunAsync(
+		async () => (await TryMeAsync())?.Role,
+		Api.DeleteAccountDataAsync,
+		() => keyholes.SignOutOthersAsync(),
+		keyholes.LeaveAsync,
+		() =>
+		{
+			keyholes.DeleteKey();
+			Local.SignOutLocal();
+			Forget();
+			Preferences.Default.Remove(SignedOutKey);
+		});
 }

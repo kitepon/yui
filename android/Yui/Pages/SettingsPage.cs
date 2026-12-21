@@ -37,6 +37,7 @@ public sealed class SettingsPage : ContentPage
 	private readonly Label recoverNote;
 	private readonly VerticalStackLayout body = new() { Spacing = 12, Padding = 16 };
 	private string? role;
+	private readonly Label deleteNote = Ui.Note("");
 	private HomeSnapshot? home;
 
 	public SettingsPage()
@@ -81,7 +82,7 @@ public sealed class SettingsPage : ContentPage
 		body.Children.Add(Ui.Title("アカウント"));
 		body.Children.Add(Ui.Note("ログアウトしても、家のデータと他の端末はそのまま残ります。この端末の鍵も残るので、「この端末で始める・再開する」で同じ家に戻れます。"));
 		body.Children.Add(Action("ログアウト", SignOut).Row);
-		body.Children.Add(Ui.Note("アカウントを削除すると、家のデータが消えます。元に戻せません。"));
+		body.Children.Add(deleteNote);
 		var delete = Action("アカウントを削除", Delete, danger: true);
 		body.Children.Add(delete.Row);
 
@@ -124,6 +125,9 @@ public sealed class SettingsPage : ContentPage
 		addDevice.IsVisible = signOutOthers.IsVisible = backup.IsVisible = parent;
 		handOver.IsVisible = recover.IsVisible = recoverNote.IsVisible = leave.IsVisible = child;
 		roleStatus.Text = text;
+		deleteNote.Text = child ? "アカウントを削除すると、この端末だけがこの家から外れ、この端末の鍵が消えます。家とほかの端末はそのまま残ります。"
+			: parent ? "アカウントを削除すると、家のデータが消えます。元に戻せません。"
+			: "アカウントを削除するには、この端末の役割の確認が必要です。";
 	}
 
 	private void ShowConnectors(HomeSnapshot snapshot)
@@ -310,6 +314,7 @@ public sealed class SettingsPage : ContentPage
 
 	private async Task Delete(Label _)
 	{
+		if (role is not ("parent" or "child")) throw new YuiApiException(409, AccountDeletion.UnknownRole);
 		var message = role == "child"
 			? "この端末だけがこの家から外れ、この端末の鍵が消えます。家とほかの端末はそのまま残ります。"
 			: "家のデータ、Alexaとのつながり、他の端末の鍵をすべて消します。元に戻せません。購読は、Google Play で別に解約してください。";
