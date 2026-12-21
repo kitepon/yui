@@ -67,6 +67,15 @@ export function deleteAccountData(db: DatabaseSync, entry: string, now = Date.no
   }
 }
 
+/** DELETE /api/account-data: only a parent device may wipe household data (child returns 403 not_parent). */
+export function deleteAccountDataForOwner(db: DatabaseSync, owner: { id: string; role: string }, now = Date.now()): Response {
+  if (owner.role !== "parent") {
+    return Response.json({ error: "not_parent" }, { status: 403 });
+  }
+  const deleted = deleteAccountData(db, owner.id, now);
+  return Response.json({ deleted }, { status: deleted ? 200 : 404 });
+}
+
 export function purgeTombstones(db: DatabaseSync, now = Date.now()) {
   return Number(db.prepare("DELETE FROM deleted_users WHERE deleted_at < ?").run(new Date(now - TOMBSTONE_KEEP_MS).toISOString()).changes);
 }

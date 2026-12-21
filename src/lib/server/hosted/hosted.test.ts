@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { handleEntryEvent, deleteAccountData, purgeTombstones, TOMBSTONE_KEEP_MS } from "./entry-events.ts";
+import { handleEntryEvent, deleteAccountData, deleteAccountDataForOwner, purgeTombstones, TOMBSTONE_KEEP_MS } from "./entry-events.ts";
 import { SqliteKeyholeStore } from "./keyhole-store.ts";
 import { claimLegacyHome, ClaimError, endClaimWindow, hasUnclaimedLegacyData } from "./claim.ts";
 import { claimWindowOpen, claimUntilIso } from "./config.ts";
@@ -90,6 +90,27 @@ test("account deletion deletes the data at once, so the later emptied event find
   assert.equal(count(db, "SELECT COUNT(*) n FROM alexa_tokens"), 0);
   handleEntryEvent(db, { type: "emptied", entry: "e" });
   assert.equal(deleteAccountData(db, "e"), false);
+});
+
+test("DELETE /api/account-data refuses child keys with 403 not_parent and keeps household data intact (E1)", async () => {
+  const db = testDb();
+  addHome(db, "e");
+  db.prepare("INSERT INTO alexa_tokens VALUES ('a', 'r', 'e', 'x')").run();
+  const childRes = deleteAccountDataForOwner(db, { id: "e", role: "child" });
+  assert.equal(childRes.status, 403);
+  assert.deepEqual(await childRes.json(), { error: "not_parent" });
+  assert.equal(count(db, "SELECT COUNT(*) n FROM homes WHERE owner_user_id = 'e'"), 1);
+  assert.equal(count(db, "SELECT COUNT(*) n FROM alexa_tokens WHERE user_id = 'e'"), 1);
+
+  const parentRes = deleteAccountDataForOwner(db, { id: "e", role: "parent" });
+  assert.equal(parentRes.status, 200);
+  assert.deepEqual(await parentRes.json(), { deleted: true });
+  assert.equal(count(db, "SELECT COUNT(*) n FROM homes"), 0);
+  assert.equal(count(db, "SELECT COUNT(*) n FROM alexa_tokens"), 0);
+
+  const secondRes = deleteAccountDataForOwner(db, { id: "e", role: "parent" });
+  assert.equal(secondRes.status, 404);
+  assert.deepEqual(await secondRes.json(), { deleted: false });
 });
 
 test("paid date: max kept, cap, grace; a stale phone cannot lower it", () => {
