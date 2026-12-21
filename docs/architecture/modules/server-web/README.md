@@ -11,7 +11,7 @@ Owner: Little Mermaid (`bot-f39f4ec8`). Canonical contracts: [hosted-login-billi
 | `POST /api/keys/*` | in | `@kitepon/login-billing` server part (`v0.31.8`, fetched by `scripts/fetch-login-billing.sh`) |
 | `POST /api/claim` | in | Legacy home claim via Apple/Google ID token or email+password |
 | `POST /api/alexa/link-code` | in | 600s Alexa link code |
-| `GET/DELETE /api/account-data` | in | Export home JSON (no vendor secrets) / delete home |
+| `GET/DELETE /api/account-data` | in | Export home JSON (no vendor secrets) / delete home (`DELETE` is parent-only; child key returns `403 {"error":"not_parent"}` to protect household data from child-device deletion) |
 | Self-hosted Web UI & LAN/BLE bridges | in/out | `yuihome` (`:8080`), `yuihome-tuya-lan` (`/relay/tuya.sock`), `yuihome-switchbot-ble` (`unix:/ble/switchbot-ble.sock`, volume `ble-relay`, owner-only 0600, uid 1001), `odelic-bridge` (`host.docker.internal:8099`) |
 
 ## State ownership, build contract & failure behavior
