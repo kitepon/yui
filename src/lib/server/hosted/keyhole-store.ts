@@ -3,6 +3,13 @@ import type { DatabaseSync } from "node:sqlite";
 export type KeyholeRole = "parent" | "child";
 export type KeyholeOps = { set: [string, { entry: string; role: KeyholeRole }][]; delete: string[] };
 
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+/** JST calendar date (YYYY-MM-DD) used for per-entry inactivity tracking without sub-day timestamps. */
+export function jstDateString(ms = Date.now()): string {
+  return new Date(ms + JST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 /** The library's KeyholeStore in Yui's SQLite. node:sqlite is synchronous, so each call is one uninterrupted step; write is one transaction. */
 export class SqliteKeyholeStore {
   private readonly db: DatabaseSync;
@@ -25,12 +32,15 @@ export class SqliteKeyholeStore {
 
   /** All of the ops or none: deletes first, then sets. */
   write(ops: KeyholeOps) {
+    const today = jstDateString(this.now());
     this.db.exec("BEGIN IMMEDIATE");
     try {
       const del = this.db.prepare("DELETE FROM keyholes WHERE key = ?");
       for (const k of ops.delete) del.run(k);
-      const set = this.db.prepare("INSERT INTO keyholes (key, entry, role) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET entry = excluded.entry, role = excluded.role");
-      for (const [k, h] of ops.set) set.run(k, h.entry, h.role);
+      const set = this.db.prepare(
+        "INSERT INTO keyholes (key, entry, role, last_used_date) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET entry = excluded.entry, role = excluded.role, last_used_date = excluded.last_used_date",
+      );
+      for (const [k, h] of ops.set) set.run(k, h.entry, h.role, today);
       this.db.exec("COMMIT");
     } catch (err) {
       this.db.exec("ROLLBACK");
