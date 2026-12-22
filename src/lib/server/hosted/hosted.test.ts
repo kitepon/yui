@@ -134,11 +134,29 @@ test("an unused home is deleted after 180 days; a paid date ahead or a recent to
   for (const o of ["idle", "paid", "touched", "fresh"]) addHome(db, o);
   db.prepare("UPDATE homes SET created_at = '2026-01-01T00:00:00Z'").run();
   db.prepare("UPDATE homes SET created_at = '2026-11-30T00:00:00Z' WHERE owner_user_id = 'fresh'").run();
+  const ks = new SqliteKeyholeStore(db, () => Date.parse("2026-01-01T00:00:00Z"));
+  ks.write({
+    set: [
+      ["k-idle-p", { entry: "idle", role: "parent" }],
+      ["k-idle-c", { entry: "idle", role: "child" }],
+      ["k-paid", { entry: "paid", role: "parent" }],
+      ["k-touched", { entry: "touched", role: "parent" }],
+      ["k-orphan-idle", { entry: "orphan-idle", role: "parent" }],
+    ],
+    delete: [],
+  });
+  const ksFresh = new SqliteKeyholeStore(db, () => t0 - 10 * D);
+  ksFresh.write({ set: [["k-orphan-fresh", { entry: "orphan-fresh", role: "parent" }]], delete: [] });
   statePaidUntil(db, "paid", t0 + 30 * D, t0 - 200 * D);
   touchHome(db, "touched", t0 - 10 * D);
   assert.equal(purgeUnusedHomes(db, t0), 1);
   assert.equal(count(db, "SELECT COUNT(*) n FROM homes WHERE owner_user_id = 'idle'"), 0);
   assert.equal(count(db, "SELECT COUNT(*) n FROM homes"), 3);
+  assert.equal(count(db, "SELECT COUNT(*) n FROM keyholes WHERE entry = 'idle'"), 0, "idle home's keyholes deleted together");
+  assert.equal(count(db, "SELECT COUNT(*) n FROM keyholes WHERE entry = 'orphan-idle'"), 0, "idle homeless keyholes entry deleted after 180d");
+  assert.equal(count(db, "SELECT COUNT(*) n FROM keyholes WHERE entry = 'paid'"), 1, "paid entry's keyholes kept");
+  assert.equal(count(db, "SELECT COUNT(*) n FROM keyholes WHERE entry = 'touched'"), 1, "recently touched entry's keyholes kept");
+  assert.equal(count(db, "SELECT COUNT(*) n FROM keyholes WHERE entry = 'orphan-fresh'"), 1, "fresh homeless keyholes entry kept");
   touchHome(db, "touched", t0 - 10 * D + 3600_000);
   assert.equal((db.prepare("SELECT last_used_at l FROM homes WHERE owner_user_id = 'touched'").get() as { l: number }).l, t0 - 10 * D, "written at most once a day");
 });

@@ -6,7 +6,7 @@ Scope: current data-minimization rules for hosted and self-hosted 結 (Yui). Hos
 
 - **No customer PII or billing identity on the server**: Yui stores no names, e-mail addresses, Apple/Google account IDs, store receipts, transaction IDs, or Stripe records. Authentication uses device public keys (`keyholes_*`) managed by `@kitepon/login-billing`.
 - **Alexa OAuth tokens & auth codes (`alexa_tokens`, `alexa_auth_codes`)**: Stored only as one-way `sha256:<hex>` hashes keyed by entry ID. Plain tokens exist only in the HTTP response to Alexa.
-- **Home data (`homes`, `link_codes`)**: Keyed by random entry ID; vendor credentials are encrypted at rest. Deleted immediately on account deletion (`DELETE /api/account-data`) or when the last device leaves; unreachable homes with no active paid date are purged after 180 days.
+- **Home data (`homes`, `link_codes`, `keyholes`)**: Keyed by random entry ID; vendor credentials are encrypted at rest. Deleted immediately on account deletion (`DELETE /api/account-data`) or when the last device leaves; entries with no accepted signed request for 180 days (JST date) and no active `paid_until + 7d` have both their home content and their `keyholes` rows deleted together (`purgeUnusedHomes`).
 - **30-day legacy claim window (ends 2027-01-02)**: Legacy Better Auth `user`/`account`/`session` rows exist strictly for `POST /api/claim` during the transition window and are wiped + `VACUUM`ed by `endClaimWindow` on 2027-01-02.
 
 ## 2. Self-hosted mode (`YUI_HOSTED` off)
