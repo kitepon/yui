@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LocaleRouteImport } from './routes/$locale'
 import { Route as AnalysisRouteImport } from './routes/analysis'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as LegalRouteImport } from './routes/legal'
@@ -18,8 +19,15 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RoomsRouteImport } from './routes/rooms'
 import { Route as ScenesRouteImport } from './routes/scenes'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as LocaleIndexRouteImport } from './routes/$locale.index'
+import { Route as LocaleDeleteAccountRouteImport } from './routes/$locale.delete-account'
+import { Route as LocaleLoginRouteImport } from './routes/$locale.login'
+import { Route as LocalePrivacyRouteImport } from './routes/$locale.privacy'
+import { Route as LocaleSupportRouteImport } from './routes/$locale.support'
+import { Route as LocaleTermsRouteImport } from './routes/$locale.terms'
 import { Route as ApiAccountDataRouteImport } from './routes/api/account-data'
 import { Route as ApiAnalysisRouteImport } from './routes/api/analysis'
 import { Route as ApiClaimRouteImport } from './routes/api/claim'
@@ -36,6 +44,11 @@ import { Route as ApiOpsBackupRouteImport } from './routes/api/ops/backup'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleRoute = LocaleRouteImport.update({
+  id: '/$locale',
+  path: '/$locale',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnalysisRoute = AnalysisRouteImport.update({
@@ -78,6 +91,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
@@ -87,6 +105,36 @@ const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
   getParentRoute: () => rootRouteImport,
+} as any)
+const LocaleIndexRoute = LocaleIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleDeleteAccountRoute = LocaleDeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleLoginRoute = LocaleLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocalePrivacyRoute = LocalePrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleSupportRoute = LocaleSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => LocaleRoute,
+} as any)
+const LocaleTermsRoute = LocaleTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => LocaleRoute,
 } as any)
 const ApiAccountDataRoute = ApiAccountDataRouteImport.update({
   id: '/api/account-data',
@@ -151,6 +199,7 @@ const ApiOpsBackupRoute = ApiOpsBackupRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$locale': typeof LocaleRouteWithChildren
   '/analysis': typeof AnalysisRoute
   '/delete-account': typeof DeleteAccountRoute
   '/legal': typeof LegalRoute
@@ -159,8 +208,14 @@ export interface FileRoutesByFullPath {
   '/rooms': typeof RoomsRoute
   '/scenes': typeof ScenesRoute
   '/settings': typeof SettingsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
+  '/$locale/delete-account': typeof LocaleDeleteAccountRoute
+  '/$locale/login': typeof LocaleLoginRoute
+  '/$locale/privacy': typeof LocalePrivacyRoute
+  '/$locale/support': typeof LocaleSupportRoute
+  '/$locale/terms': typeof LocaleTermsRoute
   '/api/account-data': typeof ApiAccountDataRoute
   '/api/analysis': typeof ApiAnalysisRoute
   '/api/claim': typeof ApiClaimRoute
@@ -168,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/help/remo': typeof HelpRemoRoute
   '/help/switchbot': typeof HelpSwitchbotRoute
   '/help/tuya': typeof HelpTuyaRoute
+  '/$locale/': typeof LocaleIndexRoute
   '/api/alexa/$': typeof ApiAlexaSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/home/paid-until': typeof ApiHomePaidUntilRoute
@@ -184,8 +240,14 @@ export interface FileRoutesByTo {
   '/rooms': typeof RoomsRoute
   '/scenes': typeof ScenesRoute
   '/settings': typeof SettingsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
+  '/$locale/delete-account': typeof LocaleDeleteAccountRoute
+  '/$locale/login': typeof LocaleLoginRoute
+  '/$locale/privacy': typeof LocalePrivacyRoute
+  '/$locale/support': typeof LocaleSupportRoute
+  '/$locale/terms': typeof LocaleTermsRoute
   '/api/account-data': typeof ApiAccountDataRoute
   '/api/analysis': typeof ApiAnalysisRoute
   '/api/claim': typeof ApiClaimRoute
@@ -193,6 +255,7 @@ export interface FileRoutesByTo {
   '/help/remo': typeof HelpRemoRoute
   '/help/switchbot': typeof HelpSwitchbotRoute
   '/help/tuya': typeof HelpTuyaRoute
+  '/$locale': typeof LocaleIndexRoute
   '/api/alexa/$': typeof ApiAlexaSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/home/paid-until': typeof ApiHomePaidUntilRoute
@@ -202,6 +265,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$locale': typeof LocaleRouteWithChildren
   '/analysis': typeof AnalysisRoute
   '/delete-account': typeof DeleteAccountRoute
   '/legal': typeof LegalRoute
@@ -210,8 +274,14 @@ export interface FileRoutesById {
   '/rooms': typeof RoomsRoute
   '/scenes': typeof ScenesRoute
   '/settings': typeof SettingsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
+  '/$locale/delete-account': typeof LocaleDeleteAccountRoute
+  '/$locale/login': typeof LocaleLoginRoute
+  '/$locale/privacy': typeof LocalePrivacyRoute
+  '/$locale/support': typeof LocaleSupportRoute
+  '/$locale/terms': typeof LocaleTermsRoute
   '/api/account-data': typeof ApiAccountDataRoute
   '/api/analysis': typeof ApiAnalysisRoute
   '/api/claim': typeof ApiClaimRoute
@@ -219,6 +289,7 @@ export interface FileRoutesById {
   '/help/remo': typeof HelpRemoRoute
   '/help/switchbot': typeof HelpSwitchbotRoute
   '/help/tuya': typeof HelpTuyaRoute
+  '/$locale/': typeof LocaleIndexRoute
   '/api/alexa/$': typeof ApiAlexaSplatRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/home/paid-until': typeof ApiHomePaidUntilRoute
@@ -229,6 +300,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$locale'
     | '/analysis'
     | '/delete-account'
     | '/legal'
@@ -237,8 +309,14 @@ export interface FileRouteTypes {
     | '/rooms'
     | '/scenes'
     | '/settings'
+    | '/sitemap.xml'
     | '/support'
     | '/terms'
+    | '/$locale/delete-account'
+    | '/$locale/login'
+    | '/$locale/privacy'
+    | '/$locale/support'
+    | '/$locale/terms'
     | '/api/account-data'
     | '/api/analysis'
     | '/api/claim'
@@ -246,6 +324,7 @@ export interface FileRouteTypes {
     | '/help/remo'
     | '/help/switchbot'
     | '/help/tuya'
+    | '/$locale/'
     | '/api/alexa/$'
     | '/api/auth/$'
     | '/api/home/paid-until'
@@ -262,8 +341,14 @@ export interface FileRouteTypes {
     | '/rooms'
     | '/scenes'
     | '/settings'
+    | '/sitemap.xml'
     | '/support'
     | '/terms'
+    | '/$locale/delete-account'
+    | '/$locale/login'
+    | '/$locale/privacy'
+    | '/$locale/support'
+    | '/$locale/terms'
     | '/api/account-data'
     | '/api/analysis'
     | '/api/claim'
@@ -271,6 +356,7 @@ export interface FileRouteTypes {
     | '/help/remo'
     | '/help/switchbot'
     | '/help/tuya'
+    | '/$locale'
     | '/api/alexa/$'
     | '/api/auth/$'
     | '/api/home/paid-until'
@@ -279,6 +365,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/$locale'
     | '/analysis'
     | '/delete-account'
     | '/legal'
@@ -287,8 +374,14 @@ export interface FileRouteTypes {
     | '/rooms'
     | '/scenes'
     | '/settings'
+    | '/sitemap.xml'
     | '/support'
     | '/terms'
+    | '/$locale/delete-account'
+    | '/$locale/login'
+    | '/$locale/privacy'
+    | '/$locale/support'
+    | '/$locale/terms'
     | '/api/account-data'
     | '/api/analysis'
     | '/api/claim'
@@ -296,6 +389,7 @@ export interface FileRouteTypes {
     | '/help/remo'
     | '/help/switchbot'
     | '/help/tuya'
+    | '/$locale/'
     | '/api/alexa/$'
     | '/api/auth/$'
     | '/api/home/paid-until'
@@ -305,6 +399,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LocaleRoute: typeof LocaleRouteWithChildren
   AnalysisRoute: typeof AnalysisRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   LegalRoute: typeof LegalRoute
@@ -313,6 +408,7 @@ export interface RootRouteChildren {
   RoomsRoute: typeof RoomsRoute
   ScenesRoute: typeof ScenesRoute
   SettingsRoute: typeof SettingsRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   ApiAccountDataRoute: typeof ApiAccountDataRoute
@@ -335,6 +431,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$locale': {
+      id: '/$locale'
+      path: '/$locale'
+      fullPath: '/$locale'
+      preLoaderRoute: typeof LocaleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/analysis': {
@@ -393,6 +496,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/support': {
       id: '/support'
       path: '/support'
@@ -406,6 +516,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/$locale/': {
+      id: '/$locale/'
+      path: '/'
+      fullPath: '/$locale/'
+      preLoaderRoute: typeof LocaleIndexRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/delete-account': {
+      id: '/$locale/delete-account'
+      path: '/delete-account'
+      fullPath: '/$locale/delete-account'
+      preLoaderRoute: typeof LocaleDeleteAccountRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/login': {
+      id: '/$locale/login'
+      path: '/login'
+      fullPath: '/$locale/login'
+      preLoaderRoute: typeof LocaleLoginRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/privacy': {
+      id: '/$locale/privacy'
+      path: '/privacy'
+      fullPath: '/$locale/privacy'
+      preLoaderRoute: typeof LocalePrivacyRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/support': {
+      id: '/$locale/support'
+      path: '/support'
+      fullPath: '/$locale/support'
+      preLoaderRoute: typeof LocaleSupportRouteImport
+      parentRoute: typeof LocaleRoute
+    }
+    '/$locale/terms': {
+      id: '/$locale/terms'
+      path: '/terms'
+      fullPath: '/$locale/terms'
+      preLoaderRoute: typeof LocaleTermsRouteImport
+      parentRoute: typeof LocaleRoute
     }
     '/api/account-data': {
       id: '/api/account-data'
@@ -494,6 +646,27 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface LocaleRouteChildren {
+  LocaleDeleteAccountRoute: typeof LocaleDeleteAccountRoute
+  LocaleLoginRoute: typeof LocaleLoginRoute
+  LocalePrivacyRoute: typeof LocalePrivacyRoute
+  LocaleSupportRoute: typeof LocaleSupportRoute
+  LocaleTermsRoute: typeof LocaleTermsRoute
+  LocaleIndexRoute: typeof LocaleIndexRoute
+}
+
+const LocaleRouteChildren: LocaleRouteChildren = {
+  LocaleDeleteAccountRoute: LocaleDeleteAccountRoute,
+  LocaleLoginRoute: LocaleLoginRoute,
+  LocalePrivacyRoute: LocalePrivacyRoute,
+  LocaleSupportRoute: LocaleSupportRoute,
+  LocaleTermsRoute: LocaleTermsRoute,
+  LocaleIndexRoute: LocaleIndexRoute,
+}
+
+const LocaleRouteWithChildren =
+  LocaleRoute._addFileChildren(LocaleRouteChildren)
+
 interface ApiHomeRouteChildren {
   ApiHomePaidUntilRoute: typeof ApiHomePaidUntilRoute
 }
@@ -507,6 +680,7 @@ const ApiHomeRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LocaleRoute: LocaleRouteWithChildren,
   AnalysisRoute: AnalysisRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   LegalRoute: LegalRoute,
@@ -515,6 +689,7 @@ const rootRouteChildren: RootRouteChildren = {
   RoomsRoute: RoomsRoute,
   ScenesRoute: ScenesRoute,
   SettingsRoute: SettingsRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   ApiAccountDataRoute: ApiAccountDataRoute,

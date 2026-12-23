@@ -1,14 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage } from "@/components/legal-page";
+import { DEFAULT_LOCALE, type LocaleId } from "@/lib/i18n/locales";
+import { getMessages } from "@/lib/i18n/messages";
 
 export const Route = createFileRoute("/support")({
   head: () => ({ meta: [{ title: "サポート | 結 Yui" }] }),
-  component: Support,
+  component: () => <SupportPage locale={DEFAULT_LOCALE} />,
 });
 
-function Support() {
+export function SupportPage({ locale = DEFAULT_LOCALE }: { locale?: LocaleId }) {
+  const t = getMessages(locale);
   return (
-    <LegalPage title="サポート">
+    <LegalPage title={t.support} locale={locale} basePath="/support">
       <section className="space-y-2">
         <h2 className="font-medium text-fg">お問い合わせ</h2>
         <p>

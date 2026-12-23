@@ -1,14 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage } from "@/components/legal-page";
+import { DEFAULT_LOCALE, type LocaleId } from "@/lib/i18n/locales";
+import { getMessages } from "@/lib/i18n/messages";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({ meta: [{ title: "プライバシーポリシー | 結 Yui" }] }),
-  component: Privacy,
+  component: () => <PrivacyPage locale={DEFAULT_LOCALE} />,
 });
 
-function Privacy() {
+export function PrivacyPage({ locale = DEFAULT_LOCALE }: { locale?: LocaleId }) {
+  const t = getMessages(locale);
   return (
-    <LegalPage title="プライバシーポリシー">
+    <LegalPage title={t.privacy} locale={locale} basePath="/privacy">
       <p className="text-xs text-muted">
         制定日：2026年11月20日／改定日：2026年12月18日（サインイン不要の利用開始・端末鍵方式、ストア課金への統一およびアプリ内タブ表記に合わせました）
       </p>

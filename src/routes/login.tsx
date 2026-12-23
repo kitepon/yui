@@ -10,11 +10,14 @@ import {
   hostedBrowserStartRequest,
   type HostedBrowserRequest,
 } from "@/lib/hosted/browser-child";
+import { DEFAULT_LOCALE, localizedPath, type LocaleId } from "@/lib/i18n/locales";
+import { getMessages } from "@/lib/i18n/messages";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({ meta: [{ title: "結に入る | 結 Yui" }] }),
-  component: Login,
+  head: () => ({ meta: [{ title: getMessages(DEFAULT_LOCALE).loginTitle }] }),
+  component: () => <LoginPage locale={DEFAULT_LOCALE} basePath="/login" />,
 });
 
 function safeNext() {
@@ -30,7 +33,16 @@ function safeNext() {
   }
 }
 
-function HostedBrowserLogin({ next }: { next: string }) {
+export function HostedBrowserLogin({
+  next,
+  locale = DEFAULT_LOCALE,
+  basePath = "/login",
+}: {
+  next: string;
+  locale?: LocaleId;
+  basePath?: string;
+}) {
+  const t = getMessages(locale);
   const [req, setReq] = useState<HostedBrowserRequest | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,17 +89,20 @@ function HostedBrowserLogin({ next }: { next: string }) {
   }
 
   return (
-    <main className="mx-auto grid min-h-dvh max-w-lg place-items-center bg-bg px-6">
+    <main className="mx-auto grid min-h-dvh max-w-lg place-items-center bg-bg px-6 py-8">
       <div className="w-full max-w-sm">
-        <div className="flex items-center gap-3">
-          <img src="/yui-icon-96.png" alt="結 Yui" width={48} height={48} className="h-12 w-12 rounded-xl" />
-          <p className="text-xs tracking-[0.2em] text-faint">YUI</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <img src="/yui-icon-96.png" alt="結 Yui" width={48} height={48} className="h-12 w-12 rounded-xl" />
+            <p className="text-xs tracking-[0.2em] text-faint">YUI</p>
+          </div>
+          <LanguageSwitcher locale={locale} basePath={basePath} />
         </div>
-        <h1 className="mt-3 font-display text-4xl text-fg">結に入る</h1>
-        <p className="mt-2 text-sm text-muted">
-          iPhone・iPad・Mac または Android の結アプリで購読を始めたあと、アプリからこのブラウザを承認して同じ家を操作できます（Web上での新規購入はできません）。
+        <h1 className="mt-3 font-display text-3xl leading-tight text-fg sm:text-4xl">{t.loginHeading}</h1>
+        <p className="mt-2 text-sm leading-6 text-muted">{t.loginSubtitle}</p>
+        <p className="mt-4 mb-6 text-sm leading-6 text-fg">
+          {locale === DEFAULT_LOCALE ? HOSTED_PRICE_COPY : t.priceCopy}
         </p>
-        <p className="mt-4 mb-6 text-sm text-fg">{HOSTED_PRICE_COPY}</p>
         {req ? (
           <div className="space-y-4">
             <div
@@ -95,40 +110,53 @@ function HostedBrowserLogin({ next }: { next: string }) {
               // SVG generated locally by @kitepon/login-billing/web qrSvg
               dangerouslySetInnerHTML={{ __html: req.svg }}
             />
-            <p className="text-center text-sm text-muted">
-              スマホの結アプリで上の QR コードを読み取ると、自動で画面が開きます。
-            </p>
+            <p className="text-center text-sm text-muted">{t.qrHint}</p>
             <a
               href={req.qr}
-              className="block rounded-md border border-border py-2.5 text-center text-sm text-fg"
+              className="block min-h-11 rounded-md border border-border px-3 py-2.5 text-center text-sm text-fg"
             >
-              この端末の結アプリで開く
+              {t.openInApp}
             </a>
             <div className="space-y-2">
-              <p className="text-sm text-muted">
-                カメラが使えない時は、このコードをコピーして、スマホの結アプリ「他の端末を追加」に貼り付けます。
-              </p>
+              <p className="text-sm text-muted">{t.copyCodeHint}</p>
               <p className="select-all break-all rounded-md border border-border p-2 font-mono text-xs text-fg">{req.qr}</p>
               <Button
                 type="button"
                 variant="outline"
-                className="w-full"
+                className="min-h-11 w-full whitespace-normal py-2"
                 onClick={() => void navigator.clipboard.writeText(req.qr).then(() => setCopied(true))}
               >
-                {copied ? "コピーしました" : "コードをコピー"}
+                {copied ? t.copied : t.copyCode}
               </Button>
             </div>
-            <Button type="button" variant="outline" className="w-full" onClick={() => { setReq(null); setCopied(false); }}>
-              やり直す
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 w-full whitespace-normal py-2"
+              onClick={() => { setReq(null); setCopied(false); }}
+            >
+              {t.retry}
             </Button>
           </div>
         ) : (
           <div className="space-y-3">
-            <Button type="button" variant="outline" className="h-12 w-full" disabled={busy} onClick={() => void start("apple")}>
-              Apple でサインインして承認を待つ
+            <Button
+              type="button"
+              variant="outline"
+              className="h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-center leading-snug"
+              disabled={busy}
+              onClick={() => void start("apple")}
+            >
+              {t.appleSignIn}
             </Button>
-            <Button type="button" variant="outline" className="h-12 w-full" disabled={busy} onClick={() => void start("google")}>
-              Google でサインインして承認を待つ
+            <Button
+              type="button"
+              variant="outline"
+              className="h-auto min-h-12 w-full whitespace-normal px-4 py-3 text-center leading-snug"
+              disabled={busy}
+              onClick={() => void start("google")}
+            >
+              {t.googleSignIn}
             </Button>
             {error ? <p className="text-sm text-red-400">{error}</p> : null}
           </div>
@@ -141,21 +169,29 @@ function HostedBrowserLogin({ next }: { next: string }) {
               rel="noreferrer"
               className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg"
             >
-              App Store で入手
+              {t.getOnAppStore}
             </a>
-            <span className="inline-flex min-h-11 items-center text-faint">
-              Google Play（公開準備中）
-            </span>
+            <a
+              href="https://play.google.com/store/apps/details?id=dev.kitepon.yuihome"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg"
+            >
+              {t.getOnGooglePlay}
+            </a>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
-            <a href="/terms" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
-              利用規約
+            <a href={localizedPath(locale, "/terms")} className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
+              {t.terms}
             </a>
-            <a href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
-              プライバシーポリシー
+            <a href={localizedPath(locale, "/privacy")} className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
+              {t.privacy}
             </a>
             <a href="/legal" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
-              特定商取引法に基づく表記
+              {t.legal}
+            </a>
+            <a href={localizedPath(locale, "/support")} className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
+              {t.support}
             </a>
           </div>
         </div>
@@ -164,9 +200,15 @@ function HostedBrowserLogin({ next }: { next: string }) {
   );
 }
 
-function Login() {
+export function LoginPage({
+  locale = DEFAULT_LOCALE,
+  basePath = "/login",
+}: {
+  locale?: LocaleId;
+  basePath?: string;
+}) {
   const next = safeNext();
-  if (HOSTED_WEB_ENABLED) return <HostedBrowserLogin next={next} />;
+  if (HOSTED_WEB_ENABLED) return <HostedBrowserLogin next={next} locale={locale} basePath={basePath} />;
   return <SelfHostedLogin next={next} />;
 }
 
