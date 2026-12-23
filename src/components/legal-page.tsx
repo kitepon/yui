@@ -32,7 +32,7 @@ export function LegalPage({
   return (
     <main className="mx-auto max-w-lg px-5 py-10 text-fg">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs tracking-[0.2em] text-faint">YUIHOME</p>
+        <p className="text-xs tracking-[0.2em] text-muted">YUIHOME</p>
         <LanguageSwitcher locale={locale} basePath={basePath} />
       </div>
       <h1 className="mt-2 font-display text-3xl font-medium">{title}</h1>

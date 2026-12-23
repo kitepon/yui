@@ -28,8 +28,10 @@ export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: ({ request }) => {
-        const host = process.env.VITE_PUBLIC_HOSTNAME?.trim();
-        const origin = host ? `https://${host}` : new URL(request.url).origin;
+        const host = import.meta.env.VITE_PUBLIC_HOSTNAME?.trim() || process.env.VITE_PUBLIC_HOSTNAME?.trim();
+        const url = new URL(request.url);
+        const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+        const origin = host ? `https://${host}` : `${proto}://${url.host}`;
         return new Response(buildSitemapXml(origin), {
           headers: {
             "Content-Type": "application/xml; charset=utf-8",

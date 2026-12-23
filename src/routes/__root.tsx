@@ -22,6 +22,22 @@ const publicUrl = host ? `https://${host}` : undefined;
 const ogImage = publicUrl ? `${publicUrl}/images/living.jpg` : undefined;
 const PUBLIC_PATH_SET = new Set<string>(PUBLIC_LOCALIZED_PATHS);
 
+const SCRIPT_FONT_FAMILY: Partial<Record<string, string>> = {
+  "zh-Hans": "Noto+Sans+SC:wght@400;500;600",
+  "zh-Hant": "Noto+Sans+TC:wght@400;500;600",
+  ko: "Noto+Sans+KR:wght@400;500;600",
+  th: "Noto+Sans+Thai:wght@400;500;600",
+  hi: "Noto+Sans+Devanagari:wght@400;500;600",
+  mr: "Noto+Sans+Devanagari:wght@400;500;600",
+  bn: "Noto+Sans+Bengali:wght@400;500;600",
+  ta: "Noto+Sans+Tamil:wght@400;500;600",
+  te: "Noto+Sans+Telugu:wght@400;500;600",
+  gu: "Noto+Sans+Gujarati:wght@400;500;600",
+  kn: "Noto+Sans+Kannada:wght@400;500;600",
+  ml: "Noto+Sans+Malayalam:wght@400;500;600",
+  pa: "Noto+Sans+Gurmukhi:wght@400;500;600",
+};
+
 function YuiToaster() {
   const { period } = useTokyoClock();
   return (
@@ -34,14 +50,15 @@ function YuiToaster() {
 }
 
 export const Route = createRootRoute({
-  head: ({ match }) => {
-    const pathname = match.pathname || "/";
+  head: ({ matches }) => {
+    const pathname = matches[matches.length - 1]?.pathname || "/";
     const { locale, basePath } = parseLocaleFromPathname(pathname);
     const t = getMessages(locale);
     const isPublic = PUBLIC_PATH_SET.has(basePath);
     const localeHead = isPublic
       ? buildLocaleHead(locale, basePath, t.appName, t.appDescription, publicUrl)
       : null;
+    const scriptFont = SCRIPT_FONT_FAMILY[locale];
 
     return {
       meta: [
@@ -99,6 +116,14 @@ export const Route = createRootRoute({
           rel: "stylesheet",
           href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans+JP:wght@400;500;600&display=swap",
         },
+        ...(scriptFont
+          ? [
+              {
+                rel: "stylesheet",
+                href: `https://fonts.googleapis.com/css2?family=${scriptFont}&display=swap`,
+              },
+            ]
+          : []),
       ],
     };
   },
