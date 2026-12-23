@@ -1,14 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage } from "@/components/legal-page";
+import { DEFAULT_LOCALE, type LocaleId } from "@/lib/i18n/locales";
+import { getMessages } from "@/lib/i18n/messages";
 
 export const Route = createFileRoute("/delete-account")({
   head: () => ({ meta: [{ title: "アカウントとデータの削除 | 結 Yui" }] }),
-  component: DeleteAccount,
+  component: () => <DeleteAccountPage locale={DEFAULT_LOCALE} />,
 });
 
-function DeleteAccount() {
+export function DeleteAccountPage({ locale = DEFAULT_LOCALE }: { locale?: LocaleId }) {
+  const t = getMessages(locale);
   return (
-    <LegalPage title="アカウントとデータの削除">
+    <LegalPage title={t.deleteAccount} locale={locale} basePath="/delete-account">
       <section>
         <h2 className="font-medium text-fg">アプリからの削除手順</h2>
         <p>
