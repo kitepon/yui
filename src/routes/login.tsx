@@ -94,7 +94,7 @@ export function HostedBrowserLogin({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <img src="/yui-icon-96.png" alt="結 Yui" width={48} height={48} className="h-12 w-12 rounded-xl" />
-            <p className="text-xs tracking-[0.2em] text-faint">YUI</p>
+            <p className="text-xs tracking-[0.2em] text-muted">YUI</p>
           </div>
           <LanguageSwitcher locale={locale} basePath={basePath} />
         </div>
@@ -167,7 +167,7 @@ export function HostedBrowserLogin({
               href="https://apps.apple.com/jp/app/id6816410748"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg"
+              className="inline-flex min-h-11 min-w-11 items-center underline underline-offset-4 hover:text-fg"
             >
               {t.getOnAppStore}
             </a>
@@ -175,22 +175,22 @@ export function HostedBrowserLogin({
               href="https://play.google.com/store/apps/details?id=dev.kitepon.yuihome"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg"
+              className="inline-flex min-h-11 min-w-11 items-center underline underline-offset-4 hover:text-fg"
             >
               {t.getOnGooglePlay}
             </a>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
-            <a href={localizedPath(locale, "/terms")} className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
+            <a href={localizedPath(locale, "/terms")} className="inline-flex min-h-11 min-w-11 items-center underline underline-offset-4 hover:text-fg">
               {t.terms}
             </a>
-            <a href={localizedPath(locale, "/privacy")} className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
+            <a href={localizedPath(locale, "/privacy")} className="inline-flex min-h-11 min-w-11 items-center underline underline-offset-4 hover:text-fg">
               {t.privacy}
             </a>
-            <a href="/legal" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
+            <a href="/legal" className="inline-flex min-h-11 min-w-11 items-center underline underline-offset-4 hover:text-fg">
               {t.legal}
             </a>
-            <a href={localizedPath(locale, "/support")} className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-fg">
+            <a href={localizedPath(locale, "/support")} className="inline-flex min-h-11 min-w-11 items-center underline underline-offset-4 hover:text-fg">
               {t.support}
             </a>
           </div>
