@@ -328,7 +328,7 @@
   "analysis.parameters": "அளவுருக்கள்",
   "analysis.noValues": "இன்னும் அளவீடுகள் இல்லை",
   "analysis.noneYet": "இன்னும் இல்லை",
-  "analysis.devicePower": "சாதன மின்சாரம்",
+  "analysis.devicePower": "சாதன இயக்க நிலை",
   "analysis.loading": "வரலாறு ஏற்றப்படுகிறது",
   "analysis.updating": "வரலாறு புதுப்பிக்கப்படுகிறது",
   "analysis.selectItems": "காட்ட வேண்டிய உருப்படிகளைத் தேர்ந்தெடுக்கவும்",

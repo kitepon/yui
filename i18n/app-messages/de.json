@@ -328,7 +328,7 @@
   "analysis.parameters": "Parameter",
   "analysis.noValues": "Noch keine Messwerte",
   "analysis.noneYet": "Noch nichts",
-  "analysis.devicePower": "Gerätestrom",
+  "analysis.devicePower": "Geräte ein/aus",
   "analysis.loading": "Verlauf wird geladen",
   "analysis.updating": "Verlauf wird aktualisiert",
   "analysis.selectItems": "Anzuzeigende Elemente wählen",

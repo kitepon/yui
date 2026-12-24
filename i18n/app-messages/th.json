@@ -328,7 +328,7 @@
   "analysis.parameters": "พารามิเตอร์",
   "analysis.noValues": "ยังไม่มีค่าที่วัดได้",
   "analysis.noneYet": "ยังไม่มี",
-  "analysis.devicePower": "พลังงานอุปกรณ์",
+  "analysis.devicePower": "เปิด/ปิดอุปกรณ์",
   "analysis.loading": "กำลังโหลดประวัติ",
   "analysis.updating": "กำลังอัปเดตประวัติ",
   "analysis.selectItems": "เลือกรายการที่จะแสดง",

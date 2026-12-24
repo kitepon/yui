@@ -328,7 +328,7 @@
   "analysis.parameters": "Parameters",
   "analysis.noValues": "No readings yet",
   "analysis.noneYet": "None yet",
-  "analysis.devicePower": "Device power",
+  "analysis.devicePower": "Device on/off",
   "analysis.loading": "Loading history",
   "analysis.updating": "Updating history",
   "analysis.selectItems": "Select items to display",
