@@ -1,34 +1,35 @@
+import { useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { GuidePage, Note, Steps } from "@/components/guide-page";
+import { GuidePage, Steps } from "@/components/guide-page";
+import { useAppLocale } from "@/lib/i18n/app-locale";
 
 export const Route = createFileRoute("/help/remo")({
-  head: () => ({ meta: [{ title: "Nature Remo トークンの取り方 | 結 Yui" }] }),
+  head: () => ({ meta: [{ title: "Nature Remo | Yui" }] }),
   component: RemoHelp,
 });
 
 function RemoHelp() {
+  const { t } = useAppLocale();
+  useEffect(() => {
+    document.title = t("help.remoTitle");
+  }, [t]);
+
   return (
-    <GuidePage kicker="NATURE REMO" title="トークンの取り方">
-      <p>Nature Remo アプリと同じアカウントで、ブラウザから発行します。</p>
+    <GuidePage kicker="NATURE REMO" title={t("help.remoHeading")}>
+      <p>{t("help.remoLead")}</p>
       <Steps
         items={[
-          "ブラウザで home.nature.global を開く",
-          "Remo アプリと同じメールアドレスでログインする",
-          "Generate access token（アクセストークンを発行）を押す",
-          "表示された文字列をコピーする",
-          "結の接続タブ → Nature Remo に貼り、同期する",
+          t("help.remoStep1"),
+          t("help.remoStep2"),
+          t("help.remoStep3"),
+          t("help.remoStep4"),
+          t("help.remoStep5"),
         ]}
       />
-      <Note>
-        トークンは再表示できないことが多いです。控えたらすぐ結に貼ってください。他人には見せないでください。
-        同期後、エアコンは温度・モードに加えて風量と風向（上下スイング／固定）が載ります。左右の独立指定はしません。
-      </Note>
       <p>
-        公式の発行ページは{" "}
         <a className="text-primary underline" href="https://home.nature.global" target="_blank" rel="noreferrer">
           home.nature.global
-        </a>{" "}
-        です。
+        </a>
       </p>
     </GuidePage>
   );

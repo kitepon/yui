@@ -25,6 +25,7 @@ import {
   yScale,
 } from "@/lib/home/analysis-view";
 import { cn } from "@/lib/cn";
+import { useAppLocale } from "@/lib/i18n/app-locale";
 
 export const Route = createFileRoute("/analysis")({
   head: () => ({ meta: [{ title: "分析 | 結 Yui" }] }),
@@ -41,19 +42,19 @@ type AnalysisData = Awaited<ReturnType<typeof pullAnalysis>>;
 const STORE_KEY = "yui-analysis-select";
 const COLORS = ["#c45a28", "#3a5068", "#3d5c38", "#8b2018", "#6a4838", "#d88818", "#3d6a68"];
 const PREFERRED = ["室温", "外気温", "湿度", "水温"];
-const OUTCOME_LABEL: Record<string, string> = {
-  sent: "送った",
-  failed: "送れなかった",
-  skipped: "動かさなかった",
-  left: "条件を外れた",
+const OUTCOME_KEY: Record<string, string> = {
+  sent: "analysis.outcomeSent",
+  failed: "analysis.outcomeFailed",
+  skipped: "analysis.outcomeSkipped",
+  left: "analysis.outcomeCleared",
 };
-const REASON_LABEL: Record<string, string> = {
-  skip_continuous: "連続では動かさない",
-  claimed_by: "上のオートメーションが機器を取った",
-  already_applied: "いまの設定と同じ",
-  unreadable: "設定を読み返せない",
-  group_locked: "グループが操作を止めている",
-  stopped_by: "上のオートメーションが下の判定を打ち切った",
+const REASON_KEY: Record<string, string> = {
+  skip_continuous: "analysis.skipConsecutive",
+  claimed_by: "analysis.skipHigherPriority",
+  already_applied: "analysis.skipSameSetting",
+  unreadable: "analysis.skipUnreadable",
+  group_locked: "analysis.skipGroupLocked",
+  stopped_by: "analysis.skipStoppedBelow",
 };
 
 function windowOf(range: RangeKey) {
@@ -221,38 +222,27 @@ function DualRange({
   );
 }
 
-function reasonText(reason: string | null, detail: string | null, ts?: string) {
-  if (reason === "claimed_by") {
-    try {
-      const body = detail ? (JSON.parse(detail) as { name?: string }) : {};
-      if (body.name) return `${body.name} が機器を取った`;
-    } catch {
-      /* keep default */
-    }
-  }
+function reasonText(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  locale: string,
+  reason: string | null,
+  detail: string | null,
+  ts?: string,
+) {
   if (reason === "stopped_by") {
     const body = parseStoppedDetail(detail);
     if (body.name) {
-      // 続いたあいだは1行にまとまる。1分以上続いた回だけ、最後に確かめた時刻を添える。
       const lasted = body.until && ts ? Date.parse(body.until) - Date.parse(ts) >= MINUTE_MS : false;
-      return `${body.name} が下の判定を打ち切った（条件は満たしていた${lasted ? `。${eventTime(body.until as string)} まで` : ""}）`;
+      const continuation = lasted ? t("analysis.skipStoppedUntil", { time: eventTime(body.until as string, locale) }) : "";
+      return t("analysis.skipStoppedDetail", { name: body.name, continuation });
     }
   }
-  if (reason === "group_locked") {
-    try {
-      const body = detail ? (JSON.parse(detail) as { name?: string }) : {};
-      if (body.name) return `グループ「${body.name}」が操作を止めている`;
-    } catch {
-      /* keep default */
-    }
-  }
-  if (reason && REASON_LABEL[reason]) return REASON_LABEL[reason];
+  if (reason && REASON_KEY[reason]) return t(REASON_KEY[reason]);
   return reason ?? "";
 }
 
-function eventTime(ts: string) {
-  return new Date(ts).toLocaleString("ja-JP", {
-    timeZone: "Asia/Tokyo",
+function eventTime(ts: string, locale: string) {
+  return new Date(ts).toLocaleString(locale, {
     month: "numeric",
     day: "numeric",
     hour: "2-digit",
@@ -262,6 +252,7 @@ function eventTime(ts: string) {
 }
 
 export function AnalysisPage() {
+  const { locale, t } = useAppLocale();
   const stored = useMemo(() => loadStore(), []);
   const [range, setRange] = useState<RangeKey>(stored?.range ?? "24h");
   const [data, setData] = useState<AnalysisData | null>(null);
@@ -272,6 +263,10 @@ export function AnalysisPage() {
   const [xView, setXView] = useState<[number, number] | null>(null);
   const [yLeft, setYLeft] = useState<[number, number] | null>(null);
   const [yRight, setYRight] = useState<[number, number] | null>(null);
+
+  useEffect(() => {
+    document.title = t("analysis.pageTitle");
+  }, [t]);
 
   useEffect(() => {
     let gone = false;
@@ -293,7 +288,7 @@ export function AnalysisPage() {
       })
       .catch((err: unknown) => {
         if (gone) return;
-        setError(err instanceof Error ? err.message : "読み取れませんでした");
+        setError(err instanceof Error ? err.message : t("error.readFailed"));
       });
     return () => {
       gone = true;
@@ -363,24 +358,24 @@ export function AnalysisPage() {
     <AppShell>
       <header className="px-4 pt-5">
         <p className="text-[11px] tracking-[0.22em] text-faint">ANALYSIS</p>
-        <h1 className="mt-1 font-display text-3xl font-medium text-fg">分析</h1>
-        <p className="mt-2 text-sm text-muted">センサーの変化と、動いた・動かさなかった記録です。</p>
+        <h1 className="mt-1 font-display text-3xl font-medium text-fg">{t("tabs.analysis")}</h1>
+        <p className="mt-2 text-sm text-muted">{t("analysis.subtitle")}</p>
       </header>
 
       <div className="mt-5 px-4">
         <div className="flex flex-wrap gap-2">
           {(["24h", "7d", "14d"] as const).map((key) => (
             <Chip key={key} active={range === key} onClick={() => setRange(key)}>
-              {key === "24h" ? "24時間" : key === "7d" ? "7日" : "14日"}
+              {key === "24h" ? t("analysis.range24h") : key === "7d" ? t("analysis.range7d") : t("analysis.range14d")}
             </Chip>
           ))}
         </div>
       </div>
 
       <section className="mt-6 px-4">
-        <p className="text-[11px] tracking-wide text-faint">パラメータ</p>
+        <p className="text-[11px] tracking-wide text-faint">{t("analysis.parameters")}</p>
         {paramSeries.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">まだ数値がありません。</p>
+          <p className="mt-2 text-sm text-muted">{t("analysis.noValues")}</p>
         ) : (
           <ChipRow>
             {paramSeries.map((s) => (
@@ -393,9 +388,9 @@ export function AnalysisPage() {
       </section>
 
       <section className="mt-5 px-4">
-        <p className="text-[11px] tracking-wide text-faint">オートメーション</p>
+        <p className="text-[11px] tracking-wide text-faint">{t("auto.title")}</p>
         {(data?.automations ?? []).length === 0 ? (
-          <p className="mt-2 text-sm text-muted">まだありません。</p>
+          <p className="mt-2 text-sm text-muted">{t("analysis.noneYet")}</p>
         ) : (
           <ChipRow>
             {(data?.automations ?? []).map((auto) => (
@@ -408,9 +403,9 @@ export function AnalysisPage() {
       </section>
 
       <section className="mt-5 px-4">
-        <p className="text-[11px] tracking-wide text-faint">機器の入切</p>
+        <p className="text-[11px] tracking-wide text-faint">{t("analysis.devicePower")}</p>
         {(data?.devices ?? []).length === 0 ? (
-          <p className="mt-2 text-sm text-muted">まだありません。</p>
+          <p className="mt-2 text-sm text-muted">{t("analysis.noneYet")}</p>
         ) : (
           <ChipRow>
             {(data?.devices ?? []).map((device) => (
@@ -426,9 +421,7 @@ export function AnalysisPage() {
         {error ? (
           <p className="px-2 text-sm text-danger">{error}</p>
         ) : chartRows.length === 0 ? (
-          <p className="px-2 py-10 text-center text-sm text-muted">
-            まだ記録がありません。オートメーションが有効な家は、サーバーが1分ごとにセンサーを残します。
-          </p>
+          <p className="px-2 py-10 text-center text-sm text-muted">{t("analysis.noData")}</p>
         ) : (
           <div className="text-fg">
             <div className="h-56">
@@ -527,7 +520,7 @@ export function AnalysisPage() {
               </ResponsiveContainer>
             </div>
             <DualRange
-              label="時間"
+              label={t("analysis.axisTime")}
               caption={formatTimeCaption(xDomain[0], xDomain[1])}
               min={xSpan[0]}
               max={xSpan[1]}
@@ -539,7 +532,7 @@ export function AnalysisPage() {
             />
             {leftValues.length ? (
               <DualRange
-                label="温度"
+                label={t("analysis.unitTemp")}
                 caption={`${formatYCaption(yLeftDomain[0], yLeftDomain[1], leftScale.digits)} ℃`}
                 min={leftExtent[0]}
                 max={leftExtent[1]}
@@ -554,10 +547,10 @@ export function AnalysisPage() {
               <DualRange
                 label={
                   rightUnits.length === 1 && rightUnits[0] === "percent"
-                    ? "湿度"
+                    ? t("metric.humidity")
                     : rightUnits.length === 1 && rightUnits[0] === "lux"
-                      ? "照度"
-                      : "湿度・照度"
+                      ? t("analysis.unitLux")
+                      : t("analysis.unitRatio")
                 }
                 caption={formatYCaption(yRightDomain[0], yRightDomain[1], rightScale.digits)}
                 min={rightExtent[0]}
@@ -573,33 +566,37 @@ export function AnalysisPage() {
         )}
       </div>
 
-      <AnalysisEventLog events={data?.events ?? []} />
+      <AnalysisEventLog events={data?.events ?? []} locale={locale} t={t} />
     </AppShell>
   );
 }
 
 const AnalysisEventLog = memo(function AnalysisEventLog({
   events,
+  locale,
+  t,
 }: {
   events: NonNullable<AnalysisData["events"]>;
+  locale: string;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }) {
   return (
     <section className="mt-8 px-4 pb-6">
       <p className="text-[11px] tracking-[0.22em] text-faint">LOG</p>
-      <h2 className="mt-1 font-display text-2xl text-fg">記録</h2>
+      <h2 className="mt-1 font-display text-2xl text-fg">{t("analysis.eventLog")}</h2>
       <div className="mt-3 space-y-2">
         {events.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted">この期間の操作はありません。</p>
+          <p className="py-6 text-center text-sm text-muted">{t("analysis.noEvents")}</p>
         ) : (
           events.map((ev) => (
             <article key={ev.id} className="rounded-lg border border-border bg-surface px-3 py-2">
-              <p className="text-xs text-faint">{eventTime(ev.ts)}</p>
+              <p className="text-xs text-faint">{eventTime(ev.ts, locale)}</p>
               <p className="mt-0.5 text-sm text-fg">
-                {OUTCOME_LABEL[ev.outcome] ?? ev.outcome}
+                {OUTCOME_KEY[ev.outcome] ? t(OUTCOME_KEY[ev.outcome]) : ev.outcome}
                 {ev.automationName ? ` · ${ev.automationName}` : ""}
                 {ev.deviceName ? ` · ${ev.deviceName}` : ""}
               </p>
-              {ev.reason ? <p className="mt-0.5 text-xs text-muted">{reasonText(ev.reason, ev.detail, ev.ts)}</p> : null}
+              {ev.reason ? <p className="mt-0.5 text-xs text-muted">{reasonText(t, locale, ev.reason, ev.detail, ev.ts)}</p> : null}
             </article>
           ))
         )}

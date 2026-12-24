@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
 import { RequireAuth } from "@/lib/auth/gates";
 import { ReorderButtons } from "@/components/reorder-buttons";
 import { Button } from "@/components/ui/button";
 import { sortByOrder, useHome } from "@/lib/home/store";
+import { useAppLocale } from "@/lib/i18n/app-locale";
 
 export const Route = createFileRoute("/rooms")({
   head: () => ({ meta: [{ title: "部屋 | 結 Yui" }] }),
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/rooms")({
 });
 
 export function RoomsPage() {
+  const { t } = useAppLocale();
   const rooms = useHome((s) => s.rooms);
   const raw = useHome((s) => s.devices);
   const deviceOrder = useHome((s) => s.deviceOrder);
@@ -29,12 +31,16 @@ export function RoomsPage() {
   const moveDevice = useHome((s) => s.moveDevice);
   const [draft, setDraft] = useState("");
 
+  useEffect(() => {
+    document.title = t("rooms.pageTitle");
+  }, [t]);
+
   return (
     <AppShell>
       <header className="px-4 pt-5">
         <p className="text-[11px] tracking-[0.22em] text-faint">PLACES</p>
-        <h1 className="mt-1 font-display text-3xl font-medium text-fg">場所</h1>
-        <p className="mt-2 text-sm text-muted">上下で並べ替えます。機器も部屋の中で動かせます。</p>
+        <h1 className="mt-1 font-display text-3xl font-medium text-fg">{t("tabs.rooms")}</h1>
+        <p className="mt-2 text-sm text-muted">{t("rooms.subtitle")}</p>
       </header>
 
       <form
@@ -42,21 +48,21 @@ export function RoomsPage() {
         onSubmit={(e) => {
           e.preventDefault();
           if (addRoom(draft)) {
-            toast.success(`${draft.trim()} を追加しました`);
+            toast.success(t("common.saved"));
             setDraft("");
           } else {
-            toast.error("追加できません。同じ名前がないか確認してください。");
+            toast.error(t("rooms.errDuplicate"));
           }
         }}
       >
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="書斎、子供部屋…"
+          placeholder={t("rooms.examplePlaceholder")}
           className="h-12 flex-1 rounded-md border border-border bg-surface px-3 text-base text-fg"
         />
         <Button type="submit" className="h-12 px-5">
-          追加
+          {t("common.add")}
         </Button>
       </form>
 
@@ -87,7 +93,7 @@ export function RoomsPage() {
                     }
                     if (!renameRoom(room, next)) {
                       e.target.value = room;
-                      toast.error("その名前は使えません");
+                      toast.error(t("rooms.errInvalidName"));
                     }
                   }}
                 />
@@ -98,16 +104,16 @@ export function RoomsPage() {
                   disabled={rooms.length <= 1}
                   onClick={() => {
                     removeRoom(room);
-                    toast.message(`${room} を削除しました`);
+                    toast.message(t("common.delete"));
                   }}
                 >
-                  削除
+                  {t("common.delete")}
                 </Button>
               </div>
-              <p className="mt-2 text-xs text-faint">{here.length}台</p>
+              <p className="mt-2 text-xs text-faint">{t("common.countDevices", { count: here.length })}</p>
               <div className="mt-3 space-y-2">
                 {here.length === 0 ? (
-                  <p className="text-sm text-muted">まだ機器がありません。</p>
+                  <p className="text-sm text-muted">{t("rooms.noDevices")}</p>
                 ) : (
                   here.map((device, deviceIndex) => (
                     <div key={device.id} className="flex min-h-12 items-center gap-2">

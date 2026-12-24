@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AutomationEditor } from "@/components/automation-editor";
 import { DeviceGroupEditor } from "@/components/device-group-editor";
 import { SceneEditor } from "@/components/scene-editor";
@@ -12,6 +12,7 @@ import { runScene } from "@/lib/home/run";
 import { groupLockNote } from "@/lib/home/device-group";
 import { useHome } from "@/lib/home/store";
 import type { Automation, DeviceGroup, Scene } from "@/lib/home/types";
+import { useAppLocale } from "@/lib/i18n/app-locale";
 import { cn } from "@/lib/cn";
 
 export const Route = createFileRoute("/scenes")({
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/scenes")({
 });
 
 export function ScenesPage() {
+  const { t } = useAppLocale();
   const lastScene = useHome((s) => s.lastScene);
   const scenes = useHome((s) => s.scenes);
   const moveScene = useHome((s) => s.moveScene);
@@ -40,12 +42,16 @@ export function ScenesPage() {
   const [editingGroup, setEditingGroup] = useState<DeviceGroup | null | "new">(null);
   const [editingScene, setEditingScene] = useState<Scene | null | "new">(null);
 
+  useEffect(() => {
+    document.title = t("scenes.pageTitle");
+  }, [t]);
+
   return (
     <AppShell>
       <header className="px-4 pt-5">
         <p className="text-[11px] tracking-[0.22em] text-faint">SCENES</p>
-        <h1 className="mt-1 font-display text-3xl font-medium text-fg">場面</h1>
-        <p className="mt-2 text-sm text-muted">追加・削除・並べ替えができます。</p>
+        <h1 className="mt-1 font-display text-3xl font-medium text-fg">{t("tabs.scenes")}</h1>
+        <p className="mt-2 text-sm text-muted">{t("scenes.webSubtitle")}</p>
       </header>
       <div className="mt-6 space-y-3 px-4">
         {scenes.map((scene, index) => (
@@ -72,30 +78,30 @@ export function ScenesPage() {
             </button>
             <div className="flex flex-col justify-center gap-1">
               <button type="button" className="h-10 px-2 text-sm text-fg" onClick={() => setEditingScene(scene)}>
-                編集
+                {t("common.edit")}
               </button>
               <button type="button" className="h-10 px-2 text-sm text-muted" onClick={() => removeScene(scene.id)}>
-                削除
+                {t("common.delete")}
               </button>
             </div>
           </div>
         ))}
         <Button className="h-12 w-full" variant="outline" onClick={() => setEditingScene("new")}>
-          場面を追加
+          {t("scenes.create")}
         </Button>
       </div>
 
       <section className="mt-10 px-4">
         <p className="text-[11px] tracking-[0.22em] text-faint">AUTOMATION</p>
-        <h2 className="mt-1 font-display text-2xl text-fg">オートメーション</h2>
-        <p className="mt-2 text-sm text-muted">上にあるほど、同じ機器では優先します。並べ替えできます。</p>
+        <h2 className="mt-1 font-display text-2xl text-fg">{t("auto.title")}</h2>
+        <p className="mt-2 text-sm text-muted">{t("auto.webSubtitle")}</p>
         <Button className="mt-4 h-12 w-full" onClick={() => setEditingAuto("new")}>
-          新しく作る
+          {t("auto.create")}
         </Button>
 
         <div className="mt-4 space-y-2">
           {automations.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted">まだありません。</p>
+            <p className="py-6 text-center text-sm text-muted">{t("analysis.noneYet")}</p>
           ) : (
             automations.map((auto, index) => (
               <div key={auto.id} className="flex items-stretch gap-2 rounded-lg border border-border bg-bg-2 px-3 py-3">
@@ -108,8 +114,8 @@ export function ScenesPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-base text-fg">{auto.name}</p>
                   <p className="mt-1 text-xs text-faint">
-                    {describeTrigger(auto)} → {auto.actions.map(describeAction).join("、") || "アクションなし"}
-                    {auto.stopOnMatch ? " · 条件成立で下を打ち切る" : ""}
+                    {describeTrigger(auto)} : {auto.actions.map(describeAction).join(", ") || t("scenes.noActions")}
+                    {auto.stopOnMatch ? t("auto.stopBelowBadge") : ""}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
@@ -117,28 +123,28 @@ export function ScenesPage() {
                       className="h-11 rounded-md bg-surface px-3 text-sm text-fg"
                       onClick={() => toggleAutomation(auto.id)}
                     >
-                      {auto.enabled ? "止める" : "入れる"}
+                      {auto.enabled ? t("common.stop") : t("common.enable")}
                     </button>
                     <button
                       type="button"
                       className="h-11 rounded-md bg-surface px-3 text-sm text-fg"
                       onClick={() => setEditingAuto(auto)}
                     >
-                      編集
+                      {t("common.edit")}
                     </button>
                     <button
                       type="button"
                       className="h-11 rounded-md bg-surface px-3 text-sm text-fg"
                       onClick={() => void executeAutomation({ ...auto, enabled: true })}
                     >
-                      今すぐ
+                      {t("common.runNow")}
                     </button>
                     <button
                       type="button"
                       className="h-11 rounded-md px-3 text-sm text-muted"
                       onClick={() => removeAutomation(auto.id)}
                     >
-                      削除
+                      {t("common.delete")}
                     </button>
                   </div>
                 </div>
@@ -151,23 +157,21 @@ export function ScenesPage() {
       {deviceGroups ? (
         <section className="mt-10 px-4">
           <p className="text-[11px] tracking-[0.22em] text-faint">GROUP</p>
-          <h2 className="mt-1 font-display text-2xl text-fg">機器グループ</h2>
-          <p className="mt-2 text-sm text-muted">
-            入と切が別々の機器のように、複数で一つの働きをする機器をまとめます。どれかを動かすと、決めた時間はグループの機器をオートメーションから動かしません。
-          </p>
+          <h2 className="mt-1 font-display text-2xl text-fg">{t("group.title")}</h2>
+          <p className="mt-2 text-sm text-muted">{t("group.subtitle")}</p>
           <Button className="mt-4 h-12 w-full" variant="outline" onClick={() => setEditingGroup("new")}>
-            グループを作る
+            {t("group.create")}
           </Button>
 
           <div className="mt-4 space-y-2">
             {deviceGroups.map((group) => {
-              const names = group.deviceIds.map((id) => devices.find((d) => d.id === id)?.name ?? "見つからない機器");
+              const names = group.deviceIds.map((id) => devices.find((d) => d.id === id)?.name ?? t("group.missingDevice"));
               const note = groupLockNote(group, deviceGroupStates[group.id], automations, Date.now());
               return (
                 <div key={group.id} className="rounded-lg border border-border bg-bg-2 px-3 py-3">
                   <p className="text-base text-fg">{group.name}</p>
                   <p className="mt-1 text-xs text-faint">
-                    {names.join("、") || "機器なし"} · {group.lockMinutes}分
+                    {names.join(", ") || t("group.noDevices")} · {t("group.lockMinutesSummary", { minutes: group.lockMinutes })}
                   </p>
                   {note ? <p className="mt-1 text-xs text-muted">{note}</p> : null}
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -176,14 +180,14 @@ export function ScenesPage() {
                       className="h-11 rounded-md bg-surface px-3 text-sm text-fg"
                       onClick={() => setEditingGroup(group)}
                     >
-                      編集
+                      {t("common.edit")}
                     </button>
                     <button
                       type="button"
                       className="h-11 rounded-md px-3 text-sm text-muted"
                       onClick={() => removeDeviceGroup(group.id)}
                     >
-                      削除
+                      {t("common.delete")}
                     </button>
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Navigate } from "@tanstack/react-router";
 import { HOSTED_WEB_ENABLED } from "../hosted/browser-child";
+import { useAppLocale } from "@/lib/i18n/app-locale";
 import { authEnabled, signOut } from "./client";
 import { useCurrentUser, useCurrentUserState } from "./use-current-user";
 
@@ -69,9 +70,10 @@ export function RequireAuth({ children, intro }: { children: ReactNode; intro?: 
  */
 export function UserButton() {
   const user = useCurrentUser();
+  const { t } = useAppLocale();
   const [confirming, setConfirming] = useState(false);
   if (!user) return null;
-  const label = user.displayName ?? user.primaryEmail ?? "このブラウザ";
+  const label = user.displayName ?? user.primaryEmail ?? t("settings.thisBrowser");
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -93,27 +95,27 @@ export function UserButton() {
             onClick={() => (HOSTED_WEB_ENABLED ? setConfirming(true) : void signOut())}
             className="inline-flex min-h-11 cursor-pointer items-center rounded px-2 text-sm underline-offset-4 opacity-80 hover:underline"
           >
-            {HOSTED_WEB_ENABLED ? "このブラウザを外す" : "ログアウト"}
+            {HOSTED_WEB_ENABLED ? t("settings.unlinkBrowser") : t("settings.logout")}
           </button>
         )}
       </div>
       {authEnabled && HOSTED_WEB_ENABLED && confirming && (
         <div className="rounded-md border border-border bg-bg-2 p-3 text-xs text-muted">
-          <p>このブラウザの鍵を消して家から外れます。家のデータや他の端末は残ります。</p>
+          <p>{t("settings.unlinkBrowserDesc")}</p>
           <div className="mt-2 flex gap-2">
             <button
               type="button"
               onClick={() => setConfirming(false)}
               className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded border border-border px-4 text-sm text-fg"
             >
-              やめる
+              {t("common.stopAction")}
             </button>
             <button
               type="button"
               onClick={() => void signOut()}
               className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded bg-danger px-4 text-sm text-white"
             >
-              外す
+              {t("settings.unlinkBrowser")}
             </button>
           </div>
         </div>
