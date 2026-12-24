@@ -101,7 +101,7 @@ final class YuiBillingTests: XCTestCase {
 
         await session.purchase(productId: monthly)
 
-        XCTAssertEqual(session.actionErrors["purchase"], "購入は承認待ちです。承認されたら契約状態を更新してください")
+        XCTAssertEqual(session.actionErrors["purchase"], L("error.purchasePending"))
         XCTAssertTrue(HostedProtocol.requests.isEmpty)
     }
 
@@ -132,7 +132,7 @@ final class YuiBillingTests: XCTestCase {
                 try await YuiClient.shared.claim(claimBody)
                 XCTFail("claim \(status) should fail")
             } catch YuiError.message(let message) {
-                XCTAssertEqual(message, ServerWords.ja[code] ?? ServerWords.fallback, "\(status) \(code)")
+                XCTAssertEqual(message, ServerWords.known[code] ?? ServerWords.fallback, "\(status) \(code)")
             }
         }
         HostedProtocol.answers["POST /api/claim"] = (401, ["error": "unauthorized"])
@@ -151,7 +151,7 @@ final class YuiBillingTests: XCTestCase {
 
         XCTAssertFalse(claimed)
         XCTAssertEqual(session.phase, .claiming)
-        XCTAssertEqual(session.error, ServerWords.ja["claim_proof_invalid"])
+        XCTAssertEqual(session.error, ServerWords.known["claim_proof_invalid"])
     }
 
     /// F12: every machine code of the contract has Japanese words; no raw server text reaches a screen.
@@ -159,13 +159,13 @@ final class YuiBillingTests: XCTestCase {
         let codes = ["unauthorized", "time_off", "claim_proof_invalid", "claim_window_closed", "no_legacy_home", "entry_has_home",
                      "claim_verifier_unavailable", "bad_date", "date_too_far_ahead", "too_many_codes", "bad_request", "read_only", "server_error"]
         for code in codes {
-            let words = try XCTUnwrap(ServerWords.ja[code], code)
+            let words = try XCTUnwrap(ServerWords.known[code], code)
             XCTAssertNil(words.range(of: "[A-Za-z]", options: .regularExpression), "\(code): \(words)")
         }
         HostedProtocol.answers["POST /api/alexa/link-code"] = (429, ["error": "too_many_codes"])
         let session = readySession()
         await session.makeLinkCode()
-        XCTAssertEqual(session.actionErrors["link"], ServerWords.ja["too_many_codes"])
+        XCTAssertEqual(session.actionErrors["link"], ServerWords.known["too_many_codes"])
         HostedProtocol.answers["GET /api/account-data"] = (500, ["error": "boom: stack trace"])
         await session.exportData()
         XCTAssertEqual(session.actionErrors["export"], ServerWords.fallback)
@@ -206,7 +206,7 @@ final class YuiBillingTests: XCTestCase {
         let session = readySession()
 
         await session.reportPaidUntil()
-        XCTAssertEqual(session.actionErrors["paid"], ServerWords.ja["date_too_far_ahead"])
+        XCTAssertEqual(session.actionErrors["paid"], ServerWords.known["date_too_far_ahead"])
 
         HostedProtocol.answers["POST /api/home/paid-until"] = (200, [:])
         await session.reportPaidUntil()

@@ -27,13 +27,13 @@ struct DeviceGroupsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("機器グループ")
+                Text(L("group.title"))
                     .font(.system(size: 21, weight: .semibold, design: .rounded))
                     .foregroundStyle(YuiTheme.fg)
                 Spacer()
-                Text("\(groups.count) 件").font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
+                Text(L("common.countItems", ["count": "\(groups.count)"])).font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
             }
-            Text("入と切が別々の機器をまとめて、連続する自動操作を止めます")
+            Text(L("group.subtitle"))
                 .font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
             ForEach(groups) { group in
                 Button {
@@ -47,15 +47,15 @@ struct DeviceGroupsSection: View {
                             Image(systemName: "pencil").foregroundStyle(YuiTheme.accent)
                         }
                         Text(group.deviceIds.map { id in
-                            session.home?.devices.first { $0.id == id }?.name ?? "見つからない機器"
-                        }.joined(separator: "、"))
+                            session.home?.devices.first { $0.id == id }?.name ?? L("group.missingDevice")
+                        }.formatted(AppStrings.list))
                         .font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
-                        Text("連続操作を止める時間：\(group.lockMinutes)分")
+                        Text(L("group.lockMinutesSummary", ["minutes": "\(group.lockMinutes)"]))
                             .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             if let state = session.home?.deviceGroupStates?[group.id],
                                let until = state.lockedUntil(for: group, now: context.date) {
-                                Text("自動操作を\(until.formatted(date: .omitted, time: .shortened))まで停止\(state.pending == nil ? "" : " · 自動操作が待機中")")
+                                Text(L(state.pending == nil ? "group.pausedUntil" : "group.pausedUntilPending", ["time": AppStrings.date(until, .omitted, .shortened)]))
                                     .font(.system(size: 12)).foregroundStyle(YuiTheme.warning)
                             }
                         }
@@ -67,17 +67,17 @@ struct DeviceGroupsSection: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(session.busy)
-                .accessibilityLabel("\(group.name)を編集")
+                .accessibilityLabel(L("common.editNamed", ["name": group.name]))
             }
             if groups.isEmpty {
-                Text("機器グループはまだありません")
+                Text(L("group.empty"))
                     .font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
             }
             Button {
                 session.error = nil
                 editor = .create
             } label: {
-                Label("機器グループを作る", systemImage: "plus")
+                Label(L("group.create"), systemImage: "plus")
                     .font(.system(size: 14, weight: .semibold)).foregroundStyle(YuiTheme.accent)
                     .frame(maxWidth: .infinity, minHeight: 49)
                     .background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 16))

@@ -59,7 +59,7 @@ struct AnalysisChartCard: View {
             }
 
             if lines.allSatisfy({ $0.points.isEmpty }) {
-                Text("この期間の記録はありません")
+                Text(L("analysis.noData"))
                     .font(.system(size: 13))
                     .foregroundStyle(YuiTheme.muted)
                     .frame(maxWidth: .infinity, minHeight: 180)
@@ -68,9 +68,9 @@ struct AnalysisChartCard: View {
                     ForEach(lines) { line in
                         ForEach(line.points) { point in
                             LineMark(
-                                x: .value("時刻", point.time),
-                                y: .value("値", point.value),
-                                series: .value("項目", line.id)
+                                x: .value(L("analysis.axisTime"), point.time),
+                                y: .value(L("analysis.axisValue"), point.value),
+                                series: .value(L("analysis.axisItem"), line.id)
                             )
                             .interpolationMethod(line.unit == "on" ? .stepEnd : .catmullRom)
                             .lineStyle(StrokeStyle(lineWidth: line.unit == "on" ? 1.8 : 2.4, lineCap: .round))
@@ -79,7 +79,7 @@ struct AnalysisChartCard: View {
                     }
                     ForEach(events) { event in
                         if let date = event.date {
-                            RuleMark(x: .value("実行", date))
+                            RuleMark(x: .value(L("common.run"), date))
                                 .foregroundStyle(event.outcome == "failed" ? YuiTheme.warning.opacity(0.8) : YuiTheme.accent.opacity(0.4))
                                 .lineStyle(StrokeStyle(lineWidth: 1, dash: event.outcome == "failed" ? [3, 3] : []))
                         }
@@ -99,7 +99,7 @@ struct AnalysisChartCard: View {
                 .frame(height: 220)
 
                 if let selectedTime {
-                    Text(selectedTime.formatted(.dateTime.month().day().hour().minute().locale(Locale(identifier: "ja_JP"))))
+                    Text(selectedTime.formatted(.dateTime.month().day().hour().minute().locale(AppStrings.formatLocale)))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(YuiTheme.muted)
                 }
@@ -123,15 +123,15 @@ struct AnalysisChartCard: View {
 
             if unit != "on", fullYRange.upperBound > fullYRange.lowerBound {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("縦軸 · \(valueLabel(visibleYRange.lowerBound)) 〜 \(valueLabel(visibleYRange.upperBound))")
+                    Text(L("analysis.yRange", ["min": valueLabel(visibleYRange.lowerBound), "max": valueLabel(visibleYRange.upperBound)]))
                         .font(.system(size: 11))
                         .foregroundStyle(YuiTheme.muted)
                     Slider(value: $yStart, in: 0...max(0, yEnd - 0.05))
                         .tint(YuiTheme.accent)
-                        .accessibilityLabel("\(title)の下限")
+                        .accessibilityLabel(L("analysis.yMin", ["title": title]))
                     Slider(value: $yEnd, in: min(1, yStart + 0.05)...1)
                         .tint(YuiTheme.accent)
-                        .accessibilityLabel("\(title)の上限")
+                        .accessibilityLabel(L("analysis.yMax", ["title": title]))
                 }
             }
         }
@@ -144,7 +144,7 @@ struct AnalysisChartCard: View {
         case "celsius": return String(format: "%.1f°", value)
         case "percent": return String(format: "%.0f%%", value)
         case "lux": return String(format: "%.0f lx", value)
-        case "on": return value >= 0.5 ? "入" : "切"
+        case "on": return value >= 0.5 ? L("common.on") : L("common.off")
         default: return String(format: "%.1f", value)
         }
     }

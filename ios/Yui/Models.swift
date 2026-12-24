@@ -68,27 +68,27 @@ struct Device: Decodable, Identifiable {
     }
 
     var status: String {
-        if !online { return "接続できません" }
-        if connector == "odelec", extra == "状態未取得" { return "状態未取得" }
+        if !online { return L("device.offline") }
+        if connector == "odelec", extra == "状態未取得" { return L("device.stateUnknown") } // server value
         switch kind {
         case "ac":
-            let modes = ["cool": "冷房", "heat": "暖房", "dry": "除湿", "fan": "送風", "auto": "自動", "humidify": "加湿"]
-            var parts = [on == false ? "停止" : (modes[mode ?? ""] ?? "運転中")]
+            let modes = ["cool": L("device.modeCool"), "heat": L("device.modeHeat"), "dry": L("device.modeDry"), "fan": L("device.modeFan"), "auto": L("common.auto"), "humidify": L("device.modeHumidify")]
+            var parts = [on == false ? L("device.stopped") : (modes[mode ?? ""] ?? L("device.running"))]
             if on != false, let targetTemp { parts.append("\(Int(targetTemp))°") }
-            if let temperature { parts.append(String(format: "室温%.1f°", temperature)) }
+            if let temperature { parts.append(L("device.roomTemp", ["temp": String(format: "%.1f", temperature)])) }
             if let humidity { parts.append("\(Int(humidity))%") }
-            if let outdoorTemp { parts.append(String(format: "外%.1f°", outdoorTemp)) }
+            if let outdoorTemp { parts.append(L("device.outdoorTempShort", ["temp": String(format: "%.1f", outdoorTemp)])) }
             return parts.joined(separator: " · ")
         case "light":
-            if on != true { return "消灯" }
-            return brightness.map { "点灯 · \(Int($0))%" } ?? "点灯"
-        case "curtain": return "開き \(Int(position ?? 0))%"
+            if on != true { return L("device.lightOff") }
+            return brightness.map { L("device.lightOnPct", ["percent": "\(Int($0))"]) } ?? L("device.lightOn")
+        case "curtain": return L("device.curtainOpenPct", ["percent": "\(Int(position ?? 0))"])
         case "sensor":
             let values = [temperature.map { String(format: "%.1f°", $0) }, humidity.map { "\(Int($0))%" }].compactMap { $0 }
-            return values.isEmpty ? "計測中" : values.joined(separator: " · ")
-        case "bot": return isMomentary ? "押して操作" : (on == true ? "オン" : "オフ")
-        case "lock": return on == true ? "施錠" : "解錠"
-        default: return on == true ? "オン" : "オフ"
+            return values.isEmpty ? L("device.measuring") : values.joined(separator: " · ")
+        case "bot": return isMomentary ? L("device.pressToOperate") : (on == true ? L("device.stateOn") : L("device.stateOff"))
+        case "lock": return on == true ? L("device.locked") : L("device.unlocked")
+        default: return on == true ? L("device.stateOn") : L("device.stateOff")
         }
     }
 }
@@ -246,31 +246,33 @@ struct AutomationTrigger: Decodable {
     let valueMax: Double?
     let hysteresis: Double?
 
+    static let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map { L("auto.weekday\($0)") }
+
     func summary(devices: [Device], scenes: [HomeScene]) -> String {
         switch type {
         case "time":
-            if `repeat` == "interval" { return "\(everyHours ?? 2)時間おき" }
+            if `repeat` == "interval" { return L("auto.everyHours", ["hours": "\(everyHours ?? 2)"]) }
             let clock = String(format: "%02d:%02d", hour ?? 7, minute ?? 0)
             if `repeat` == "weekly" {
-                let weekdays = ["日", "月", "火", "水", "木", "金", "土"]
-                let names = (days ?? []).filter { (0..<7).contains($0) }.map { weekdays[$0] }.joined()
+                let names = (days ?? []).filter { (0..<7).contains($0) }.map { Self.weekdays[$0] }.joined(separator: AppStrings.localeId == "ja" ? "" : " ")
                 return "\(names) \(clock)"
             }
-            return "毎日 \(clock)"
+            return L("auto.dailyAt", ["time": clock])
         case "device":
-            let name = devices.first { $0.id == deviceId }?.name ?? "機器"
-            return "\(name) が\(deviceOn == false ? "切" : "入")"
+            let name = devices.first { $0.id == deviceId }?.name ?? L("auto.triggerDevice")
+            return L(deviceOn == false ? "auto.deviceTurnedOff" : "auto.deviceTurnedOn", ["name": name])
         case "scene":
-            let name = scenes.first { $0.id == sceneId }?.name ?? "場面"
-            return "場面「\(name)」"
+            let name = scenes.first { $0.id == sceneId }?.name ?? L("auto.triggerScene")
+            return L("auto.sceneSummary", ["name": name])
         case "sensor":
-            let name = devices.first { $0.id == deviceId }?.name ?? "センサー"
-            let label = ["temperature": "気温", "humidity": "湿度", "lux": "照度", "outdoorTemp": "外気温"][metric ?? ""] ?? "値"
+            let name = devices.first { $0.id == deviceId }?.name ?? L("auto.triggerSensor")
+            let label = ["temperature": L("metric.temperature"), "humidity": L("metric.humidity"), "lux": L("metric.illuminance"), "outdoorTemp": L("metric.outdoorTemp")][metric ?? ""] ?? L("metric.value")
             let width = (hysteresis ?? 0) > 0
-                ? "（戻り幅\((hysteresis ?? 0).formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "ja_JP"))))）" : ""
-            if op == "between" { return "\(name) \(label)\(value ?? 0)〜\(valueMax ?? 0)の範囲\(width)" }
-            return "\(name) \(label)\(value ?? 0)\(op == "lte" ? "以下" : "以上")\(width)"
-        default: return "条件"
+                ? L("auto.hysteresisSummary", ["value": (hysteresis ?? 0).formatted(.number.precision(.fractionLength(0...1)).locale(AppStrings.formatLocale))]) : ""
+            if op == "between" { return L("auto.rangeSummary", ["name": name, "label": label, "min": "\(value ?? 0)", "max": "\(valueMax ?? 0)", "hysteresis": width]) }
+            if AppStrings.localeId == "ja" { return "\(name) \(label)\(value ?? 0)\(L(op == "lte" ? "auto.opLte" : "auto.opGte"))\(width)" }
+            return "\(name) \(label) \(op == "lte" ? "≤" : "≥") \(value ?? 0)\(width)" // "at or above" follows the number only in Japanese
+        default: return L("auto.condition")
         }
     }
 }
@@ -289,16 +291,16 @@ struct AutomationAction: Decodable {
     let skipContinuous: Bool?
 
     func summary(devices: [Device]) -> String {
-        let name = devices.first { $0.id == deviceId }?.name ?? "機器"
-        let modeName = ["cool": "冷房", "heat": "暖房", "dry": "除湿", "fan": "送風", "auto": "自動", "humidify": "加湿"]
+        let name = devices.first { $0.id == deviceId }?.name ?? L("auto.triggerDevice")
+        let modeName = ["cool": L("device.modeCool"), "heat": L("device.modeHeat"), "dry": L("device.modeDry"), "fan": L("device.modeFan"), "auto": L("common.auto"), "humidify": L("device.modeHumidify")]
         let details: [String?] = [
-            on.map { $0 ? "入" : "切" },
+            on.map { $0 ? L("common.on") : L("common.off") },
             mode.flatMap { modeName[$0] },
             targetTemp.map { "\(Int($0))°" },
             targetHumidity.map { "\(Int($0))%" },
-            brightness.map { "明るさ\(Int($0))%" },
-            position.map { "開き\(Int($0))%" },
-            skipContinuous == true ? "連続省略" : nil,
+            brightness.map { L("auto.brightnessSummary", ["percent": "\(Int($0))"]) },
+            position.map { L("auto.openingSummary", ["percent": "\(Int($0))"]) },
+            skipContinuous == true ? L("auto.skipConsecutiveShort") : nil,
         ]
         return ([name] + details.compactMap { $0 }).joined(separator: " ")
     }
@@ -331,6 +333,24 @@ struct AnalysisSeries: Decodable, Identifiable {
     let label: String
     let unit: String
     let points: [AnalysisPoint]
+
+    /// The metric words the server appends to the device name (src/lib/home/analysis-series.ts), alone or after a space.
+    static let serverWords = [
+        "室温": "metric.roomTemp", "外気温": "metric.outdoorTemp", "湿度": "metric.humidity", "水温": "metric.waterTemp",
+        "気温": "metric.temperature", "照度": "metric.illuminance", "入切": "device.power",
+    ]
+
+    /// The four shown first and preselected.
+    var priority: Int {
+        ["室温", "外気温", "湿度", "水温"].firstIndex { label == $0 || label.hasSuffix(" \($0)") } ?? 4
+    }
+
+    /// `label` for the screen; sorting and saved selections use the server's value.
+    var displayLabel: String {
+        guard let word = label.split(separator: " ").last.map(String.init), let key = Self.serverWords[word] else { return label }
+        let name = label.dropLast(word.count)
+        return (name == "機器 " ? L("auto.triggerDevice") + " " : String(name)) + L(key)
+    }
 }
 
 struct AnalysisPoint: Decodable {
@@ -355,29 +375,29 @@ struct AnalysisEvent: Decodable, Identifiable {
 
     var reasonText: String? {
         if reason == "stopped_by" {
-            guard let data = detail?.data(using: .utf8) else { return "打ち切りの詳細を読み取れません" }
+            guard let data = detail?.data(using: .utf8) else { return L("analysis.skipStoppedDetailErr") }
             do {
                 let stopped = try JSONDecoder().decode(StoppedAnalysisDetail.self, from: data)
                 var continuation = ""
                 if let rawUntil = stopped.until {
                     guard let until = AnalysisDate.formatter.date(from: rawUntil), let start = date else {
-                        return "打ち切りの継続時刻を読み取れません"
+                        return L("analysis.skipStoppedTimeErr")
                     }
                     if until.timeIntervalSince(start) >= 60 {
-                        continuation = "。\(until.formatted(.dateTime.month().day().hour().minute().locale(Locale(identifier: "ja_JP")))) まで"
+                        continuation = L("analysis.skipStoppedUntil", ["time": until.formatted(.dateTime.month().day().hour().minute().locale(AppStrings.formatLocale))])
                     }
                 }
-                return "\(stopped.name) が下の判定を打ち切った（条件は満たしていた\(continuation)）"
+                return L("analysis.skipStoppedDetail", ["name": stopped.name, "continuation": continuation])
             } catch {
-                return "打ち切りの詳細を読み取れません"
+                return L("analysis.skipStoppedDetailErr")
             }
         }
         let labels = [
-            "skip_continuous": "連続では動かさない",
-            "claimed_by": "上のオートメーションが機器を取った",
-            "already_applied": "いまの設定と同じ",
-            "unreadable": "設定を読み返せない",
-            "group_locked": "グループが操作を止めている",
+            "skip_continuous": L("analysis.skipConsecutive"),
+            "claimed_by": L("analysis.skipHigherPriority"),
+            "already_applied": L("analysis.skipSameSetting"),
+            "unreadable": L("analysis.skipUnreadable"),
+            "group_locked": L("analysis.skipGroupLocked"),
         ]
         if let reason { return labels[reason] ?? reason }
         return detail

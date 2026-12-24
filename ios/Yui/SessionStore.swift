@@ -85,15 +85,21 @@ final class SessionStore: ObservableObject {
     }
 
     /// Ruling 12 Dec: a server action that cannot reach the server says this beside its button; raw codes are never shown.
-    static let offlineWords = "結のサーバーに接続できません。通信を確かめてください"
+    static let offlineWords = L("error.network")
 
     /// F8: an error with no mapped sentence never shows its raw code or system text.
     static let fallbackWords = ServerWords.fallback
 
+    /// The library's three causes of a failed local connection (its LocalWords), in the app's language.
+    static func localWords(_ code: String) -> String? {
+        ["local_network_denied": "join.errLanDenied", "not_answering": "join.errNotAnswering",
+         "unreachable_same_wifi": "join.errNotSameLan"][code].map { L($0) }
+    }
+
     static func words(_ error: Error) -> String {
         if error is URLError { return offlineWords }
         if let failure = error as? LoginBillingError {
-            return failure.code == "network" ? offlineWords : (LocalWords.ja(failure.code) ?? fallbackWords)
+            return failure.code == "network" ? offlineWords : (localWords(failure.code) ?? fallbackWords)
         }
         if let known = error as? YuiError { return known.errorDescription ?? fallbackWords }
         return fallbackWords
@@ -130,7 +136,7 @@ final class SessionStore: ObservableObject {
                 case .purchased: break // purchaseLocal returns success only for a verified StoreKit transaction.
                 case .cancelled: return
                 case .pending:
-                    self.error = "購入は承認待ちです。承認されたら、もう一度この端末で始めてください"
+                    self.error = L("error.purchasePending")
                     return
                 }
             }
@@ -199,10 +205,10 @@ final class SessionStore: ObservableObject {
     func recoverParent() async {
         recoveryNote = nil
         _ = await act("recover") {
-            guard let kept = await Hosted.shared.form.keptSignIn() else { throw YuiError.message("ログインが見つかりません。もう一度ログインしてください") }
+            guard let kept = await Hosted.shared.form.keptSignIn() else { throw YuiError.message(L("error.loginMissing")) }
             let entry = try await Hosted.shared.form.recoverParent(kept.provider, using: Hosted.shared.client)
             self.role = entry.role
-            self.recoveryNote = entry.role == .parent ? "この端末が管理端末になりました" : "この端末は追加端末のままです"
+            self.recoveryNote = entry.role == .parent ? L("settings.switchedToAdmin") : L("settings.stillMember")
         }
     }
 
@@ -240,7 +246,7 @@ final class SessionStore: ObservableObject {
         while !Task.isCancelled {
             await refreshHomeIfIdle()
             guard let seconds = home?.refreshSeconds, seconds > 0 else {
-                if home != nil { homeRefreshError = "家の更新間隔を受信できません" }
+                if home != nil { homeRefreshError = L("error.pollIntervalMissing") }
                 return
             }
             do { try await Task.sleep(for: .seconds(seconds)) }
@@ -263,7 +269,7 @@ final class SessionStore: ObservableObject {
         } catch {
             guard !Task.isCancelled, isLoggedIn, homeRevision == revision else { return }
             if case YuiError.unauthorized = error { lostEntry() }
-            homeRefreshError = "家の状態を更新できません: \(Self.words(error))"
+            homeRefreshError = L("error.refreshFailed", ["reason": Self.words(error)])
         }
     }
 
@@ -322,7 +328,7 @@ final class SessionStore: ObservableObject {
             switch try await Hosted.shared.form.purchaseLocal(productId) {
             case .purchased: try await self.statePaidUntil()
             case .cancelled: break
-            case .pending: self.actionErrors["purchase"] = "購入は承認待ちです。承認されたら契約状態を更新してください"
+            case .pending: self.actionErrors["purchase"] = L("error.purchasePending")
             }
         }
     }
@@ -565,7 +571,7 @@ final class SessionStore: ObservableObject {
     func deleteAccount() async {
         _ = await act("delete") {
             if self.role == nil { await self.refreshRole() }
-            guard let role = self.role else { throw YuiError.message("この端末の役割を確認できません。もう一度お試しください") }
+            guard let role = self.role else { throw YuiError.message(L("error.roleCheckFailed")) }
             if role == .parent {
                 _ = try await YuiClient.shared.deleteAccountData()
                 _ = try await Hosted.shared.client.signOutOthers()
@@ -583,7 +589,7 @@ final class SessionStore: ObservableObject {
     func signOutOthers() async {
         _ = await act("others") {
             _ = try await Hosted.shared.client.signOutOthers()
-            self.recoveryNote = "ほかの端末をログアウトしました"
+            self.recoveryNote = L("settings.signOutOthersDone")
         }
     }
 
@@ -629,7 +635,7 @@ final class SessionStore: ObservableObject {
             if let failure = error as? LoginBillingError, failure.code == "signin_cancelled" { return false }
             if let authorizationError = error as? ASAuthorizationError {
                 if authorizationError.code == .canceled { return false }
-                self.error = "Appleでのログインを完了できませんでした。端末のApple Account設定を確認して、もう一度お試しください"
+                self.error = L("error.appleSignInFailed")
             } else {
                 self.error = Self.words(error)
             }

@@ -6,9 +6,9 @@ struct DeviceGroupDraft {
 
         var message: String {
             switch self {
-            case .name: "グループ名を入力してください"
-            case .devices: "機器を1つ以上選んでください"
-            case .minutes: "停止時間は1〜1440分の整数で入力してください"
+            case .name: L("group.errName")
+            case .devices: L("group.errDevices")
+            case .minutes: L("group.errMinutes")
             }
         }
     }

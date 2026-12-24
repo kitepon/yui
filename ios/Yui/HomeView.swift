@@ -3,7 +3,8 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var session: SessionStore
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var selectedRoom = "すべて"
+    /// nil shows every room.
+    @State private var selectedRoom: String?
     @State private var selectedDevice: Device?
     @State private var showRooms = false
 
@@ -11,21 +12,21 @@ struct HomeView: View {
     private var rooms: [String] {
         let configured = session.home?.rooms ?? []
         let present = Set(devices.map(\.room))
-        return ["すべて"] + configured.filter { present.contains($0) } + present.subtracting(configured).sorted()
+        return configured.filter { present.contains($0) } + present.subtracting(configured).sorted()
     }
     private var visibleDevices: [Device] {
         guard let home = session.home else { return [] }
-        if selectedRoom != "すべて" { return home.orderedDevices(in: selectedRoom) }
-        return rooms.dropFirst().flatMap { home.orderedDevices(in: $0) }
+        if let selectedRoom { return home.orderedDevices(in: selectedRoom) }
+        return rooms.flatMap { home.orderedDevices(in: $0) }
     }
     private var visibleRooms: [String] {
-        selectedRoom == "すべて" ? Array(rooms.dropFirst()) : [selectedRoom]
+        selectedRoom.map { [$0] } ?? rooms
     }
     private var greeting: String {
         switch Calendar.current.component(.hour, from: .now) {
-        case 5..<11: "おはよう"
-        case 11..<18: "こんにちは"
-        default: "こんばんは"
+        case 5..<11: L("greeting.morning")
+        case 11..<18: L("greeting.afternoon")
+        default: L("greeting.evening")
         }
     }
 
@@ -59,11 +60,11 @@ struct HomeView: View {
     private var header: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 5) {
-                Text("結  /  YUI")
+                Text(L("app.brandHeader"))
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .tracking(3.5)
                     .foregroundStyle(YuiTheme.accent)
-                Text("\(greeting)、おかえり")
+                Text(L("greeting.welcomeHome", ["greeting": greeting]))
                     .font(.system(size: 28, weight: .semibold, design: .rounded))
                     .foregroundStyle(YuiTheme.fg)
             }
@@ -77,14 +78,14 @@ struct HomeView: View {
                     .frame(width: 44, height: 44)
                     .background(YuiTheme.surface, in: Circle())
             }
-            .accessibilityLabel("家の状態を更新")
+            .accessibilityLabel(L("home.refresh"))
             .disabled(session.busy)
         }
     }
 
     private func scenesSection(_ scenes: [HomeScene]) -> some View {
         VStack(alignment: .leading, spacing: 13) {
-            sectionHeading("場面", subtitle: "ひと押しで、空気を変える")
+            sectionHeading(L("home.scenesTitle"), subtitle: L("home.scenesSubtitle"))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(Array(scenes.enumerated()), id: \.element.id) { index, scene in
@@ -114,14 +115,14 @@ struct HomeView: View {
 
     private var devicesSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("デバイス", subtitle: "\(devices.count) 台の機器")
+            sectionHeading(L("home.devicesTitle"), subtitle: L("common.countDevices", ["count": "\(devices.count)"]))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(rooms, id: \.self) { room in
+                    ForEach([nil] + rooms.map(Optional.some), id: \.self) { room in
                         Button {
                             withAnimation(.snappy(duration: 0.3)) { selectedRoom = room }
                         } label: {
-                            Text(room)
+                            Text(room ?? L("common.all"))
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(selectedRoom == room ? YuiTheme.bg : YuiTheme.muted)
                                 .padding(.horizontal, 18)
@@ -130,7 +131,7 @@ struct HomeView: View {
                         }
                     }
                     Button { showRooms = true } label: {
-                        Label("場所を編集", systemImage: "slider.horizontal.3")
+                        Label(L("home.editRooms"), systemImage: "slider.horizontal.3")
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(YuiTheme.muted)
                             .padding(.horizontal, 15)
@@ -141,13 +142,13 @@ struct HomeView: View {
             }
             if let home = session.home {
                 if visibleDevices.isEmpty {
-                    ContentUnavailableView("機器がありません", systemImage: "house", description: Text("接続タブで家電サービスをつないでください"))
+                    ContentUnavailableView(L("home.noDevices"), systemImage: "house", description: Text(L("home.noDevicesHint")))
                         .frame(maxWidth: .infinity, minHeight: 180)
                 } else {
                     LazyVStack(alignment: .leading, spacing: 24) {
                         ForEach(visibleRooms, id: \.self) { room in
                             VStack(alignment: .leading, spacing: 11) {
-                                if selectedRoom == "すべて" {
+                                if selectedRoom == nil {
                                     HStack(spacing: 12) {
                                         Text(room)
                                             .font(.system(size: 12, weight: .semibold))
@@ -174,7 +175,7 @@ struct HomeView: View {
                     }
                 }
             } else {
-                ProgressView("家を読み込んでいます")
+                ProgressView(L("home.loading"))
                     .tint(YuiTheme.accent)
                     .frame(maxWidth: .infinity, minHeight: 160)
             }
@@ -221,7 +222,7 @@ private struct AtmosphereCard: View {
                 }
                 .foregroundStyle(YuiTheme.fg.opacity(0.72))
                 TimelineView(.periodic(from: .now, by: 60)) { context in
-                    Text(context.date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "ja_JP"))))
+                    Text(context.date.formatted(.dateTime.hour().minute().locale(AppStrings.formatLocale)))
                         .font(.system(size: 13, weight: .medium, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(YuiTheme.fg.opacity(0.72))
@@ -235,16 +236,16 @@ private struct AtmosphereCard: View {
                     Text("°").font(.system(size: 30, weight: .light))
                 }
                 .foregroundStyle(YuiTheme.fg)
-                Text(climate?.label ?? "家の空気")
+                Text(climate?.label ?? L("home.airSummary"))
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(YuiTheme.fg.opacity(0.75))
                 Spacer().frame(height: 22)
                 HStack(spacing: 18) {
                     if let humidity = climate?.humidity { Label("\(Int(humidity))%", systemImage: "humidity") }
                     if let lux = climate?.lux { Label("\(Int(lux)) lx", systemImage: "sun.max") }
-                    Label("\(count) 台接続", systemImage: "point.3.connected.trianglepath.dotted")
+                    Label(L("common.countConnected", ["count": "\(count)"]), systemImage: "point.3.connected.trianglepath.dotted")
                 }
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(YuiTheme.fg.opacity(0.7))
             }
             .padding(25)
@@ -281,7 +282,7 @@ private struct DeviceTile: View {
                             .frame(width: 36, height: 36)
                             .background(device.on == true ? YuiTheme.accent : YuiTheme.surfaceRaised, in: Circle())
                     }
-                    .accessibilityLabel("\(device.name)を操作")
+                    .accessibilityLabel(L("home.operateDevice", ["name": device.name]))
                     .disabled(busy)
                 }
             }
@@ -291,10 +292,10 @@ private struct DeviceTile: View {
             Text(device.status)
                 .font(.system(size: 11))
                 .foregroundStyle(device.online ? YuiTheme.muted : YuiTheme.warning)
-                .lineLimit(2)
+                .lineLimit(3)
                 .padding(.top, 4)
             if let lan = device.lan, lan.error != nil || lan.recent {
-                Text(lan.error == nil ? "LAN直結" : "LAN不可")
+                Text(lan.error == nil ? L("home.lanDirect") : L("home.lanUnavailable"))
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(lan.error == nil ? YuiTheme.mint : YuiTheme.warning)
                     .padding(.top, 5)

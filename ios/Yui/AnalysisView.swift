@@ -21,7 +21,7 @@ struct AnalysisView: View {
     private var numericSeries: [AnalysisSeries] {
         (session.analysis?.series ?? [])
             .filter { $0.unit != "on" }
-            .sorted { priority($0.label) == priority($1.label) ? $0.label < $1.label : priority($0.label) < priority($1.label) }
+            .sorted { $0.priority == $1.priority ? $0.label < $1.label : $0.priority < $1.priority }
     }
 
     var body: some View {
@@ -29,24 +29,24 @@ struct AnalysisView: View {
             VStack(alignment: .leading, spacing: 23) {
                 header
                 HStack(spacing: 8) {
-                    rangeButton(1, "24時間")
-                    rangeButton(7, "7日間")
-                    rangeButton(14, "14日間")
+                    rangeButton(1, L("analysis.range24h"))
+                    rangeButton(7, L("analysis.range7d"))
+                    rangeButton(14, L("analysis.range14d"))
                 }
 
                 if let error = session.analysisError {
                     errorCard(error)
                 } else if let analysis = session.analysis {
-                    selectionSection("パラメータ", isEmpty: numericSeries.isEmpty, empty: "まだ数値がありません") {
+                    selectionSection(L("analysis.parameters"), isEmpty: numericSeries.isEmpty, empty: L("analysis.noValues")) {
                         ForEach(numericSeries) { series in
-                            chip(series.label, selected: selectedParameterIDs.contains(series.id)) {
+                            chip(series.displayLabel, selected: selectedParameterIDs.contains(series.id)) {
                                 toggle(&selectedParameterIDs, id: series.id)
                                 savedParameterIDs = selectedParameterIDs.sorted().joined(separator: "\n")
                                 hasSavedSelection = true
                             }
                         }
                     }
-                    selectionSection("オートメーション", isEmpty: analysis.automations.isEmpty, empty: "まだありません") {
+                    selectionSection(L("auto.title"), isEmpty: analysis.automations.isEmpty, empty: L("analysis.noneYet")) {
                         ForEach(analysis.automations) { item in
                             chip(item.name, selected: selectedAutomationIDs.contains(item.id)) {
                                 toggle(&selectedAutomationIDs, id: item.id)
@@ -54,7 +54,7 @@ struct AnalysisView: View {
                             }
                         }
                     }
-                    selectionSection("機器の入切", isEmpty: analysis.devices.isEmpty, empty: "まだありません") {
+                    selectionSection(L("analysis.devicePower"), isEmpty: analysis.devices.isEmpty, empty: L("analysis.noneYet")) {
                         ForEach(analysis.devices) { item in
                             chip(item.name, selected: selectedDeviceIDs.contains(item.id)) {
                                 toggle(&selectedDeviceIDs, id: item.id)
@@ -69,7 +69,7 @@ struct AnalysisView: View {
                     }
                     eventSection(analysis.events)
                 } else {
-                    ProgressView("記録を読み込んでいます")
+                    ProgressView(L("analysis.loading"))
                         .tint(YuiTheme.accent)
                         .frame(maxWidth: .infinity, minHeight: 260)
                 }
@@ -100,16 +100,16 @@ struct AnalysisView: View {
                 .tracking(3)
                 .foregroundStyle(YuiTheme.accent)
             HStack(spacing: 10) {
-                Text("家の記録")
+                Text(L("analysis.title"))
                     .font(.system(size: 30, weight: .semibold, design: .rounded))
                     .foregroundStyle(YuiTheme.fg)
                 // F18: the previous record stays shown while the new one loads.
                 if session.analysisLoading && session.analysis != nil {
                     ProgressView().controlSize(.small).tint(YuiTheme.accent)
-                        .accessibilityLabel("記録を更新しています")
+                        .accessibilityLabel(L("analysis.updating"))
                 }
             }
-            Text("センサーの変化と、動いた・動かさなかった記録")
+            Text(L("analysis.subtitle"))
                 .font(.system(size: 13))
                 .foregroundStyle(YuiTheme.muted)
         }
@@ -119,6 +119,7 @@ struct AnalysisView: View {
         Button { rangeDays = days } label: {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
+                .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 6)
                 .foregroundStyle(rangeDays == days ? YuiTheme.bg : YuiTheme.muted)
                 .frame(maxWidth: .infinity, minHeight: 42)
                 .background(rangeDays == days ? YuiTheme.accent : YuiTheme.surface, in: Capsule())
@@ -164,7 +165,7 @@ struct AnalysisView: View {
         }
         return VStack(alignment: .leading, spacing: 15) {
             if selected.isEmpty {
-                ContentUnavailableView("表示する項目を選んでください", systemImage: "chart.xyaxis.line")
+                ContentUnavailableView(L("analysis.selectItems"), systemImage: "chart.xyaxis.line")
                     .frame(maxWidth: .infinity, minHeight: 210)
             } else {
                 timeControls(from: from, to: to)
@@ -175,7 +176,7 @@ struct AnalysisView: View {
                             title: unitTitle(unit), unit: unit,
                             lines: grouped.enumerated().map { index, series in
                                 AnalysisChartLine(
-                                    id: series.id, label: series.label, unit: series.unit,
+                                    id: series.id, label: series.displayLabel, unit: series.unit,
                                     color: colors[index % colors.count], points: plotByID[series.id] ?? []
                                 )
                             },
@@ -195,24 +196,24 @@ struct AnalysisView: View {
         let last = from.addingTimeInterval(duration * timeEnd)
         return VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text("表示する時間")
+                Text(L("analysis.timeRange"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(YuiTheme.fg)
                 Spacer()
-                Button("全期間") { timeStart = 0; timeEnd = 1 }
+                Button(L("analysis.allRange")) { timeStart = 0; timeEnd = 1 }
                     .font(.system(size: 11))
                     .foregroundStyle(YuiTheme.accent)
             }
-            Text("\(first.formatted(.dateTime.month().day().hour().minute().locale(Locale(identifier: "ja_JP")))) 〜 \(last.formatted(.dateTime.month().day().hour().minute().locale(Locale(identifier: "ja_JP"))))")
+            Text("\(first.formatted(.dateTime.month().day().hour().minute().locale(AppStrings.formatLocale))) 〜 \(last.formatted(.dateTime.month().day().hour().minute().locale(AppStrings.formatLocale)))")
                 .font(.system(size: 11))
                 .monospacedDigit()
                 .foregroundStyle(YuiTheme.muted)
             Slider(value: $timeStart, in: 0...max(0, timeEnd - gap))
                 .tint(YuiTheme.accent)
-                .accessibilityLabel("時間の開始")
+                .accessibilityLabel(L("analysis.startTime"))
             Slider(value: $timeEnd, in: min(1, timeStart + gap)...1)
                 .tint(YuiTheme.accent)
-                .accessibilityLabel("時間の終了")
+                .accessibilityLabel(L("analysis.endTime"))
         }
         .padding(17)
         .background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 20))
@@ -221,16 +222,16 @@ struct AnalysisView: View {
     private func eventSection(_ events: [AnalysisEvent]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("操作の記録")
+                Text(L("analysis.eventLog"))
                     .font(.system(size: 21, weight: .semibold, design: .rounded))
                     .foregroundStyle(YuiTheme.fg)
                 Spacer()
-                Text("\(events.count) 件")
+                Text(L("common.countItems", ["count": "\(events.count)"]))
                     .font(.system(size: 11))
                     .foregroundStyle(YuiTheme.muted)
             }
             if events.isEmpty {
-                Text("この期間の操作記録はありません")
+                Text(L("analysis.noEvents"))
                     .font(.system(size: 13))
                     .foregroundStyle(YuiTheme.muted)
             }
@@ -244,7 +245,7 @@ struct AnalysisView: View {
                             .background(YuiTheme.surfaceRaised, in: Circle())
                         VStack(alignment: .leading, spacing: 4) {
                             if let date = event.date {
-                                Text(date.formatted(.dateTime.month().day().hour().minute().second().locale(Locale(identifier: "ja_JP"))))
+                                Text(date.formatted(.dateTime.month().day().hour().minute().second().locale(AppStrings.formatLocale)))
                                     .font(.system(size: 10))
                                     .foregroundStyle(YuiTheme.muted)
                             }
@@ -269,7 +270,7 @@ struct AnalysisView: View {
     private func errorCard(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(message).font(.system(size: 13)).foregroundStyle(YuiTheme.warning)
-            Button("もう一度読み込む") { Task { await reload(force: true) } }
+            Button(L("common.reload")) { Task { await reload(force: true) } }
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(YuiTheme.accent)
         }
@@ -279,23 +280,19 @@ struct AnalysisView: View {
     }
 
     private func eventTitle(_ event: AnalysisEvent) -> String {
-        let outcome = ["sent": "送った", "failed": "送れなかった", "skipped": "動かさなかった", "left": "条件を外れた"][event.outcome] ?? event.outcome
+        let outcome = ["sent": L("analysis.outcomeSent"), "failed": L("analysis.outcomeFailed"), "skipped": L("analysis.outcomeSkipped"), "left": L("analysis.outcomeCleared")][event.outcome] ?? event.outcome
         return ([outcome, event.automationName, event.deviceName] as [String?])
             .compactMap { $0 }.joined(separator: " · ")
     }
 
     private func unitTitle(_ unit: String) -> String {
         switch unit {
-        case "celsius": "温度"
-        case "percent": "湿度・割合"
-        case "lux": "照度"
-        case "on": "機器の入切"
-        default: "記録"
+        case "celsius": L("analysis.unitTemp")
+        case "percent": L("analysis.unitRatio")
+        case "lux": L("analysis.unitLux")
+        case "on": L("analysis.devicePower")
+        default: L("analysis.unitRecord")
         }
-    }
-
-    private func priority(_ label: String) -> Int {
-        ["室温", "外気温", "湿度", "水温"].firstIndex { label == $0 || label.hasSuffix(" \($0)") } ?? 4
     }
 
     private func toggle(_ set: inout Set<String>, id: String) {
@@ -317,7 +314,7 @@ struct AnalysisView: View {
         let availableParameters = Set(analysis.series.filter { $0.unit != "on" }.map(\.id))
         selectedParameterIDs.formIntersection(availableParameters)
         if !hasSavedSelection {
-            let preferred = numericSeries.filter { priority($0.label) < 4 }.map(\.id)
+            let preferred = numericSeries.filter { $0.priority < 4 }.map(\.id)
             selectedParameterIDs = Set(preferred.isEmpty ? Array(numericSeries.prefix(4).map(\.id)) : preferred)
         }
         selectedDeviceIDs.formIntersection(Set(analysis.devices.map(\.id)))

@@ -4,6 +4,7 @@ import SwiftUI
 struct YuiApp: App {
     var body: some Scene {
         WindowGroup {
+            Group {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-yui-visual-preview") {
                 MainTabs(initialSelection: ProcessInfo.processInfo.arguments.contains("-yui-preview-analysis") ? 2 :
@@ -19,6 +20,8 @@ struct YuiApp: App {
             RootView()
                 .preferredColorScheme(.dark)
             #endif
+            }
+            .environment(\.locale, AppStrings.formatLocale)
         }
         #if !targetEnvironment(macCatalyst)
         .backgroundTask(.appRefresh(PaidUntil.refreshId)) {

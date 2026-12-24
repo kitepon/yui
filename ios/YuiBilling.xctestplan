@@ -5,6 +5,7 @@
     "options": {}
   }],
   "defaultOptions": {
+    "commandLineArgumentEntries": [{ "argument": "-yuiLocale ja" }],
     "storeKitConfigurationFilePath": {
       "containerPath": "container:Yui.xcodeproj",
       "path": "YuiTests/Yui.storekit"
@@ -17,7 +18,7 @@
   },
   "testTargets": [{
     "parallelizable": false,
-    "selectedTests": ["YuiBillingTests", "YuiHomeRefreshTests", "YuiDeviceGroupTests", "YuiAutomationTests", "YuiHostedRulesTests", "YuiOfflineWordsTests", "YuiPerformanceTests"],
+    "selectedTests": ["YuiBillingTests", "YuiHomeRefreshTests", "YuiDeviceGroupTests", "YuiAutomationTests", "YuiHostedRulesTests", "YuiLocaleTests", "YuiOfflineWordsTests", "YuiPerformanceTests"],
     "target": {
       "containerPath": "container:Yui.xcodeproj",
       "identifier": "6A3CBB051A2E91024F9C4377",

@@ -5,10 +5,10 @@ struct MainTabs: View {
     @State private var selection: Int
 
     private let sections = [
-        (title: "家", symbol: "house"),
-        (title: "場面", symbol: "square.stack.3d.up"),
-        (title: "分析", symbol: "chart.xyaxis.line"),
-        (title: "接続", symbol: "point.3.connected.trianglepath.dotted"),
+        (title: L("tabs.home"), symbol: "house"),
+        (title: L("tabs.scenes"), symbol: "square.stack.3d.up"),
+        (title: L("tabs.analysis"), symbol: "chart.xyaxis.line"),
+        (title: L("tabs.settings"), symbol: "point.3.connected.trianglepath.dotted"),
     ]
 
     init(initialSelection: Int = 0) {
@@ -33,7 +33,7 @@ struct MainTabs: View {
                 }
                 .scrollContentBackground(.hidden)
                 .background(YuiTheme.bg)
-                .navigationTitle("結")
+                .navigationTitle(L("app.displayName"))
                 .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 260)
             } detail: {
                 page(selection)

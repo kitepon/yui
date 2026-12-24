@@ -1,11 +1,10 @@
 import SwiftUI
 
 enum LoginNotice {
-    static let subscriptionDisclosure = "購読で家の家電操作・自動化・複数端末同期を利用できます。期間終了の24時間前までに App Store のアカウント設定で解約しない限り自動更新されます。"
-    static let dataLoss = "運営サーバーに個人を特定できる情報は保存しません。登録端末をすべて失うと家のデータは復元できません（購読は App Store で管理・復元できます）。"
+    static var subscriptionDisclosure: String { L("start.appleDisclosureSub") }
+    static var dataLoss: String { L("start.appleDisclosurePrivacy") }
     static func price(introEligible: Bool, monthly: String) -> String {
-        introEligible ? "初回1か月無料・その後は月額 \(monthly)（自動更新）／年額プランは「接続」から選択可"
-                      : "月額 \(monthly)（1か月ごとに自動更新）／年額プランは「接続」から選択可"
+        L(introEligible ? "start.applePriceTrial" : "start.applePriceRegular", ["price": monthly])
     }
 }
 
@@ -20,16 +19,16 @@ struct LoginView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 184)
 
-                Text("結  /  YUI")
+                Text(L("app.brandHeader"))
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .tracking(3.5)
                     .foregroundStyle(YuiTheme.accent)
                     .padding(.top, 6)
-                Text("家に、ただいま。")
+                Text(L("start.headline"))
                     .font(.system(size: 32, weight: .semibold, design: .rounded))
                     .foregroundStyle(YuiTheme.fg)
                     .padding(.top, 12)
-                Text("家の照明やエアコンをまとめて操作")
+                Text(L("start.subtitle"))
                     .font(.system(size: 15))
                     .foregroundStyle(YuiTheme.muted)
                     .padding(.top, 6)
@@ -40,7 +39,7 @@ struct LoginView: View {
                     VStack(spacing: 4) {
                         HStack {
                             if session.busy { ProgressView().tint(YuiTheme.bg) }
-                            Label("この端末で始める・再開", systemImage: "house")
+                            Label(L("start.beginOrResume"), systemImage: "house")
                         }
                         .font(.system(size: 16, weight: .semibold))
                         if let error = session.error {
@@ -55,7 +54,7 @@ struct LoginView: View {
                 .disabled(session.busy)
                 .padding(.top, 18)
 
-                Button("別の端末から参加する") { joining = true }
+                Button(L("start.joinAnother")) { joining = true }
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(YuiTheme.accent)
                     .frame(maxWidth: .infinity, minHeight: 50)
@@ -77,9 +76,9 @@ struct LoginView: View {
                     .font(.footnote)
                     .foregroundStyle(YuiTheme.muted)
                     .padding(.top, 6)
-                HStack(spacing: 12) {
-                    Link("利用規約", destination: URL(string: "https://yuihome.kitepon.dev/terms")!)
-                    Link("プライバシーポリシー", destination: URL(string: "https://yuihome.kitepon.dev/privacy")!)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { legalLinks }
+                    VStack(alignment: .leading, spacing: 12) { legalLinks }
                 }
                 .font(.footnote)
                 .tint(YuiTheme.accent)
@@ -94,6 +93,11 @@ struct LoginView: View {
         .sheet(isPresented: $joining) {
             JoinWantView().environmentObject(session)
         }
+    }
+
+    @ViewBuilder private var legalLinks: some View {
+        Link(L("start.terms"), destination: AppStrings.webURL("/terms")).lineLimit(1)
+        Link(L("start.privacy"), destination: AppStrings.webURL("/privacy")).lineLimit(1)
     }
 
     private var artwork: some View {

@@ -19,17 +19,17 @@ struct RoomManagementView: View {
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                             .tracking(3)
                             .foregroundStyle(YuiTheme.accent)
-                        Text("場所を整える")
+                        Text(L("rooms.title"))
                             .font(.system(size: 28, weight: .semibold, design: .rounded))
                             .foregroundStyle(YuiTheme.fg)
                     }
                     Spacer()
-                    Button("閉じる") { dismiss() }
+                    Button(L("common.close")) { dismiss() }
                         .foregroundStyle(YuiTheme.accent)
                 }
 
                 HStack(spacing: 10) {
-                    TextField("新しい場所の名前", text: $newRoom)
+                    TextField(L("rooms.newPlaceholder"), text: $newRoom)
                         .padding(.horizontal, 14)
                         .frame(height: 49)
                         .background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 14))
@@ -48,7 +48,7 @@ struct RoomManagementView: View {
                             .background(YuiTheme.accent, in: RoundedRectangle(cornerRadius: 14))
                     }
                     .disabled(session.busy || newRoom.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .accessibilityLabel("場所を追加")
+                    .accessibilityLabel(L("rooms.add"))
                 }
 
                 ForEach(Array(rooms.enumerated()), id: \.element) { roomIndex, room in
@@ -64,7 +64,7 @@ struct RoomManagementView: View {
                             Text(room)
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(YuiTheme.fg)
-                            Text("\(session.home?.devices.filter { $0.room == room }.count ?? 0) 台の機器")
+                            Text(L("common.countDevices", ["count": "\(session.home?.devices.filter { $0.room == room }.count ?? 0)"]))
                                 .font(.system(size: 11))
                                 .foregroundStyle(YuiTheme.muted)
                         }
@@ -76,12 +76,12 @@ struct RoomManagementView: View {
                             Image(systemName: "pencil")
                                 .frame(width: 37, height: 37)
                         }
-                        .accessibilityLabel("\(room)の名前を変更")
+                        .accessibilityLabel(L("rooms.renameNamed", ["name": room]))
                         Button(role: .destructive) { removingRoom = room } label: {
                             Image(systemName: "trash")
                                 .frame(width: 37, height: 37)
                         }
-                        .accessibilityLabel("\(room)を削除")
+                        .accessibilityLabel(L("common.deleteNamed", ["name": room]))
                         .disabled(rooms.count <= 1)
                     }
                     .font(.system(size: 14))
@@ -109,7 +109,7 @@ struct RoomManagementView: View {
                                     .foregroundStyle(YuiTheme.muted)
                                     .frame(width: 38, height: 38)
                             }
-                            .accessibilityLabel("\(device.name)を別の場所へ移す")
+                            .accessibilityLabel(L("rooms.moveDevice", ["name": device.name]))
                         }
                     }
                     }
@@ -121,31 +121,31 @@ struct RoomManagementView: View {
             .padding(.top, 14)
         }
         .background(YuiTheme.bg.ignoresSafeArea())
-        .alert("場所の名前", isPresented: Binding(
+        .alert(L("rooms.renameTitle"), isPresented: Binding(
             get: { renamingRoom != nil },
             set: { if !$0 { renamingRoom = nil } }
         )) {
-            TextField("新しい名前", text: $newName)
-            Button("保存") {
+            TextField(L("rooms.newName"), text: $newName)
+            Button(L("common.save")) {
                 guard let from = renamingRoom else { return }
                 Task { await session.roomAction("room-rename", fields: ["from": from, "to": newName]) }
                 renamingRoom = nil
             }
-            Button("キャンセル", role: .cancel) { renamingRoom = nil }
+            Button(L("common.cancel"), role: .cancel) { renamingRoom = nil }
         } message: {
-            Text("機器の場所も一緒に変更します")
+            Text(L("rooms.renameMovesNote"))
         }
-        .confirmationDialog("場所を削除", isPresented: Binding(
+        .confirmationDialog(L("rooms.deleteTitle"), isPresented: Binding(
             get: { removingRoom != nil },
             set: { if !$0 { removingRoom = nil } }
         )) {
-            Button("削除して機器を別の場所へ移す", role: .destructive) {
+            Button(L("rooms.deleteConfirm"), role: .destructive) {
                 guard let from = removingRoom else { return }
                 Task { await session.roomAction("room-remove", fields: ["from": from]) }
                 removingRoom = nil
             }
         } message: {
-            Text("この場所の機器は、一覧の最初の別の場所へ移ります")
+            Text(L("rooms.deleteMovesNote"))
         }
     }
 
