@@ -7,7 +7,7 @@ namespace Yui.Pages;
 /// <summary>One device operation (a scene step or an automation action): a device picker, then only the controls that device kind supports. Edits <see cref="ActionDraft"/> in place (ios/Yui/DeviceActionEditor.swift).</summary>
 public sealed class ActionEditor : VerticalStackLayout
 {
-	private const string Existing = "既存の条件";
+	private static string Existing => AppStrings.T("auto.existingCondition");
 	private readonly ActionDraft draft;
 	private readonly List<Device> devices;
 	private readonly bool isAutomation;
@@ -33,7 +33,7 @@ public sealed class ActionEditor : VerticalStackLayout
 		var items = devices.Select(d => $"{d.Room} · {d.Name}").ToList();
 		if (device is null) items.Insert(0, Existing);
 		var offset = device is null ? 1 : 0;
-		Children.Add(Choice("機器", items, device is null ? 0 : devices.IndexOf(device), i =>
+		Children.Add(Choice(AppStrings.T("auto.triggerDevice"), items, device is null ? 0 : devices.IndexOf(device), i =>
 		{
 			if (i - offset < 0) return;
 			draft.SelectDevice(devices[i - offset]);
@@ -41,33 +41,33 @@ public sealed class ActionEditor : VerticalStackLayout
 		}));
 		if (device is null)
 		{
-			Children.Add(Ui.Note(isAutomation ? "機器を選んでください。" : "既存の条件を保ったまま保存します。機器を選ぶと個別操作に変わります。"));
+			Children.Add(Ui.Note(isAutomation ? AppStrings.T("auto.chooseDevice") : AppStrings.T("auto.keepExistingNote")));
 			return;
 		}
-		if (device.IsMomentary) Children.Add(new Label { Text = "押す", TextColor = Theme.Accent });
-		else if (device.Kind != "curtain") Children.Add(SwitchRow("電源", draft.On ?? device.On ?? true, v => draft.On = v));
-		if (device.Kind == "light") Children.Add(SliderRow("明るさ", draft.Brightness ?? device.Brightness ?? 80, 1, v => draft.Brightness = v));
+		if (device.IsMomentary) Children.Add(new Label { Text = AppStrings.T("device.actionPress"), TextColor = Theme.Accent });
+		else if (device.Kind != "curtain") Children.Add(SwitchRow(AppStrings.T("device.power"), draft.On ?? device.On ?? true, v => draft.On = v));
+		if (device.Kind == "light") Children.Add(SliderRow(AppStrings.T("device.brightness"), draft.Brightness ?? device.Brightness ?? 80, 1, v => draft.Brightness = v));
 		if (device.Kind == "curtain") AddCurtain(device);
 		if (device.Kind == "ac") AddAc(device);
-		if (isAutomation) Children.Add(SwitchRow("連続では動かさない", draft.SkipContinuous, v => draft.SkipContinuous = v));
+		if (isAutomation) Children.Add(SwitchRow(AppStrings.T("auto.skipConsecutive"), draft.SkipContinuous, v => draft.SkipContinuous = v));
 	}
 
 	private void AddCurtain(Device device)
 	{
-		var close = Theme.Secondary("閉める");
+		var close = Theme.Secondary(AppStrings.T("device.actionClose"));
 		close.Clicked += (_, _) => { draft.Position = 0; draft.On = false; Rebuild(); };
-		var open = Theme.Secondary("開ける");
+		var open = Theme.Secondary(AppStrings.T("device.actionOpen"));
 		open.Clicked += (_, _) => { draft.Position = 100; draft.On = true; Rebuild(); };
 		foreach (var b in new[] { close, open }) b.MinimumHeightRequest = 48;
 		Children.Add(new HorizontalStackLayout { Spacing = 8, Children = { close, open } });
-		Children.Add(SliderRow("開き具合", draft.Position ?? device.Position ?? 0, 0, v => { draft.Position = v; draft.On = v > 0; }));
+		Children.Add(SliderRow(AppStrings.T("device.opening"), draft.Position ?? device.Position ?? 0, 0, v => { draft.Position = v; draft.On = v > 0; }));
 	}
 
 	private void AddAc(Device device)
 	{
 		var mode = ActionOptions.ModeOf(device, draft);
 		var modes = ActionOptions.Modes(device).ToList();
-		Children.Add(Choice("運転", modes.Select(ActionOptions.ModeLabel).ToList(), modes.IndexOf(mode), i => { draft.Mode = modes[i]; Rebuild(); }));
+		Children.Add(Choice(AppStrings.T("device.operation"), modes.Select(ActionOptions.ModeLabel).ToList(), modes.IndexOf(mode), i => { draft.Mode = modes[i]; Rebuild(); }));
 
 		var temps = ActionOptions.Temps(device, mode);
 		if (temps.Count > 0)
@@ -75,18 +75,18 @@ public sealed class ActionEditor : VerticalStackLayout
 			// The server snaps an unlisted target to the nearest listed one, so show that one.
 			var current = draft.TargetTemp ?? device.TargetTemp ?? temps[0];
 			var nearest = temps.Select((t, i) => (t, i)).MinBy(x => Math.Abs(x.t - current)).i;
-			Children.Add(Choice("設定温度", temps.Select(t => $"{t:0}°").ToList(), nearest, i => draft.TargetTemp = temps[i]));
+			Children.Add(Choice(AppStrings.T("device.targetTemp"), temps.Select(t => $"{t:0}°").ToList(), nearest, i => draft.TargetTemp = temps[i]));
 		}
 		if (ActionOptions.ShowHumidity(device, mode))
 		{
 			var choices = ActionOptions.HumidityChoices(mode);
 			var current = (int)(draft.TargetHumidity ?? device.TargetHumidity ?? 50);
-			Children.Add(Choice("目標湿度", choices.Select(v => v == 0 ? "連続" : $"{v}%").ToList(), choices.ToList().IndexOf(current), i => draft.TargetHumidity = choices[i]));
+			Children.Add(Choice(AppStrings.T("device.targetHumidity"), choices.Select(v => v == 0 ? AppStrings.T("device.continuous") : $"{v}%").ToList(), choices.ToList().IndexOf(current), i => draft.TargetHumidity = choices[i]));
 		}
 		if (ActionOptions.ShowFanSpeed(device, mode))
-			Children.Add(Choice("風量", ActionOptions.FanSpeeds.Select(ActionOptions.FanSpeedLabel).ToList(), ActionOptions.FanSpeeds.ToList().IndexOf(draft.FanSpeed ?? device.FanSpeed ?? "auto"), i => draft.FanSpeed = ActionOptions.FanSpeeds[i]));
+			Children.Add(Choice(AppStrings.T("device.fanSpeed"), ActionOptions.FanSpeeds.Select(ActionOptions.FanSpeedLabel).ToList(), ActionOptions.FanSpeeds.ToList().IndexOf(draft.FanSpeed ?? device.FanSpeed ?? "auto"), i => draft.FanSpeed = ActionOptions.FanSpeeds[i]));
 		if (ActionOptions.ShowFanSwing(device, mode))
-			Children.Add(Choice("風向", ActionOptions.FanSwings.Select(ActionOptions.SwingLabel).ToList(), ActionOptions.FanSwings.ToList().IndexOf(draft.FanSwing ?? device.FanSwing ?? "auto"), i => draft.FanSwing = ActionOptions.FanSwings[i]));
+			Children.Add(Choice(AppStrings.T("device.windDirection"), ActionOptions.FanSwings.Select(ActionOptions.SwingLabel).ToList(), ActionOptions.FanSwings.ToList().IndexOf(draft.FanSwing ?? device.FanSwing ?? "auto"), i => draft.FanSwing = ActionOptions.FanSwings[i]));
 	}
 
 	/// <summary>A labelled picker; <paramref name="chosen"/> gets the picked index (never -1).</summary>

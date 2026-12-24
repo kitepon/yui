@@ -8,12 +8,12 @@ namespace Yui.Pages;
 public sealed class AnalysisPage : ContentPage
 {
 	// The server keeps 14 days (ANALYSIS_RETENTION_MS), so 14 is the longest range that is honest.
-	private static readonly (int Days, string Label)[] Ranges = [(1, "24時間"), (7, "7日間"), (14, "14日間")];
+	private static (int Days, string Label)[] Ranges => [(1, AppStrings.T("analysis.range24h")), (7, AppStrings.T("analysis.range7d")), (14, AppStrings.T("analysis.range14d"))];
 	private static readonly Color[] Palette = [Theme.Accent, Color.FromArgb("#4FC3B5"), Color.FromArgb("#7FB7E6"), Color.FromArgb("#E07A9B"), Color.FromArgb("#C9A0E8"), Color.FromArgb("#E8D36B"), Color.FromArgb("#E8895A")];
 	private const int PageSize = 100;
 
 	private readonly Button[] rangeButtons;
-	private readonly Button reload = Theme.Secondary("もう一度読み込む");
+	private readonly Button reload = Theme.Secondary(AppStrings.T("common.reload"));
 	private readonly ActivityIndicator progress = new() { IsVisible = false };
 	private readonly Label status = new() { FontSize = 13, TextColor = Theme.Danger };
 	private readonly VerticalStackLayout selectionHost = new() { Spacing = 8 };
@@ -35,7 +35,7 @@ public sealed class AnalysisPage : ContentPage
 
 	public AnalysisPage()
 	{
-		Title = "分析";
+		Title = AppStrings.T("tabs.analysis");
 		if (!Ranges.Any(r => r.Days == days)) days = 1;
 		reload.MinimumHeightRequest = 48;
 		reload.Clicked += async (_, _) => await Load(force: true);
@@ -57,8 +57,8 @@ public sealed class AnalysisPage : ContentPage
 			ranges.Add(rangeButtons[i], i);
 		}
 		var body = new VerticalStackLayout { Spacing = 14, Padding = 16 };
-		body.Children.Add(Ui.Title("家の記録"));
-		body.Children.Add(Ui.Note("センサーの変化と、動いた・動かさなかった記録"));
+		body.Children.Add(Ui.Title(AppStrings.T("analysis.title")));
+		body.Children.Add(Ui.Note(AppStrings.T("analysis.subtitle")));
 		body.Children.Add(ranges);
 		body.Children.Add(new HorizontalStackLayout { Spacing = 8, Children = { reload, progress } });
 		body.Children.Add(status);
@@ -160,9 +160,9 @@ public sealed class AnalysisPage : ContentPage
 		eventsHost.Children.Clear();
 		if (data is { } d)
 		{
-			selectionHost.Children.Add(Section("パラメータ", AnalysisView.NumericSeries(d).Select(s => (s.Id, s.Label)), "まだ数値がありません", parameters, "analysis.parameters", true));
-			selectionHost.Children.Add(Section("オートメーション", d.Automations.Select(a => (a.Id, a.Name)), "まだありません", automations, "analysis.automations", false));
-			selectionHost.Children.Add(Section("機器の入切", d.Devices.Select(x => (x.Id, x.Name)), "まだありません", devices, "analysis.devices", false));
+			selectionHost.Children.Add(Section(AppStrings.T("analysis.parameters"), AnalysisView.NumericSeries(d).Select(s => (s.Id, s.Label)), AppStrings.T("analysis.noValues"), parameters, "analysis.parameters", true));
+			selectionHost.Children.Add(Section(AppStrings.T("auto.title"), d.Automations.Select(a => (a.Id, a.Name)), AppStrings.T("analysis.noneYet"), automations, "analysis.automations", false));
+			selectionHost.Children.Add(Section(AppStrings.T("analysis.devicePower"), d.Devices.Select(x => (x.Id, x.Name)), AppStrings.T("analysis.noneYet"), devices, "analysis.devices", false));
 			RenderEvents(d);
 		}
 		RenderCharts();
@@ -177,7 +177,7 @@ public sealed class AnalysisPage : ContentPage
 		{
 			any = true;
 			var box = new CheckBox { IsChecked = selected.Contains(id), Color = Theme.Accent, VerticalOptions = LayoutOptions.Center, MinimumWidthRequest = 48, MinimumHeightRequest = 48 };
-			SemanticProperties.SetDescription(box, $"{title}：{label}");
+			SemanticProperties.SetDescription(box, $"{title}: {label}");
 			box.CheckedChanged += (_, e) =>
 			{
 				if (e.Value) selected.Add(id); else selected.Remove(id);
@@ -202,7 +202,7 @@ public sealed class AnalysisPage : ContentPage
 		var selected = d.Series.Where(s => s.Unit == "on" ? devices.Contains(s.DeviceId) : parameters.Contains(s.Id)).ToList();
 		if (selected.Count == 0)
 		{
-			chartsHost.Children.Add(Ui.Note("表示する項目を選んでください"));
+			chartsHost.Children.Add(Ui.Note(AppStrings.T("analysis.selectItems")));
 			return;
 		}
 		var overlays = d.Events.Where(e => e.AutomationId is { } a && automations.Contains(a) && e.Outcome is "sent" or "failed")
@@ -224,11 +224,11 @@ public sealed class AnalysisPage : ContentPage
 			head.Add(new Label { Text = AnalysisView.ValueLabel(unit, lines[0].Points[^1].Value), FontSize = 19, TextColor = lines[0].Color }, 1);
 		card.Children.Add(head);
 		if (lines.All(l => l.Points.Count == 0))
-			card.Children.Add(Ui.Note("この期間の記録はありません"));
+			card.Children.Add(Ui.Note(AppStrings.T("analysis.noData")));
 		else
 		{
 			var view = new GraphicsView { HeightRequest = 220, Drawable = new ChartDrawable(unit, lines.Select(l => (l.Points, l.Color)).ToList(), overlays, from, to) };
-			SemanticProperties.SetDescription(view, $"{AnalysisView.UnitTitle(unit)}の折れ線グラフ。" + string.Join("、", series.Select((s, i) => lines[i].Points.Count > 0 ? $"{s.Label}は最新{AnalysisView.ValueLabel(unit, lines[i].Points[^1].Value)}" : $"{s.Label}は記録なし")));
+			SemanticProperties.SetDescription(view, AppStrings.T("analysis.chartA11y", ("unit", AnalysisView.UnitTitle(unit))) + " " + AppStrings.ListJoin(series.Select((s, i) => lines[i].Points.Count > 0 ? AppStrings.T("analysis.seriesLatest", ("label", s.Label), ("value", AnalysisView.ValueLabel(unit, lines[i].Points[^1].Value))) : AppStrings.T("analysis.seriesEmpty", ("label", s.Label)))));
 			card.Children.Add(view);
 		}
 		for (var i = 0; i < series.Count; i++)
@@ -245,13 +245,13 @@ public sealed class AnalysisPage : ContentPage
 	private void RenderEvents(AnalysisData d)
 	{
 		eventsHost.Children.Clear();
-		eventsHost.Children.Add(Ui.Title($"操作の記録（{d.Events.Count} 件）"));
-		if (d.Events.Count == 0) eventsHost.Children.Add(Ui.Note("この期間の操作記録はありません"));
+		eventsHost.Children.Add(Ui.Title($"{AppStrings.T("analysis.eventLog")} ({AppStrings.T("common.countItems", ("count", d.Events.Count))})"));
+		if (d.Events.Count == 0) eventsHost.Children.Add(Ui.Note(AppStrings.T("analysis.noEvents")));
 		foreach (var e in d.Events.Take(shownEvents))
 		{
 			var sent = e.Outcome == "sent";
 			var text = new VerticalStackLayout { Spacing = 2 };
-			if (AnalysisView.ParseTime(e.Ts) is { } t) text.Children.Add(new Label { Text = t.ToLocalTime().ToString("M月d日 H:mm:ss", System.Globalization.CultureInfo.InvariantCulture), FontSize = 11, TextColor = Theme.Muted });
+			if (AnalysisView.ParseTime(e.Ts) is { } t) text.Children.Add(new Label { Text = AppStrings.DayTime(t, "H:mm:ss"), FontSize = 11, TextColor = Theme.Muted });
 			text.Children.Add(new Label { Text = AnalysisView.EventTitle(e), FontSize = 14, FontAttributes = FontAttributes.Bold });
 			if (AnalysisView.ReasonText(e) is { Length: > 0 } reason) text.Children.Add(Ui.Note(reason));
 			var row = new Grid { ColumnSpacing = 10, ColumnDefinitions = { new ColumnDefinition(24), new ColumnDefinition(GridLength.Star) } };
@@ -261,7 +261,7 @@ public sealed class AnalysisPage : ContentPage
 		}
 		if (d.Events.Count > shownEvents)
 		{
-			var more = Theme.Secondary($"さらに表示（残り {d.Events.Count - shownEvents} 件）");
+			var more = Theme.Secondary(AppStrings.T("analysis.showMore", ("count", d.Events.Count - shownEvents)));
 			more.MinimumHeightRequest = 48;
 			more.Clicked += (_, _) =>
 			{

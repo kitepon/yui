@@ -23,23 +23,22 @@ public sealed record Device(
     {
         get
         {
-            if (!Online) return "接続できません";
+            if (!Online) return AppStrings.T("device.offline");
             switch (Kind)
             {
                 case "ac":
-                    var modes = new Dictionary<string, string> { ["cool"] = "冷房", ["heat"] = "暖房", ["dry"] = "除湿", ["fan"] = "送風", ["auto"] = "自動", ["humidify"] = "加湿" };
-                    var parts = new List<string> { On == false ? "停止" : modes.GetValueOrDefault(Mode ?? "", "運転中") };
+                                        var parts = new List<string> { On == false ? AppStrings.T("device.stopped") : DeviceControls.ModeLabels.GetValueOrDefault(Mode ?? "", AppStrings.T("device.running")) };
                     if (On != false && TargetTemp is { } t) parts.Add($"{(int)t}°");
-                    if (Temperature is { } r) parts.Add($"室温{r:0.0}°");
+                    if (Temperature is { } r) parts.Add(AppStrings.T("device.roomTemp", ("temp", r.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))));
                     return string.Join(" · ", parts);
-                case "light": return On != true ? "消灯" : Brightness is { } b ? $"点灯 · {(int)b}%" : "点灯";
-                case "curtain": return $"開き {(int)(Position ?? 0)}%";
+                case "light": return On != true ? AppStrings.T("device.lightOff") : Brightness is { } b ? AppStrings.T("device.lightOnPct", ("percent", (int)b)) : AppStrings.T("device.lightOn");
+                case "curtain": return AppStrings.T("device.curtainOpenPct", ("percent", (int)(Position ?? 0)));
                 case "sensor":
                     var v = new[] { Temperature is { } x ? $"{x:0.0}°" : null, Humidity is { } h ? $"{(int)h}%" : null }.Where(s => s is not null);
-                    return v.Any() ? string.Join(" · ", v) : "計測中";
-                case "bot": return IsMomentary ? "押して操作" : On == true ? "オン" : "オフ";
-                case "lock": return On == true ? "施錠" : "解錠";
-                default: return On == true ? "オン" : "オフ";
+                    return v.Any() ? string.Join(" · ", v) : AppStrings.T("device.measuring");
+                case "bot": return IsMomentary ? AppStrings.T("device.pressToOperate") : On == true ? AppStrings.T("device.stateOn") : AppStrings.T("device.stateOff");
+                case "lock": return On == true ? AppStrings.T("device.locked") : AppStrings.T("device.unlocked");
+                default: return On == true ? AppStrings.T("device.stateOn") : AppStrings.T("device.stateOff");
             }
         }
     }

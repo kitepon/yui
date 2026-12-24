@@ -15,13 +15,16 @@ public class MainActivity : MauiAppCompatActivity
 	{
 		// The library asks for local-network access where Android requires it (the QR exchange); it must be registered before the activity starts.
 		Account.Current.Local.RegisterLocalNetwork(this);
+		var rebuild = Localizer.Load(this, Intent) && Localizer.HasPage;
 		base.OnCreate(savedInstanceState);
+		if (rebuild) Localizer.Rebuild();
 		Take(Intent);
 	}
 
 	protected override void OnNewIntent(Intent? intent)
 	{
 		base.OnNewIntent(intent);
+		if (Localizer.Load(this, intent)) Localizer.Rebuild();
 		Take(intent);
 	}
 

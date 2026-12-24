@@ -18,21 +18,21 @@ public sealed class ScenesPage : ContentPage
 
 	public ScenesPage()
 	{
-		Title = "場面";
+		Title = AppStrings.T("tabs.scenes");
 		groups = new DeviceGroupsSection(this);
 		groups.Changed += Render;
-		var addScene = Theme.Secondary("場面を作る");
+		var addScene = Theme.Secondary(AppStrings.T("scenes.create"));
 		addScene.MinimumHeightRequest = 48;
 		addScene.Clicked += async (_, _) => await Navigation.PushAsync(new SceneEditorPage(null, home));
-		var addAutomation = Theme.Secondary("オートメーションを作る");
+		var addAutomation = Theme.Secondary(AppStrings.T("auto.create"));
 		addAutomation.MinimumHeightRequest = 48;
 		addAutomation.Clicked += async (_, _) => await Navigation.PushAsync(new AutomationEditorPage(null, home));
 
-		body.Children.Add(Ui.Title("暮らしの場面"));
-		body.Children.Add(Ui.Note("いつもの組み合わせを、ひと押しで"));
+		body.Children.Add(Ui.Title(AppStrings.T("scenes.title")));
+		body.Children.Add(Ui.Note(AppStrings.T("scenes.subtitle")));
 		body.Children.Add(scenesBox);
 		body.Children.Add(addScene);
-		body.Children.Add(Ui.Title("オートメーション"));
+		body.Children.Add(Ui.Title(AppStrings.T("auto.title")));
 		body.Children.Add(automationsBox);
 		body.Children.Add(addAutomation);
 		body.Children.Add(groups);
@@ -74,22 +74,22 @@ public sealed class ScenesPage : ContentPage
 		home = snapshot;
 		var devices = snapshot.Devices;
 		scenesBox.Children.Clear();
-		if (snapshot.Scenes.Count == 0) scenesBox.Children.Add(Theme.Card(Ui.Note("場面はまだありません")));
+		if (snapshot.Scenes.Count == 0) scenesBox.Children.Add(Theme.Card(Ui.Note(AppStrings.T("scenes.empty"))));
 		for (var i = 0; i < snapshot.Scenes.Count; i++) scenesBox.Children.Add(SceneRow(snapshot.Scenes[i], i, snapshot.Scenes.Count));
 
 		var automations = snapshot.Automations ?? [];
 		automationsBox.Children.Clear();
-		automationsBox.Children.Add(Ui.Note($"{automations.Count} 件"));
-		if (automations.Count == 0) automationsBox.Children.Add(Theme.Card(Ui.Note("自動化はまだありません")));
+		automationsBox.Children.Add(Ui.Note(AppStrings.T("common.countItems", ("count", automations.Count))));
+		if (automations.Count == 0) automationsBox.Children.Add(Theme.Card(Ui.Note(AppStrings.T("auto.empty"))));
 		for (var i = 0; i < automations.Count; i++) automationsBox.Children.Add(AutomationRow(automations[i], i, automations.Count, devices, snapshot.Scenes));
 		groups.Render(snapshot);
 	}
 
 	private View SceneRow(HomeScene scene, int index, int count)
 	{
-		var run = new Button { Text = "実行", MinimumHeightRequest = 48 };
+		var run = new Button { Text = AppStrings.T("common.run"), MinimumHeightRequest = 48 };
 		run.Clicked += (_, _) => _ = Act(() => Account.Current.Api.PlaySceneAsync(scene.Id));
-		var edit = Tap(Theme.Secondary("編集"));
+		var edit = Tap(Theme.Secondary(AppStrings.T("common.edit")));
 		edit.Clicked += async (_, _) => await Navigation.PushAsync(new SceneEditorPage(scene, home));
 		var texts = new VerticalStackLayout { Spacing = 2, Children = { new Label { Text = scene.Name, FontSize = 19, FontAttributes = FontAttributes.Bold } } };
 		if (!string.IsNullOrEmpty(scene.Hint)) texts.Children.Add(Ui.Note(scene.Hint));
@@ -104,7 +104,7 @@ public sealed class ScenesPage : ContentPage
 	{
 		var toggle = new Switch { IsToggled = automation.Enabled, VerticalOptions = LayoutOptions.Center };
 		toggle.Toggled += (_, e) => _ = Act(() => Account.Current.Api.ToggleAutomationAsync(automation.Id, e.Value));
-		SemanticProperties.SetDescription(toggle, automation.Name + "を有効にする");
+		SemanticProperties.SetDescription(toggle, AppStrings.T("common.enableNamed", ("name", automation.Name)));
 		var summary = Ui.Note(AutomationSummary.Line(automation, devices, scenes));
 		summary.MaxLines = 3;
 		summary.LineBreakMode = LineBreakMode.TailTruncation;
@@ -115,9 +115,9 @@ public sealed class ScenesPage : ContentPage
 			Children = { new Label { Text = automation.Name, FontSize = 15, FontAttributes = FontAttributes.Bold, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation }, summary },
 		});
 		head.Add(toggle, 1);
-		var edit = Tap(Theme.Secondary("編集"));
+		var edit = Tap(Theme.Secondary(AppStrings.T("common.edit")));
 		edit.Clicked += async (_, _) => await Navigation.PushAsync(new AutomationEditorPage(automation, home));
-		var run = Tap(Theme.Secondary("今すぐ"));
+		var run = Tap(Theme.Secondary(AppStrings.T("common.runNow")));
 		run.Clicked += (_, _) => _ = Act(() => Account.Current.Api.RunAutomationAsync(automation.Id));
 		return Theme.Card(new VerticalStackLayout
 		{
@@ -131,9 +131,9 @@ public sealed class ScenesPage : ContentPage
 
 	private Button[] Arrows(string name, string target, string id, int index, int count)
 	{
-		var up = Arrow("▲", name + "を上へ", index > 0);
+		var up = Arrow("▲", AppStrings.T("common.moveUpNamed", ("name", name)), index > 0);
 		up.Clicked += (_, _) => _ = Act(() => Account.Current.Api.ReorderAsync(target, id, -1));
-		var down = Arrow("▼", name + "を下へ", index < count - 1);
+		var down = Arrow("▼", AppStrings.T("common.moveDownNamed", ("name", name)), index < count - 1);
 		down.Clicked += (_, _) => _ = Act(() => Account.Current.Api.ReorderAsync(target, id, 1));
 		return [up, down];
 	}

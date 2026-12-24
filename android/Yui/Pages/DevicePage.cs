@@ -17,7 +17,7 @@ public sealed class DevicePage : ContentPage
 	public DevicePage(string deviceId)
 	{
 		this.deviceId = deviceId;
-		Title = "機器";
+		Title = AppStrings.T("device.title");
 		Content = new ScrollView { Content = body };
 	}
 
@@ -39,7 +39,7 @@ public sealed class DevicePage : ContentPage
 		var device = home?.Devices.FirstOrDefault(d => d.Id == deviceId);
 		if (device is null)
 		{
-			body.Children.Add(Ui.Note("この機器は見つかりませんでした。"));
+			body.Children.Add(Ui.Note(AppStrings.T("device.notFound")));
 			return;
 		}
 		draftName ??= device.Name;
@@ -51,7 +51,7 @@ public sealed class DevicePage : ContentPage
 			case "sensor": body.Children.Add(Measurements(device)); break;
 			case "ac": AirConditioner(device); break;
 			case "curtain": Curtain(device); break;
-			case "other": body.Children.Add(Ui.Note("この機器の詳細操作にはまだ対応していません")); break;
+			case "other": body.Children.Add(Ui.Note(AppStrings.T("device.unsupported"))); break;
 			default: Simple(device); break;
 		}
 		body.Children.Add(MetaEditor(device));
@@ -111,7 +111,7 @@ public sealed class DevicePage : ContentPage
 		if (device.Kind is "light" or "plug" or "bot" or "lock" or "ir")
 			body.Children.Add(Section(device, send => Big(DeviceControls.ActionTitle(device), () => send(DeviceControls.ActionPatch(device)))));
 		if (device.Kind == "light" && device.On == true && device.Brightness is { } b)
-			body.Children.Add(Section(device, send => SliderBlock("明るさ", 1, 100, b, v => send(new() { ["brightness"] = (int)v, ["on"] = true }))));
+			body.Children.Add(Section(device, send => SliderBlock(AppStrings.T("device.brightness"), 1, 100, b, v => send(new() { ["brightness"] = (int)v, ["on"] = true }))));
 	}
 
 	private void Curtain(Device device)
@@ -119,11 +119,11 @@ public sealed class DevicePage : ContentPage
 		body.Children.Add(Section(device, send =>
 		{
 			var row = new Grid { ColumnDefinitions = [new(GridLength.Star), new(GridLength.Star)], ColumnSpacing = 10 };
-			row.Add(Big("閉める", () => send(new() { ["position"] = 0, ["on"] = false })));
-			row.Add(Big("開ける", () => send(new() { ["position"] = 100, ["on"] = true })), 1);
+			row.Add(Big(AppStrings.T("device.actionClose"), () => send(new() { ["position"] = 0, ["on"] = false })));
+			row.Add(Big(AppStrings.T("device.actionOpen"), () => send(new() { ["position"] = 100, ["on"] = true })), 1);
 			return row;
 		}));
-		body.Children.Add(Section(device, send => SliderBlock("開き具合", 0, 100, device.Position ?? 0, v => send(new() { ["position"] = (int)v, ["on"] = v > 0 }))));
+		body.Children.Add(Section(device, send => SliderBlock(AppStrings.T("device.opening"), 0, 100, device.Position ?? 0, v => send(new() { ["position"] = (int)v, ["on"] = v > 0 }))));
 	}
 
 	/// <summary>The value label follows the thumb; the call goes out on release only.</summary>
@@ -142,25 +142,25 @@ public sealed class DevicePage : ContentPage
 
 	private void AirConditioner(Device device)
 	{
-		body.Children.Add(Section(device, send => Big(device.On == true ? "運転を止める" : "運転する", () => send(new() { ["on"] = !(device.On ?? false) }))));
+		body.Children.Add(Section(device, send => Big(device.On == true ? AppStrings.T("device.actionStopRun") : AppStrings.T("device.actionStartRun"), () => send(new() { ["on"] = !(device.On ?? false) }))));
 		if (device.Temperature != null || device.Humidity != null || device.OutdoorTemp != null) body.Children.Add(Measurements(device));
-		body.Children.Add(Section(device, send => Chips("運転モード", DeviceControls.Modes(device), device.Mode, DeviceControls.ModeLabels, v => send(new() { ["mode"] = v, ["on"] = true }))));
+		body.Children.Add(Section(device, send => Chips(AppStrings.T("device.mode"), DeviceControls.Modes(device), device.Mode, DeviceControls.ModeLabels, v => send(new() { ["mode"] = v, ["on"] = true }))));
 		if (DeviceControls.Temperatures(device).Count > 0)
 			body.Children.Add(Section(device, send =>
 			{
 				var row = new Grid { ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto)], ColumnSpacing = 8 };
-				row.Add(Step("−", "設定温度を下げる", () => StepTemp(device, -1, send)));
+				row.Add(Step("−", AppStrings.T("device.tempDown"), () => StepTemp(device, -1, send)));
 				row.Add(new Label { Text = DeviceControls.TargetTempText(device), FontSize = 48, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center }, 1);
-				row.Add(Step("＋", "設定温度を上げる", () => StepTemp(device, 1, send)), 2);
-				return new VerticalStackLayout { Spacing = 4, Children = { new Label { Text = "設定温度", TextColor = Theme.Muted }, row } };
+				row.Add(Step("＋", AppStrings.T("device.tempUp"), () => StepTemp(device, 1, send)), 2);
+				return new VerticalStackLayout { Spacing = 4, Children = { new Label { Text = AppStrings.T("device.targetTemp"), TextColor = Theme.Muted }, row } };
 			}));
 		if (DeviceControls.CanSetHumidity(device))
-			body.Children.Add(Section(device, send => Chips("目標湿度", DeviceControls.HumidityChoices(device), DeviceControls.SelectedHumidity(device),
-				new Dictionary<string, string> { ["0"] = "連続" }, v => send(new() { ["targetHumidity"] = int.Parse(v), ["on"] = true }))));
+			body.Children.Add(Section(device, send => Chips(AppStrings.T("device.targetHumidity"), DeviceControls.HumidityChoices(device), DeviceControls.SelectedHumidity(device),
+				new Dictionary<string, string> { ["0"] = AppStrings.T("device.continuous") }, v => send(new() { ["targetHumidity"] = int.Parse(v), ["on"] = true }))));
 		if (DeviceControls.CanSetFanSpeed(device))
-			body.Children.Add(Section(device, send => Chips("風量", DeviceControls.FanSpeeds, device.FanSpeed, DeviceControls.FanSpeedLabels, v => send(new() { ["fanSpeed"] = v, ["on"] = true }))));
+			body.Children.Add(Section(device, send => Chips(AppStrings.T("device.fanSpeed"), DeviceControls.FanSpeeds, device.FanSpeed, DeviceControls.FanSpeedLabels, v => send(new() { ["fanSpeed"] = v, ["on"] = true }))));
 		if (DeviceControls.CanSetFanSwing(device))
-			body.Children.Add(Section(device, send => Chips("風向", DeviceControls.FanSwings, device.FanSwing, DeviceControls.FanSwingLabels, v => send(new() { ["fanSwing"] = v, ["on"] = true }))));
+			body.Children.Add(Section(device, send => Chips(AppStrings.T("device.windDirection"), DeviceControls.FanSwings, device.FanSwing, DeviceControls.FanSwingLabels, v => send(new() { ["fanSwing"] = v, ["on"] = true }))));
 	}
 
 	private static void StepTemp(Device device, int direction, Action<Dictionary<string, object?>> send)
@@ -185,10 +185,10 @@ public sealed class DevicePage : ContentPage
 	{
 		var name = new Entry { Text = draftName };
 		var rooms = DeviceControls.RoomChoices(home?.Rooms, device.Room);
-		var room = new Picker { ItemsSource = rooms, SelectedItem = draftRoom, Title = "場所" };
+		var room = new Picker { ItemsSource = rooms, SelectedItem = draftRoom, Title = AppStrings.T("device.room") };
 		var progress = new ActivityIndicator { IsVisible = false };
 		var status = new Label { TextColor = Theme.Danger, FontSize = 13 };
-		var save = new Button { Text = "変更を保存", MinimumHeightRequest = 48 };
+		var save = new Button { Text = AppStrings.T("device.saveChanges"), MinimumHeightRequest = 48 };
 		void Refresh() => save.IsEnabled = DeviceControls.CanSaveMeta(device, name.Text ?? "", draftRoom);
 		name.TextChanged += (_, e) => { draftName = e.NewTextValue; Refresh(); };
 		room.SelectedIndexChanged += (_, _) => { draftRoom = room.SelectedItem as string; Refresh(); };
@@ -202,7 +202,7 @@ public sealed class DevicePage : ContentPage
 		return Theme.Card(new VerticalStackLayout
 		{
 			Spacing = 12,
-			Children = { new Label { Text = "名前と場所", FontSize = 17, FontAttributes = FontAttributes.Bold }, Theme.Field("機器の名前", name), Theme.Field("場所", room), save, progress, status },
+			Children = { new Label { Text = AppStrings.T("device.nameAndRoom"), FontSize = 17, FontAttributes = FontAttributes.Bold }, Theme.Field(AppStrings.T("device.name"), name), Theme.Field(AppStrings.T("device.room"), room), save, progress, status },
 		});
 	}
 }

@@ -81,13 +81,13 @@ public sealed class Account : IRequestSigner
 		if (purchase is null)
 		{
 			var offer = (await SubscriptionOffersAsync()).FirstOrDefault(offer => offer.BasePlanId == MonthlyBasePlan);
-			if (offer is null) throw new YuiApiException(503, "Google Play の月額プランを取得できませんでした。");
+			if (offer is null) throw new YuiApiException(503, AppStrings.T("error.playNoMonthlyPlan"));
 			purchase = await Local.PurchaseAsync(activity, ProductId, offer.OfferToken);
 			if (purchase is null) return StartOutcome.Cancelled;
 		}
 
 		if (!purchase.Products.Contains(ProductId))
-			throw new YuiApiException(502, "Google Play の購入内容を確認できませんでした。");
+			throw new YuiApiException(502, AppStrings.T("error.playVerifyFailed"));
 
 		keyholes.EnsureUnboundKey();
 		var fresh = await StateAsync() == SessionState.NoEntry;
@@ -125,7 +125,7 @@ public sealed class Account : IRequestSigner
 	/// <summary>Contract 1.69 (c): a registered child promotes itself to parent. The library checks a fresh same-account sign-in against the account bound to this device's key; the prior parent devices are signed out, the other children stay.</summary>
 	public Task RecoverParentAsync(Android.App.Activity activity)
 	{
-		var kept = Local.KeptSignIn() ?? throw new YuiApiException(409, "この端末には Apple / Google のログインが残っていません。管理端末に切り替えるには、先にこの家に参加し直してください。");
+		var kept = Local.KeptSignIn() ?? throw new YuiApiException(409, AppStrings.T("error.noSavedAccountForAdmin"));
 		return Local.RecoverParentAsync(activity, kept.Provider, keyholes);
 	}
 

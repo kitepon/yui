@@ -22,11 +22,11 @@ public sealed class DeviceGroupsSection : VerticalStackLayout
 		home = snapshot;
 		Children.Clear();
 		var groups = snapshot.DeviceGroups ?? [];
-		Children.Add(Ui.Title("機器グループ"));
-		Children.Add(Ui.Note($"入と切が別々の機器をまとめて、連続する自動操作を止めます（{groups.Count} 件）"));
+		Children.Add(Ui.Title(AppStrings.T("group.title")));
+		Children.Add(Ui.Note($"{AppStrings.T("group.subtitle")} ({AppStrings.T("common.countItems", ("count", groups.Count))})"));
 		foreach (var group in groups) Children.Add(Card(snapshot, group));
-		if (groups.Count == 0) Children.Add(Ui.Note("機器グループはまだありません"));
-		var create = Theme.Secondary("機器グループを作る");
+		if (groups.Count == 0) Children.Add(Ui.Note(AppStrings.T("group.empty")));
+		var create = Theme.Secondary(AppStrings.T("group.create"));
 		create.MinimumHeightRequest = 48;
 		create.Clicked += async (_, _) => await Edit(null);
 		Children.Add(create);
@@ -37,21 +37,21 @@ public sealed class DeviceGroupsSection : VerticalStackLayout
 		var card = new VerticalStackLayout { Spacing = 6 };
 		card.Children.Add(new Label { Text = group.Name, FontSize = 17, FontAttributes = FontAttributes.Bold });
 		card.Children.Add(Ui.Note(DeviceGroupDraft.MemberNames(snapshot, group)));
-		card.Children.Add(Ui.Note($"連続操作を止める時間：{group.LockMinutes}分"));
+		card.Children.Add(Ui.Note(AppStrings.T("group.lockMinutesSummary", ("minutes", group.LockMinutes))));
 		if (snapshot.DeviceGroupStates?.GetValueOrDefault(group.Id) is { } state && DeviceGroupDraft.LockedUntil(state, group, DateTimeOffset.UtcNow) is { } until)
-			card.Children.Add(new Label { Text = $"自動操作を{until.ToLocalTime():HH:mm}まで停止{(state.Pending is null ? "" : " · 自動操作が待機中")}", FontSize = 12, TextColor = Theme.Accent });
+			card.Children.Add(new Label { Text = AppStrings.T(state.Pending is null ? "group.pausedUntil" : "group.pausedUntilPending", ("time", until.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture))), FontSize = 12, TextColor = Theme.Accent });
 
-		var edit = Theme.Secondary("編集");
-		var remove = Theme.Destructive("削除");
+		var edit = Theme.Secondary(AppStrings.T("common.edit"));
+		var remove = Theme.Destructive(AppStrings.T("common.delete"));
 		var progress = new ActivityIndicator { IsVisible = false };
 		var status = new Label { FontSize = 13, TextColor = Theme.Danger };
 		edit.MinimumHeightRequest = remove.MinimumHeightRequest = 48;
-		SemanticProperties.SetDescription(edit, $"{group.Name}を編集");
-		SemanticProperties.SetDescription(remove, $"{group.Name}を削除");
+		SemanticProperties.SetDescription(edit, AppStrings.T("common.editNamed", ("name", group.Name)));
+		SemanticProperties.SetDescription(remove, AppStrings.T("common.deleteNamed", ("name", group.Name)));
 		edit.Clicked += async (_, _) => await Edit(group);
 		remove.Clicked += async (_, _) => await Ui.RunInlineAsync(remove, progress, status, async () =>
 		{
-			if (!await host.DisplayAlertAsync("機器グループを削除しますか", "グループの設定と待機中の自動操作を削除します。機器は削除されません。", "削除", "やめる")) return;
+			if (!await host.DisplayAlertAsync(AppStrings.T("group.deleteConfirm"), AppStrings.T("group.deleteBody"), AppStrings.T("common.delete"), AppStrings.T("common.stopAction"))) return;
 			Apply(await Account.Current.Api.RemoveGroupAsync(group.Id));
 		}, restartOnGone: true);
 		card.Children.Add(new HorizontalStackLayout { Spacing = 8, Children = { edit, remove, progress } });

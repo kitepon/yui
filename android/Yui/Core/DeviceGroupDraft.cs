@@ -39,9 +39,9 @@ public sealed class DeviceGroupDraft
 
     public static string Message(DeviceGroupIssue issue) => issue switch
     {
-        DeviceGroupIssue.Name => "グループ名を入力してください",
-        DeviceGroupIssue.Devices => "機器を1つ以上選んでください",
-        _ => "停止時間は1〜1440分の整数で入力してください",
+        DeviceGroupIssue.Name => AppStrings.T("group.errName"),
+        DeviceGroupIssue.Devices => AppStrings.T("group.errDevices"),
+        _ => AppStrings.T("group.errMinutes"),
     };
 
     public void Select(string id, bool selected)
@@ -58,7 +58,7 @@ public sealed class DeviceGroupDraft
         home.DeviceGroups?.FirstOrDefault(g => g.Id != groupId && g.DeviceIds.Contains(deviceId));
 
     public static string MemberNames(HomeSnapshot home, HomeDeviceGroup group) =>
-        string.Join("、", group.DeviceIds.Select(id => home.Devices.FirstOrDefault(d => d.Id == id)?.Name ?? "見つからない機器"));
+        AppStrings.ListJoin(group.DeviceIds.Select(id => home.Devices.FirstOrDefault(d => d.Id == id)?.Name ?? AppStrings.T("group.missingDevice")));
 
     /// <summary>When the group stops automations until, or null when the stop is over or its time cannot be read.</summary>
     public static DateTimeOffset? LockedUntil(GroupState state, HomeDeviceGroup group, DateTimeOffset now) =>

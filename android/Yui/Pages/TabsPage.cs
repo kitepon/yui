@@ -1,3 +1,4 @@
+using Yui.Core;
 using Yui.Services;
 
 namespace Yui.Pages;
@@ -10,10 +11,10 @@ public sealed class TabsPage : TabbedPage
 		BarBackgroundColor = Theme.Surface;
 		SelectedTabColor = Theme.Accent;
 		UnselectedTabColor = Theme.Muted;
-		Children.Add(Tab(new HomePage(), "ホーム"));
-		Children.Add(Tab(new ScenesPage(), "場面"));
-		Children.Add(Tab(new AnalysisPage(), "分析"));
-		Children.Add(Tab(new SettingsPage(), "接続"));
+		Children.Add(Tab(new HomePage(), AppStrings.T("tabs.home")));
+		Children.Add(Tab(new ScenesPage(), AppStrings.T("tabs.scenes")));
+		Children.Add(Tab(new AnalysisPage(), AppStrings.T("tabs.analysis")));
+		Children.Add(Tab(new SettingsPage(), AppStrings.T("tabs.settings")));
 	}
 
 	private static NavigationPage Tab(Page root, string title)

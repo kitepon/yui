@@ -7,7 +7,7 @@ namespace Yui.Pages;
 /// <summary>Creates or edits an automation: trigger (time, device, sensor, scene), device actions and the stop-on-match switch (ios/Yui/AutomationEditorView.swift). <paramref name="home"/> is read when not given.</summary>
 public sealed class AutomationEditorPage : ContentPage
 {
-	private static readonly string[] Weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+	private static string[] Weekdays => AutomationSummary.Weekdays;
 	private readonly HomeAutomation? automation;
 	private readonly AutomationDraft draft;
 	private readonly VerticalStackLayout triggerBox = new() { Spacing = 12 };
@@ -23,7 +23,7 @@ public sealed class AutomationEditorPage : ContentPage
 		this.automation = automation;
 		this.home = home;
 		draft = AutomationDraft.From(automation);
-		Title = automation is null ? "自動化を作る" : "自動化を編集";
+		Title = automation is null ? AppStrings.T("auto.createTitle") : AppStrings.T("auto.editTitle");
 		if (home is not null) Build();
 	}
 
@@ -45,9 +45,9 @@ public sealed class AutomationEditorPage : ContentPage
 		live = home!.LiveDevices;
 		sensors = AutomationDraft.Sensors(live);
 		scenes = home.Scenes;
-		var name = new Entry { Text = draft.Name, Placeholder = "例：暑い日は冷房" };
+		var name = new Entry { Text = draft.Name, Placeholder = AppStrings.T("auto.namePlaceholder") };
 		name.TextChanged += (_, e) => draft.Name = e.NewTextValue ?? "";
-		add = Theme.Secondary("機器を足す");
+		add = Theme.Secondary(AppStrings.T("auto.addDevice"));
 		add.MinimumHeightRequest = 48;
 		add.Clicked += (_, _) =>
 		{
@@ -56,7 +56,7 @@ public sealed class AutomationEditorPage : ContentPage
 		};
 		var progress = new ActivityIndicator { IsVisible = false };
 		var status = new Label { TextColor = Theme.Danger, FontSize = 13 };
-		var save = new Button { Text = "オートメーションを保存", MinimumHeightRequest = 48 };
+		var save = new Button { Text = AppStrings.T("auto.save"), MinimumHeightRequest = 48 };
 		save.Clicked += async (_, _) =>
 		{
 			status.Text = draft.Validate(live, scenes);
@@ -69,24 +69,24 @@ public sealed class AutomationEditorPage : ContentPage
 		};
 
 		var body = new VerticalStackLayout { Spacing = 12, Padding = 16 };
-		body.Children.Add(Theme.Field("名前", name));
-		body.Children.Add(ActionEditor.SwitchRow("有効にする", draft.Enabled, v => draft.Enabled = v));
-		body.Children.Add(Ui.Title("開始する条件"));
+		body.Children.Add(Theme.Field(AppStrings.T("common.name"), name));
+		body.Children.Add(ActionEditor.SwitchRow(AppStrings.T("auto.enabled"), draft.Enabled, v => draft.Enabled = v));
+		body.Children.Add(Ui.Title(AppStrings.T("auto.triggerTitle")));
 		body.Children.Add(triggerBox);
-		body.Children.Add(Ui.Title("動かす機器"));
+		body.Children.Add(Ui.Title(AppStrings.T("auto.actionsTitle")));
 		body.Children.Add(actionsBox);
 		body.Children.Add(add);
-		body.Children.Add(ActionEditor.SwitchRow("条件成立で下の判定を打ち切る", draft.StopOnMatch, v => draft.StopOnMatch = v));
+		body.Children.Add(ActionEditor.SwitchRow(AppStrings.T("auto.stopBelow"), draft.StopOnMatch, v => draft.StopOnMatch = v));
 		body.Children.Add(progress);
 		body.Children.Add(status);
 		body.Children.Add(save);
 		if (automation is not null)
 		{
-			var remove = Theme.Destructive("このオートメーションを削除");
+			var remove = Theme.Destructive(AppStrings.T("auto.delete"));
 			remove.MinimumHeightRequest = 48;
 			remove.Clicked += async (_, _) =>
 			{
-				if (!await DisplayAlertAsync("オートメーションを削除しますか", automation.Name, "削除", "やめる")) return;
+				if (!await DisplayAlertAsync(AppStrings.T("auto.deleteConfirm"), automation.Name, AppStrings.T("common.delete"), AppStrings.T("common.stopAction"))) return;
 				await Ui.RunInlineAsync(remove, progress, status, async () =>
 				{
 					await Account.Current.Api.RemoveAutomationAsync(automation.Id);
@@ -107,7 +107,7 @@ public sealed class AutomationEditorPage : ContentPage
 		actionsBox.Children.Clear();
 		foreach (var action in draft.Actions)
 		{
-			var remove = Theme.Destructive("操作を削除");
+			var remove = Theme.Destructive(AppStrings.T("scenes.removeAction"));
 			remove.MinimumHeightRequest = 48;
 			remove.Clicked += (_, _) => { draft.Actions.Remove(action); BuildActions(); };
 			actionsBox.Children.Add(new VerticalStackLayout { Spacing = 6, Children = { remove, new ActionEditor(action, allowed, true) } });
@@ -121,7 +121,7 @@ public sealed class AutomationEditorPage : ContentPage
 	{
 		var t = draft.Trigger;
 		triggerBox.Children.Clear();
-		triggerBox.Children.Add(Segmented([("time", "時刻"), ("device", "機器"), ("sensor", "センサー"), ("scene", "場面")], t.Type, type =>
+		triggerBox.Children.Add(Segmented([("time", AppStrings.T("auto.triggerTime")), ("device", AppStrings.T("auto.triggerDevice")), ("sensor", AppStrings.T("auto.triggerSensor")), ("scene", AppStrings.T("auto.triggerScene"))], t.Type, type =>
 		{
 			t.Type = type;
 			if (type == "device" && TriggerDevices.All(d => d.Id != t.DeviceId)) t.DeviceId = TriggerDevices.FirstOrDefault()?.Id ?? "";
@@ -134,11 +134,11 @@ public sealed class AutomationEditorPage : ContentPage
 		{
 			case "time": AddTime(t); break;
 			case "device":
-				triggerBox.Children.Add(IdChoice("機器", TriggerDevices.Select(d => (d.Id, $"{d.Room} · {d.Name}")).ToList(), t.DeviceId, id => t.DeviceId = id));
-				triggerBox.Children.Add(ActionEditor.SwitchRow("入ったとき", t.DeviceOn, v => t.DeviceOn = v));
+				triggerBox.Children.Add(IdChoice(AppStrings.T("auto.triggerDevice"), TriggerDevices.Select(d => (d.Id, $"{d.Room} · {d.Name}")).ToList(), t.DeviceId, id => t.DeviceId = id));
+				triggerBox.Children.Add(ActionEditor.SwitchRow(AppStrings.T("auto.whenTurnedOn"), t.DeviceOn, v => t.DeviceOn = v));
 				break;
 			case "scene":
-				triggerBox.Children.Add(IdChoice("場面", scenes.Select(s => (s.Id, s.Name)).ToList(), t.SceneId, id => t.SceneId = id));
+				triggerBox.Children.Add(IdChoice(AppStrings.T("auto.triggerScene"), scenes.Select(s => (s.Id, s.Name)).ToList(), t.SceneId, id => t.SceneId = id));
 				break;
 			default: AddSensor(t); break;
 		}
@@ -153,10 +153,10 @@ public sealed class AutomationEditorPage : ContentPage
 	private void AddTime(TriggerDraft t)
 	{
 		var repeats = new[] { "daily", "interval", "weekly" };
-		triggerBox.Children.Add(ActionEditor.Choice("繰り返し", ["毎日", "何時間おき", "曜日"], Array.IndexOf(repeats, t.Repeat), i => { t.Repeat = repeats[i]; Refresh(); }));
+		triggerBox.Children.Add(ActionEditor.Choice(AppStrings.T("auto.repeat"), [AppStrings.T("auto.repeatDaily"), AppStrings.T("auto.repeatInterval"), AppStrings.T("auto.repeatWeekdays")], Array.IndexOf(repeats, t.Repeat), i => { t.Repeat = repeats[i]; Refresh(); }));
 		if (t.Repeat == "interval")
 		{
-			triggerBox.Children.Add(ActionEditor.Choice("間隔", Enumerable.Range(1, 24).Select(h => $"{h} 時間おき").ToList(), t.EveryHours - 1, i => t.EveryHours = i + 1));
+			triggerBox.Children.Add(ActionEditor.Choice(AppStrings.T("auto.intervalLabel"), Enumerable.Range(1, 24).Select(h => AppStrings.T("auto.everyHours", ("hours", h))).ToList(), t.EveryHours - 1, i => t.EveryHours = i + 1));
 			return;
 		}
 		var time = new TimePicker { Time = new TimeSpan(t.Hour, t.Minute, 0), MinimumHeightRequest = 48 };
@@ -166,7 +166,7 @@ public sealed class AutomationEditorPage : ContentPage
 			t.Hour = value.Hours;
 			t.Minute = value.Minutes;
 		};
-		triggerBox.Children.Add(Theme.Field("時刻", time));
+		triggerBox.Children.Add(Theme.Field(AppStrings.T("auto.triggerTime"), time));
 		if (t.Repeat != "weekly") return;
 		var days = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
 		for (var day = 0; day < 7; day++)
@@ -178,34 +178,34 @@ public sealed class AutomationEditorPage : ContentPage
 				var on = t.Days.Contains(d);
 				button.BackgroundColor = on ? Theme.Accent : Theme.Surface;
 				button.TextColor = on ? Theme.OnAccent : Theme.Muted;
-				SemanticProperties.SetDescription(button, Weekdays[d] + "曜日" + (on ? "（選択中）" : ""));
+				SemanticProperties.SetDescription(button, Weekdays[d] + (on ? $" ({AppStrings.T("common.selected")})" : ""));
 			}
 			button.Clicked += (_, _) => { if (!t.Days.Remove(d)) t.Days.Add(d); Paint(); };
 			Paint();
 			days.Children.Add(button);
 		}
-		triggerBox.Children.Add(Theme.Field("曜日", days));
+		triggerBox.Children.Add(Theme.Field(AppStrings.T("auto.repeatWeekdays"), days));
 	}
 
 	private void AddSensor(TriggerDraft t)
 	{
-		triggerBox.Children.Add(IdChoice("センサー", sensors.Select(d => (d.Id, $"{d.Room} · {d.Name}")).ToList(), t.DeviceId, id => { t.DeviceId = id; FixMetric(); Refresh(); }));
+		triggerBox.Children.Add(IdChoice(AppStrings.T("auto.triggerSensor"), sensors.Select(d => (d.Id, $"{d.Room} · {d.Name}")).ToList(), t.DeviceId, id => { t.DeviceId = id; FixMetric(); Refresh(); }));
 		var metrics = AutomationRules.SensorMetrics(sensors.FirstOrDefault(d => d.Id == t.DeviceId));
-		triggerBox.Children.Add(ActionEditor.Choice("値", metrics.Select(AutomationRules.MetricLabel).ToList(), metrics.IndexOf(t.Metric), i => { t.Metric = metrics[i]; Refresh(); }));
+		triggerBox.Children.Add(ActionEditor.Choice(AppStrings.T("metric.value"), metrics.Select(AutomationRules.MetricLabel).ToList(), metrics.IndexOf(t.Metric), i => { t.Metric = metrics[i]; Refresh(); }));
 		var ops = new[] { "gte", "lte", "between" };
-		triggerBox.Children.Add(ActionEditor.Choice("条件", ["以上", "以下", "範囲内"], Array.IndexOf(ops, t.Op), i => { t.Op = ops[i]; Refresh(); }));
-		triggerBox.Children.Add(NumberEntry(t.Op == "between" ? "下限" : "しきい値", t.ValueText, v => t.ValueText = v));
+		triggerBox.Children.Add(ActionEditor.Choice(AppStrings.T("auto.condition"), [AppStrings.T("auto.opGte"), AppStrings.T("auto.opLte"), AppStrings.T("auto.opRange")], Array.IndexOf(ops, t.Op), i => { t.Op = ops[i]; Refresh(); }));
+		triggerBox.Children.Add(NumberEntry(t.Op == "between" ? AppStrings.T("auto.min") : AppStrings.T("auto.threshold"), t.ValueText, v => t.ValueText = v));
 		if (t.Op == "between")
 		{
-			triggerBox.Children.Add(NumberEntry("上限", t.ValueMaxText, v => t.ValueMaxText = v));
-			triggerBox.Children.Add(Ui.Note("範囲条件は、現在の設定を読み返せる機器だけを操作します。"));
+			triggerBox.Children.Add(NumberEntry(AppStrings.T("auto.max"), t.ValueMaxText, v => t.ValueMaxText = v));
+			triggerBox.Children.Add(Ui.Note(AppStrings.T("auto.rangeNote")));
 		}
 		var unit = AutomationRules.MetricUnit(t.Metric);
-		triggerBox.Children.Add(NumberEntry(unit.Length > 0 ? $"戻り幅（{unit}）" : "戻り幅", t.HysteresisText, v => t.HysteresisText = v));
-		triggerBox.Children.Add(Ui.Note("0〜100、小数点第一位まで。0で無効です。"));
+		triggerBox.Children.Add(NumberEntry(unit.Length > 0 ? AppStrings.T("auto.hysteresisWithUnit", ("unit", unit)) : AppStrings.T("auto.hysteresis"), t.HysteresisText, v => t.HysteresisText = v));
+		triggerBox.Children.Add(Ui.Note(AppStrings.T("auto.hysteresisHelp")));
 		triggerBox.Children.Add(Ui.Note(t.Op == "between"
-			? "成立したあとは、下限と上限を戻り幅のぶん広げた範囲から外れるまで条件を保ちます。"
-			: "成立したあとは、境目から戻り幅を超えて戻るまで条件を保ちます。"));
+			? AppStrings.T("auto.hysteresisRangeHelp")
+			: AppStrings.T("auto.hysteresisEdgeHelp")));
 	}
 
 	private static View NumberEntry(string label, string value, Action<string> changed)
@@ -231,11 +231,11 @@ public sealed class AutomationEditorPage : ContentPage
 				Text = text, MinimumHeightRequest = 48, Padding = 0, FontSize = 13,
 				BackgroundColor = on ? Theme.Accent : Theme.SurfaceRaised, TextColor = on ? Theme.OnAccent : Theme.Muted,
 			};
-			SemanticProperties.SetDescription(button, text + (on ? "（選択中）" : ""));
+			SemanticProperties.SetDescription(button, text + (on ? $" ({AppStrings.T("common.selected")})" : ""));
 			button.Clicked += (_, _) => chosen(id);
 			row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
 			row.Add(button, i);
 		}
-		return Theme.Field("種類", row);
+		return Theme.Field(AppStrings.T("auto.triggerTitle"), row);
 	}
 }

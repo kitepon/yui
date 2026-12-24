@@ -17,6 +17,7 @@ public class MainApplication : MauiApplication
 
 	public override void OnCreate()
 	{
+		Yui.Services.Localizer.Load(this); // before the MAUI app and the paid-date worker read a word
 		base.OnCreate();
 		var request = new AndroidX.Work.PeriodicWorkRequest.Builder(Java.Lang.Class.FromType(typeof(PaidDateWorker)), 1, Java.Util.Concurrent.TimeUnit.Days!)
 			.SetConstraints(new AndroidX.Work.Constraints.Builder().SetRequiredNetworkType(AndroidX.Work.NetworkType.Connected!).Build())

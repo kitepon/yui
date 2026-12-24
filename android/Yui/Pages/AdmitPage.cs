@@ -1,3 +1,4 @@
+using Yui.Core;
 using Android.Gms.Extensions;
 using Xamarin.Google.MLKit.Vision.Barcode.Common;
 using Xamarin.Google.MLKit.Vision.CodeScanner;
@@ -8,7 +9,7 @@ namespace Yui.Pages;
 /// <summary>The parent uses this Settings screen to scan a QR or paste its text.</summary>
 public sealed class AdmitPage : ContentPage
 {
-	private readonly Entry code = Theme.Raw(new Entry { Placeholder = "参加コード（リンク）を貼り付け" });
+	private readonly Entry code = Theme.Raw(new Entry { Placeholder = AppStrings.T("join.pasteCode") });
 	private readonly VerticalStackLayout actions = new() { Spacing = 10 };
 	private readonly ActivityIndicator progress = new() { IsVisible = false };
 	private readonly Label status = new();
@@ -16,7 +17,7 @@ public sealed class AdmitPage : ContentPage
 	public AdmitPage(string? incomingCode = null)
 	{
 		code.Text = incomingCode;
-		var scan = Theme.Primary("QRを読み取る");
+		var scan = Theme.Primary(AppStrings.T("join.scanQr"));
 		scan.Clicked += async (_, _) => await Run(async () =>
 		{
 			var options = new GmsBarcodeScannerOptions.Builder().SetBarcodeFormats(Barcode.FormatQrCode).Build();
@@ -25,33 +26,33 @@ public sealed class AdmitPage : ContentPage
 			catch (OperationCanceledException) { return; }
 			if (text is not null) await Joins.AnswerAsync(this, text, status);
 		});
-		var paste = Theme.Secondary("貼り付けたコードを読み取る");
+		var paste = Theme.Secondary(AppStrings.T("join.submitCode"));
 		paste.Clicked += async (_, _) => await Run(() => Joins.AnswerAsync(this, code.Text?.Trim() ?? "", status));
-		var replace = Theme.Secondary("復旧後に端末を置き換える");
+		var replace = Theme.Secondary(AppStrings.T("join.replaceAfterRecovery"));
 		replace.Clicked += async (_, _) => await Run(async () =>
 		{
 			var link = await Account.Current.Local.AnswerReplacementCodeAsync(Ui.Activity, code.Text?.Trim() ?? "", role =>
 				MainThread.InvokeOnMainThreadAsync(() => DisplayAlertAsync(
-					role == "parent" ? "管理を引き継ぐ" : "端末を置き換える",
-					role == "parent" ? "この端末の管理端末としての役目を、相手の端末に渡します。" : "相手の端末をこの家の追加端末として追加します。",
-					"許可する", "やめる")));
+					role == "parent" ? AppStrings.T("join.takeOverTitle") : AppStrings.T("join.replaceAfterRecovery"),
+					role == "parent" ? AppStrings.T("join.confirmTakeOverBody") : AppStrings.T("join.confirmAdmitBody"),
+					AppStrings.T("common.allow"), AppStrings.T("common.stopAction"))));
 			if (link is null) return;
 			await Clipboard.SetTextAsync(link.ToString());
-			status.Text = "返信リンクをコピーしました。置き換える端末で開いてください。";
+			status.Text = AppStrings.T("join.replyLinkCopied");
 		});
-		foreach (var view in new View[] { scan, Theme.Field("参加コード（リンク）", code), paste, replace }) actions.Children.Add(view);
+		foreach (var view in new View[] { scan, Theme.Field(AppStrings.T("join.pasteCode"), code), paste, replace }) actions.Children.Add(view);
 
-		var close = Theme.Secondary("閉じる");
+		var close = Theme.Secondary(AppStrings.T("common.close"));
 		close.Clicked += async (_, _) => await Navigation.PopModalAsync();
 		var intro = Account.Current.Local.KeptSignIn() is null
-			? "最初に端末を追加するときは、Apple か Google を選んでログインしてください。参加する端末と同じアカウントを使います。"
-			: "追加したい端末の結に出るQRを読み取るか、コピーしたコードを貼り付けてください。";
+			? AppStrings.T("join.admitFirstPrompt")
+			: AppStrings.T("join.admitInstructions");
 		Content = new ScrollView
 		{
 			Content = new VerticalStackLayout
 			{
 				Spacing = 10, Padding = 16,
-				Children = { Ui.Title("他の端末を追加"), Ui.Note(intro), actions, progress, status, close },
+				Children = { Ui.Title(AppStrings.T("join.admitTitle")), Ui.Note(intro), actions, progress, status, close },
 			},
 		};
 	}
