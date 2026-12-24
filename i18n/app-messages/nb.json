@@ -632,5 +632,13 @@
   "error.refreshFailed": "Kunne ikke oppdatere hjemmestatus: {reason}",
   "error.pollIntervalMissing": "Kunne ikke lese oppdateringsintervallet for hjemmet",
   "error.readFailed": "Kunne ikke lese data",
-  "error.contactSupport": "Noe gikk galt. Sjekk tilkoblingen og prøv på nytt. Hvis problemet vedvarer, kontakt kundestøtte."
+  "error.contactSupport": "Noe gikk galt. Sjekk tilkoblingen og prøv på nytt. Hvis problemet vedvarer, kontakt kundestøtte.",
+  "join.errNotAdmin": "Skann denne QR-koden eller skriv inn koden fra Koble til-fanen på administratorenheten.",
+  "join.errOtherAccount": "Prøv igjen med samme Apple- eller Google-konto som på administratorenheten.",
+  "join.replaceAfterRecovery": "Erstatt en enhet etter gjenoppretting",
+  "join.cameraPhoneNote": "Vi anbefaler kameratelefonen du bruker til kjøp.",
+  "join.errLanDenied": "Denne appen har ikke tillatelse til å bruke lokalt nettverk. Slå på Lokalt nettverk for appen i Innstillinger, vis en ny QR-kode på den andre enheten og skann igjen.",
+  "join.errNotAnswering": "Dere er på samme nettverk, men enheten som viser QR-koden svarer ikke. Tillat appen i sikkerhetsprogramvaren eller brannmuren på den enheten (sett nettverket til Privat i Windows), vis en ny QR-kode og skann igjen.",
+  "join.errNotSameLan": "Du er ikke på samme nettverk (LAN) som enheten som viser QR-koden. Koble begge til samme nettverk, vis en ny QR-kode og skann igjen.",
+  "settings.paidDateReportFailed": "Utløpsdatoen for betaling nådde ikke Yui-serveren: {reason}"
 }

@@ -632,5 +632,13 @@
   "error.refreshFailed": "No se pudo actualizar el estado de la casa: {reason}",
   "error.pollIntervalMissing": "No se pudo leer el intervalo de actualización de la casa",
   "error.readFailed": "No se pudieron leer los datos",
-  "error.contactSupport": "Algo salió mal. Revisa tu conexión e inténtalo de nuevo. Si el problema sigue, contacta a soporte."
+  "error.contactSupport": "Algo salió mal. Revisa tu conexión e inténtalo de nuevo. Si el problema sigue, contacta a soporte.",
+  "join.errNotAdmin": "Escanea este QR o código desde la pestaña Conectar del dispositivo administrador.",
+  "join.errOtherAccount": "Intenta de nuevo con la misma cuenta de Apple o Google del dispositivo administrador.",
+  "join.replaceAfterRecovery": "Reemplazar un dispositivo después de recuperar",
+  "join.cameraPhoneNote": "Recomendamos usar el celular con cámara que usas para tus compras.",
+  "join.errLanDenied": "Esta app no tiene permiso para usar la red local. Activa Red local para esta app en Configuración, muestra un QR nuevo en el otro dispositivo y escanea de nuevo.",
+  "join.errNotAnswering": "Están en la misma red, pero el dispositivo que muestra el QR no responde. Permite la app en el antivirus o firewall de ese dispositivo (en Windows, cambia la red a Privada), muestra un QR nuevo y escanea de nuevo.",
+  "join.errNotSameLan": "No estás en la misma red (LAN) que el dispositivo que muestra el QR. Conecta ambos a la misma red, muestra un QR nuevo y escanea de nuevo.",
+  "settings.paidDateReportFailed": "La fecha de pago vigente no se envió al servidor de Yui: {reason}"
 }

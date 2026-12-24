@@ -632,5 +632,13 @@
   "error.refreshFailed": "Nem sikerült frissíteni az otthon állapotát: {reason}",
   "error.pollIntervalMissing": "Nem sikerült kiolvasni az otthon frissítési időközét",
   "error.readFailed": "Nem sikerült beolvasni az adatokat",
-  "error.contactSupport": "Hiba történt. Ellenőrizze a kapcsolatot, és próbálja újra. Ha a hiba továbbra is fennáll, vegye fel a kapcsolatot a támogatással."
+  "error.contactSupport": "Hiba történt. Ellenőrizze a kapcsolatot, és próbálja újra. Ha a hiba továbbra is fennáll, vegye fel a kapcsolatot a támogatással.",
+  "join.errNotAdmin": "Olvasd be ezt a QR-kódot vagy add meg a kódot a rendszergazdai eszköz Csatlakozás lapján.",
+  "join.errOtherAccount": "Próbáld újra ugyanazzal az Apple- vagy Google-fiókkal, amelyet a rendszergazdai eszköz használ.",
+  "join.replaceAfterRecovery": "Eszköz cseréje helyreállítás után",
+  "join.cameraPhoneNote": "A vásárlásokhoz használt kamerás telefont ajánljuk.",
+  "join.errLanDenied": "Az alkalmazás nem használhatja a helyi hálózatot. Kapcsold be a Helyi hálózat engedélyt a Beállításokban, jeleníts meg új QR-kódot a másik eszközön, majd olvasd be újra.",
+  "join.errNotAnswering": "Ugyanazon a hálózaton vagytok, de a QR-kódot mutató eszköz nem válaszol. Engedélyezd az alkalmazást az eszköz biztonsági szoftverében vagy tűzfalában (Windows alatt állítsd a hálózatot Magán profilra), majd jeleníts meg új QR-kódot és olvasd be újra.",
+  "join.errNotSameLan": "Nem ugyanazon a hálózaton (LAN) vagy, mint a QR-kódot mutató eszköz. Csatlakoztasd mindkettőt ugyanarra a hálózatra, jeleníts meg új QR-kódot, és olvasd be újra.",
+  "settings.paidDateReportFailed": "A befizetett érvényességi dátum nem jutott el a Yui szerverre: {reason}"
 }

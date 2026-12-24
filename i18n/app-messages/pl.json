@@ -632,5 +632,13 @@
   "error.refreshFailed": "Nie udało się odświeżyć stanu domu: {reason}",
   "error.pollIntervalMissing": "Nie udało się odczytać interwału odświeżania domu",
   "error.readFailed": "Nie udało się odczytać danych",
-  "error.contactSupport": "Coś poszło nie tak. Sprawdź połączenie i spróbuj ponownie. Jeśli problem będzie się powtarzał, skontaktuj się z pomocą techniczną."
+  "error.contactSupport": "Coś poszło nie tak. Sprawdź połączenie i spróbuj ponownie. Jeśli problem będzie się powtarzał, skontaktuj się z pomocą techniczną.",
+  "join.errNotAdmin": "Zeskanuj ten kod QR lub wpisz kod w zakładce Połącz na urządzeniu administratora.",
+  "join.errOtherAccount": "Spróbuj ponownie z tym samym kontem Apple lub Google co na urządzeniu administratora.",
+  "join.replaceAfterRecovery": "Zastąp urządzenie po odzyskaniu",
+  "join.cameraPhoneNote": "Zalecamy smartfon z aparatem, którego używasz do zakupów.",
+  "join.errLanDenied": "Ta aplikacja nie ma uprawnień do sieci lokalnej. Włącz Sieć lokalną dla tej aplikacji w Ustawieniach, wyświetl nowy kod QR na drugim urządzeniu i zeskanuj ponownie.",
+  "join.errNotAnswering": "Jesteście w tej samej sieci, ale urządzenie wyświetlające QR nie odpowiada. Zezwól tej aplikacji w zaporze lub programie zabezpieczającym tamtego urządzenia (w Windows ustaw sieć jako Prywatna), wyświetl nowy QR i zeskanuj ponownie.",
+  "join.errNotSameLan": "Nie jesteś w tej samej sieci (LAN) co urządzenie wyświetlające QR. Połącz oba urządzenia z jedną siecią, wyświetl nowy QR i zeskanuj ponownie.",
+  "settings.paidDateReportFailed": "Data ważności opłaty nie dotarła na serwer Yui: {reason}"
 }

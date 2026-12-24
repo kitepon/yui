@@ -632,5 +632,13 @@
   "error.refreshFailed": "Não foi possível atualizar o estado da casa: {reason}",
   "error.pollIntervalMissing": "Não foi possível ler o intervalo de atualização da casa",
   "error.readFailed": "Não foi possível ler os dados",
-  "error.contactSupport": "Ocorreu um erro. Verifique a sua ligação e tente novamente. Se o problema persistir, contacte o apoio."
+  "error.contactSupport": "Ocorreu um erro. Verifique a sua ligação e tente novamente. Se o problema persistir, contacte o apoio.",
+  "join.errNotAdmin": "Leia este código QR ou código a partir do separador Ligar do dispositivo administrador.",
+  "join.errOtherAccount": "Tente novamente com a mesma conta Apple ou Google do dispositivo administrador.",
+  "join.replaceAfterRecovery": "Substituir um dispositivo após recuperação",
+  "join.cameraPhoneNote": "Recomendamos o telemóvel com câmara que utiliza para compras.",
+  "join.errLanDenied": "Esta aplicação não tem permissão para usar a rede local. Ative Rede Local para esta aplicação nas Definições, apresente um novo código QR no outro dispositivo e leia novamente.",
+  "join.errNotAnswering": "Encontra-se na mesma rede, mas o dispositivo que mostra o QR não responde. Permita a aplicação na firewall ou software de segurança desse dispositivo (no Windows, defina a rede como Privada), apresente um novo QR e tente novamente.",
+  "join.errNotSameLan": "Não está na mesma rede (LAN) que o dispositivo que mostra o QR. Ligue ambos à mesma rede, apresente um novo QR e leia novamente.",
+  "settings.paidDateReportFailed": "A data de validade do pagamento não chegou ao servidor Yui: {reason}"
 }

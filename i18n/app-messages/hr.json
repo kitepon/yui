@@ -632,5 +632,13 @@
   "error.refreshFailed": "Nije moguće osvježiti stanje doma: {reason}",
   "error.pollIntervalMissing": "Nije moguće pročitati interval osvježavanja doma",
   "error.readFailed": "Nije moguće pročitati podatke",
-  "error.contactSupport": "Nešto je pošlo po zlu. Provjerite vezu i pokušajte ponovno. Ako se problem nastavi, obratite se podršci."
+  "error.contactSupport": "Nešto je pošlo po zlu. Provjerite vezu i pokušajte ponovno. Ako se problem nastavi, obratite se podršci.",
+  "join.errNotAdmin": "Skenirajte ovaj QR ili unesite kôd iz kartice Poveži na administratorskom uređaju.",
+  "join.errOtherAccount": "Pokušajte ponovno s istim Apple ili Google računom kao na administratorskom uređaju.",
+  "join.replaceAfterRecovery": "Zamijeni uređaj nakon oporavka",
+  "join.cameraPhoneNote": "Preporučujemo pametni telefon s kamerom koji koristite za kupnje.",
+  "join.errLanDenied": "Ova aplikacija nema dopuštenje za lokalnu mrežu. Uključite Lokalnu mrežu za ovu aplikaciju u Postavkama, prikažite novi QR na drugom uređaju i skenirajte ponovno.",
+  "join.errNotAnswering": "Na istoj ste mreži, ali uređaj koji prikazuje QR ne odgovara. Dopustite aplikaciju u sigurnosnom softveru ili vatrozidu tog uređaja (na sustavu Windows postavite mrežu na Privatnu), prikažite novi QR i skenirajte ponovno.",
+  "join.errNotSameLan": "Niste na istoj mreži (LAN) kao uređaj koji prikazuje QR. Povežite oba na istu mrežu, prikažite novi QR i skenirajte ponovno.",
+  "settings.paidDateReportFailed": "Datum isteka plaćanja nije stigao do poslužitelja Yui: {reason}"
 }

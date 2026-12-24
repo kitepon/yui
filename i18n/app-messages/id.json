@@ -632,5 +632,13 @@
   "error.refreshFailed": "Tidak dapat menyegarkan status rumah: {reason}",
   "error.pollIntervalMissing": "Tidak dapat membaca interval penyegaran rumah",
   "error.readFailed": "Tidak dapat membaca data",
-  "error.contactSupport": "Terjadi kesalahan. Periksa koneksi Anda dan coba lagi. Jika masalah berlanjut, hubungi dukungan."
+  "error.contactSupport": "Terjadi kesalahan. Periksa koneksi Anda dan coba lagi. Jika masalah berlanjut, hubungi dukungan.",
+  "join.errNotAdmin": "Pindai QR atau kode ini dari tab Hubungkan di perangkat admin.",
+  "join.errOtherAccount": "Coba lagi dengan akun Apple atau Google yang sama seperti di perangkat admin.",
+  "join.replaceAfterRecovery": "Ganti perangkat setelah pemulihan",
+  "join.cameraPhoneNote": "Kami menyarankan ponsel berkamera yang Anda gunakan untuk pembelian.",
+  "join.errLanDenied": "Aplikasi ini belum diizinkan memakai jaringan lokal. Aktifkan Jaringan Lokal untuk aplikasi ini di Pengaturan, tampilkan QR baru di perangkat lain, lalu pindai lagi.",
+  "join.errNotAnswering": "Anda berada di jaringan yang sama, tetapi perangkat yang menampilkan QR tidak merespons. Izinkan aplikasi tersebut di firewall atau perangkat lunak keamanan perangkat itu (di Windows, atur jaringan ke Privat), lalu tampilkan QR baru dan pindai lagi.",
+  "join.errNotSameLan": "Anda tidak berada di jaringan (LAN) yang sama dengan perangkat yang menampilkan QR. Hubungkan keduanya ke satu jaringan, tampilkan QR baru, lalu pindai lagi.",
+  "settings.paidDateReportFailed": "Tanggal berlaku pembayaran belum diterima server Yui: {reason}"
 }

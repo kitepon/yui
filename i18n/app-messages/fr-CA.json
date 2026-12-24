@@ -632,5 +632,13 @@
   "error.refreshFailed": "Impossible de rafraîchir l'état de la maison : {reason}",
   "error.pollIntervalMissing": "Impossible de lire l'intervalle de rafraîchissement de la maison",
   "error.readFailed": "Impossible de lire les données",
-  "error.contactSupport": "Un problème est survenu. Vérifiez votre connexion et essayez de nouveau. Si le problème persiste, contactez le soutien."
+  "error.contactSupport": "Un problème est survenu. Vérifiez votre connexion et essayez de nouveau. Si le problème persiste, contactez le soutien.",
+  "join.errNotAdmin": "Numérisez ce code QR ou entrez ce code depuis l’onglet Connexion de l’appareil administrateur.",
+  "join.errOtherAccount": "Réessayez avec le même compte Apple ou Google que sur l’appareil administrateur.",
+  "join.replaceAfterRecovery": "Remplacer un appareil après une récupération",
+  "join.cameraPhoneNote": "Nous recommandons le téléphone cellulaire muni d’une caméra que vous utilisez pour vos achats.",
+  "join.errLanDenied": "Cette application n’a pas accès au réseau local. Activez Réseau local pour cette application dans les Réglages, affichez un nouveau code QR sur l’autre appareil et numérisez-le de nouveau.",
+  "join.errNotAnswering": "Vous êtes sur le même réseau, mais l’appareil qui affiche le code QR ne répond pas. Autorisez l’application dans le pare-feu ou logiciel de sécurité de cet appareil (sous Windows, passez le réseau à Privé), puis affichez un nouveau code QR et réessayez.",
+  "join.errNotSameLan": "Vous n’êtes pas sur le même réseau local (LAN) que l’appareil affichant le code QR. Connectez les deux au même réseau, affichez un nouveau code QR et réessayez.",
+  "settings.paidDateReportFailed": "La date de validité du paiement n’a pas atteint le serveur Yui : {reason}"
 }

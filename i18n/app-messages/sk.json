@@ -632,5 +632,13 @@
   "error.refreshFailed": "Nepodarilo sa obnoviť stav domácnosti: {reason}",
   "error.pollIntervalMissing": "Nepodarilo sa načítať interval obnovovania domácnosti",
   "error.readFailed": "Nepodarilo sa načítať údaje",
-  "error.contactSupport": "Niečo sa pokazilo. Skontrolujte pripojenie a skúste to znova. Ak problém pretrváva, kontaktujte podporu."
+  "error.contactSupport": "Niečo sa pokazilo. Skontrolujte pripojenie a skúste to znova. Ak problém pretrváva, kontaktujte podporu.",
+  "join.errNotAdmin": "Naskenujte tento QR alebo zadajte kód z karty Pripojiť na správcovskom zariadení.",
+  "join.errOtherAccount": "Skúste to znova s rovnakým účtom Apple alebo Google ako na správcovskom zariadení.",
+  "join.replaceAfterRecovery": "Nahradiť zariadenie po obnovení",
+  "join.cameraPhoneNote": "Odporúčame telefón s fotoaparátom, ktorý používate na nákupy.",
+  "join.errLanDenied": "Táto aplikácia nemá povolenie na miestnu sieť. Zapnite pre ňu Miestnu sieť v Nastaveniach, zobrazte nový QR na druhom zariadení a naskenujte ho znova.",
+  "join.errNotAnswering": "Ste v rovnakej sieti, ale zariadenie s QR kódom neodpovedá. Povoľte aplikáciu v bezpečnostnom softvéri alebo firewalle toho zariadenia (vo Windows nastavte sieť na Súkromná), zobrazte nový QR a naskenujte ho znova.",
+  "join.errNotSameLan": "Nie ste v rovnakej sieti (LAN) ako zariadenie s QR kódom. Pripojte obe zariadenia k jednej sieti, zobrazte nový QR a naskenujte ho znova.",
+  "settings.paidDateReportFailed": "Dátum platnosti platby sa nepodarilo odoslať na server Yui: {reason}"
 }

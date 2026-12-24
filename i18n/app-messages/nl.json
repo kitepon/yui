@@ -632,5 +632,13 @@
   "error.refreshFailed": "Kon woningstatus niet vernieuwen: {reason}",
   "error.pollIntervalMissing": "Kon vernieuwingsinterval van woning niet lezen",
   "error.readFailed": "Kon gegevens niet lezen",
-  "error.contactSupport": "Er ging iets mis. Controleer je verbinding en probeer het opnieuw. Als het probleem aanhoudt, neem contact op met ondersteuning."
+  "error.contactSupport": "Er ging iets mis. Controleer je verbinding en probeer het opnieuw. Als het probleem aanhoudt, neem contact op met ondersteuning.",
+  "join.errNotAdmin": "Scan deze QR-code of voer de code in via het tabblad Verbinden op het beheerapparaat.",
+  "join.errOtherAccount": "Probeer het opnieuw met hetzelfde Apple- of Google-account als op het beheerapparaat.",
+  "join.replaceAfterRecovery": "Apparaat vervangen na herstel",
+  "join.cameraPhoneNote": "We raden de smartphone met camera aan die je voor aankopen gebruikt.",
+  "join.errLanDenied": "Deze app mag het lokale netwerk niet gebruiken. Schakel Lokaal netwerk voor deze app in via Instellingen, toon een nieuwe QR-code op het andere apparaat en scan opnieuw.",
+  "join.errNotAnswering": "Je zit op hetzelfde netwerk, maar het apparaat met de QR-code reageert niet. Sta de app toe in de beveiligingssoftware of firewall van dat apparaat (stel in Windows het netwerk in op Privé), toon een nieuwe QR-code en scan opnieuw.",
+  "join.errNotSameLan": "Je bent niet verbonden met hetzelfde netwerk (LAN) als het apparaat met de QR-code. Verbind beide met hetzelfde netwerk, toon een nieuwe QR-code en scan opnieuw.",
+  "settings.paidDateReportFailed": "De betaalde einddatum heeft de Yui-server niet bereikt: {reason}"
 }

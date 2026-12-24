@@ -632,5 +632,13 @@
   "error.refreshFailed": "Tidak dapat menyegarkan status rumah: {reason}",
   "error.pollIntervalMissing": "Tidak dapat membaca selang penyegaran rumah",
   "error.readFailed": "Tidak dapat membaca data",
-  "error.contactSupport": "Sesuatu tidak kena. Semak sambungan anda dan cuba lagi. Jika isu berterusan, hubungi sokongan."
+  "error.contactSupport": "Sesuatu tidak kena. Semak sambungan anda dan cuba lagi. Jika isu berterusan, hubungi sokongan.",
+  "join.errNotAdmin": "Imbas QR atau kod ini daripada tab Sambung pada peranti pentadbir.",
+  "join.errOtherAccount": "Cuba lagi dengan akaun Apple atau Google yang sama seperti peranti pentadbir.",
+  "join.replaceAfterRecovery": "Ganti peranti selepas pemulihan",
+  "join.cameraPhoneNote": "Kami mengesyorkan telefon berkamera yang anda gunakan untuk pembelian.",
+  "join.errLanDenied": "Aplikasi ini tidak dibenarkan menggunakan rangkaian setempat. Hidupkan Rangkaian Setempat untuk aplikasi ini dalam Tetapan, paparkan QR baharu pada peranti lain, dan imbas semula.",
+  "join.errNotAnswering": "Anda berada pada rangkaian yang sama, tetapi peranti yang memaparkan QR tidak bertindak balas. Benarkan aplikasi itu dalam perisian keselamatan atau tembok api peranti tersebut (pada Windows, tetapkan rangkaian kepada Peribadi), kemudian paparkan QR baharu dan imbas semula.",
+  "join.errNotSameLan": "Anda tidak berada pada rangkaian (LAN) yang sama dengan peranti yang memaparkan QR. Sambungkan kedua-duanya ke satu rangkaian, paparkan QR baharu, dan imbas semula.",
+  "settings.paidDateReportFailed": "Tarikh tamat bayaran belum sampai ke pelayan Yui: {reason}"
 }

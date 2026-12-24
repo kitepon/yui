@@ -632,5 +632,13 @@
   "error.refreshFailed": "No s'ha pogut actualitzar l'estat de la llar: {reason}",
   "error.pollIntervalMissing": "No s'ha pogut llegir l'interval d'actualització de la llar",
   "error.readFailed": "No s'han pogut llegir les dades",
-  "error.contactSupport": "Alguna cosa ha anat malament. Comprova la connexió i torna-ho a provar. Si el problema continua, contacta amb suport."
+  "error.contactSupport": "Alguna cosa ha anat malament. Comprova la connexió i torna-ho a provar. Si el problema continua, contacta amb suport.",
+  "join.errNotAdmin": "Escaneja aquest codi QR o introdueix el codi des de la pestanya Connecta del dispositiu administrador.",
+  "join.errOtherAccount": "Torna-ho a provar amb el mateix compte d'Apple o Google del dispositiu administrador.",
+  "join.replaceAfterRecovery": "Substitueix un dispositiu després de la recuperació",
+  "join.cameraPhoneNote": "Recomanem el telèfon amb càmera que fas servir per a les compres.",
+  "join.errLanDenied": "Aquesta aplicació no té permís per usar la xarxa local. Activa Xarxa local per a aquesta aplicació a Configuració, mostra un QR nou a l'altre dispositiu i torna a escanejar.",
+  "join.errNotAnswering": "Sou a la mateixa xarxa, però el dispositiu que mostra el QR no respon. Permet aquesta aplicació al tallafoc o programari de seguretat d'aquell dispositiu (a Windows, defineix la xarxa com a Privada), mostra un QR nou i torna a escanejar.",
+  "join.errNotSameLan": "No ets a la mateixa xarxa (LAN) que el dispositiu que mostra el QR. Connecta tots dos a la mateixa xarxa, mostra un QR nou i torna a escanejar.",
+  "settings.paidDateReportFailed": "La data de venciment pagada no ha arribat al servidor de Yui: {reason}"
 }

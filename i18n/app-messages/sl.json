@@ -632,5 +632,13 @@
   "error.refreshFailed": "Stanja doma ni bilo mogoče osvežiti: {reason}",
   "error.pollIntervalMissing": "Intervala osveževanja doma ni bilo mogoče prebrati",
   "error.readFailed": "Podatkov ni bilo mogoče prebrati",
-  "error.contactSupport": "Nekaj je šlo narobe. Preverite povezavo in poskusite znova. Če se težava nadaljuje, se obrnite na podporo."
+  "error.contactSupport": "Nekaj je šlo narobe. Preverite povezavo in poskusite znova. Če se težava nadaljuje, se obrnite na podporo.",
+  "join.errNotAdmin": "Skenirajte to kodo QR ali vnesite kodo na zavihku Poveži na skrbniški napravi.",
+  "join.errOtherAccount": "Poskusite znova z istim računom Apple ali Google kot na skrbniški napravi.",
+  "join.replaceAfterRecovery": "Zamenjaj napravo po obnovitvi",
+  "join.cameraPhoneNote": "Priporočamo telefon s kamero, ki ga uporabljate za nakupe.",
+  "join.errLanDenied": "Ta aplikacija nima dovoljenja za lokalno omrežje. V Nastavitvah omogočite Lokalno omrežje za to aplikacijo, prikažite novo kodo QR na drugi napravi in skenirajte znova.",
+  "join.errNotAnswering": "Ste v istem omrežju, vendar naprava s kodo QR ne odgovarja. Dovolite aplikacijo v varnostni programski opremi ali požarnem zidu te naprave (v sistemu Windows nastavite omrežje na Zasebno), prikažite novo kodo QR in skenirajte znova.",
+  "join.errNotSameLan": "Niste v istem omrežju (LAN) kot naprava s kodo QR. Povežite obe napravi v isto omrežje, prikažite novo kodo QR in skenirajte znova.",
+  "settings.paidDateReportFailed": "Datum veljavnosti plačila ni dosegel strežnika Yui: {reason}"
 }

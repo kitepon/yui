@@ -632,5 +632,13 @@
   "error.refreshFailed": "Zuhause-Status konnte nicht aktualisiert werden: {reason}",
   "error.pollIntervalMissing": "Aktualisierungsintervall für Zuhause konnte nicht gelesen werden",
   "error.readFailed": "Daten konnten nicht gelesen werden",
-  "error.contactSupport": "Etwas ist schiefgelaufen. Prüfe deine Verbindung und versuche es erneut. Besteht das Problem weiterhin, wende dich an den Support."
+  "error.contactSupport": "Etwas ist schiefgelaufen. Prüfe deine Verbindung und versuche es erneut. Besteht das Problem weiterhin, wende dich an den Support.",
+  "join.errNotAdmin": "Scanne diesen QR-Code oder gib den Code im Tab „Verbinden“ des Admin-Geräts ein.",
+  "join.errOtherAccount": "Versuche es erneut mit demselben Apple- oder Google-Konto wie auf dem Admin-Gerät.",
+  "join.replaceAfterRecovery": "Gerät nach Wiederherstellung ersetzen",
+  "join.cameraPhoneNote": "Wir empfehlen das Smartphone mit Kamera, das du für Käufe verwendest.",
+  "join.errLanDenied": "Diese App darf das lokale Netzwerk nicht verwenden. Aktiviere „Lokales Netzwerk“ für diese App in den Einstellungen, zeige auf dem anderen Gerät einen neuen QR-Code an und scanne erneut.",
+  "join.errNotAnswering": "Ihr seid im selben Netzwerk, aber das Gerät mit dem QR-Code antwortet nicht. Erlaube diese App in der Sicherheitssoftware oder Firewall jenes Geräts (stelle das Netzwerk unter Windows auf „Privat“), zeige einen neuen QR-Code an und scanne erneut.",
+  "join.errNotSameLan": "Du bist nicht im selben Netzwerk (LAN) wie das Gerät mit dem QR-Code. Verbinde beide mit demselben Netzwerk, zeige einen neuen QR-Code an und scanne erneut.",
+  "settings.paidDateReportFailed": "Das Ablaufdatum des Abos konnte nicht an den Yui-Server gesendet werden: {reason}"
 }

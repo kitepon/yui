@@ -632,5 +632,13 @@
   "error.refreshFailed": "Impossible d'actualiser l'état du logement : {reason}",
   "error.pollIntervalMissing": "Impossible de lire l'intervalle d'actualisation du logement",
   "error.readFailed": "Impossible de lire les données",
-  "error.contactSupport": "Une erreur s'est produite. Vérifiez votre connexion et réessayez. Si le problème persiste, contactez l'assistance."
+  "error.contactSupport": "Une erreur s'est produite. Vérifiez votre connexion et réessayez. Si le problème persiste, contactez l'assistance.",
+  "join.errNotAdmin": "Scannez ce code QR ou saisissez ce code depuis l’onglet Connexion de l’appareil administrateur.",
+  "join.errOtherAccount": "Réessayez avec le même compte Apple ou Google que celui de l’appareil administrateur.",
+  "join.replaceAfterRecovery": "Remplacer un appareil après récupération",
+  "join.cameraPhoneNote": "Nous recommandons d’utiliser le smartphone avec appareil photo servant à vos achats.",
+  "join.errLanDenied": "Cette application n’est pas autorisée à utiliser le réseau local. Activez Réseau local pour cette application dans Réglages, affichez un nouveau code QR sur l’autre appareil, puis scannez à nouveau.",
+  "join.errNotAnswering": "Vous êtes sur le même réseau, mais l’appareil affichant le code QR ne répond pas. Autorisez cette application dans le pare-feu ou logiciel de sécurité de cet appareil (sous Windows, définissez le réseau sur Privé), puis affichez un nouveau code QR et scannez à nouveau.",
+  "join.errNotSameLan": "Vous n’êtes pas sur le même réseau (LAN) que l’appareil affichant le code QR. Connectez les deux appareils au même réseau, affichez un nouveau code QR et scannez à nouveau.",
+  "settings.paidDateReportFailed": "La date d’échéance payée n’a pas pu être envoyée au serveur Yui : {reason}"
 }

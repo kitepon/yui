@@ -632,5 +632,13 @@
   "error.refreshFailed": "Ev durumu yenilenemedi: {reason}",
   "error.pollIntervalMissing": "Ev yenileme aralığı okunamadı",
   "error.readFailed": "Veriler okunamadı",
-  "error.contactSupport": "Bir sorun oluştu. Bağlantınızı kontrol edip yeniden deneyin. Sorun devam ederse destekle iletişime geçin."
+  "error.contactSupport": "Bir sorun oluştu. Bağlantınızı kontrol edip yeniden deneyin. Sorun devam ederse destekle iletişime geçin.",
+  "join.errNotAdmin": "Bu QR kodunu veya kodu yönetici cihazdaki Bağlan sekmesinden tarayın.",
+  "join.errOtherAccount": "Yönetici cihazla aynı Apple veya Google hesabıyla tekrar deneyin.",
+  "join.replaceAfterRecovery": "Kurtarma sonrası cihazı değiştir",
+  "join.cameraPhoneNote": "Satın alma işlemleri için kullandığınız kameralı telefonu öneririz.",
+  "join.errLanDenied": "Bu uygulamanın yerel ağı kullanma izni yok. Ayarlar'dan bu uygulama için Yerel Ağ iznini açın, diğer cihazda yeni bir QR gösterin ve tekrar tarayın.",
+  "join.errNotAnswering": "Aynı ağdasınız ancak QR gösteren cihaz yanıt vermiyor. O cihazın güvenlik yazılımında veya güvenlik duvarında uygulamaya izin verin (Windows'ta ağı Özel olarak ayarlayın), ardından yeni bir QR gösterip tekrar tarayın.",
+  "join.errNotSameLan": "QR gösteren cihazla aynı ağda (LAN) değilsiniz. Her iki cihazı aynı ağa bağlayın, yeni bir QR gösterin ve tekrar tarayın.",
+  "settings.paidDateReportFailed": "Ödeme bitiş tarihi Yui sunucusuna ulaşmadı: {reason}"
 }

@@ -632,5 +632,13 @@
   "error.refreshFailed": "Could not refresh home status: {reason}",
   "error.pollIntervalMissing": "Could not read home refresh interval",
   "error.readFailed": "Could not read data",
-  "error.contactSupport": "Something went wrong. Check your connection and try again. If the issue persists, contact support."
+  "error.contactSupport": "Something went wrong. Check your connection and try again. If the issue persists, contact support.",
+  "join.errNotAdmin": "Scan this QR or code from the Connect tab of the admin device.",
+  "join.errOtherAccount": "Try again with the same Apple or Google account as the admin device.",
+  "join.replaceAfterRecovery": "Replace a device after recovery",
+  "join.cameraPhoneNote": "We recommend the camera phone you use for purchases.",
+  "join.errLanDenied": "This app may not use the local network. Turn on Local Network for this app in Settings, show a new QR on the other device, and scan again.",
+  "join.errNotAnswering": "You are on the same network, but the device showing the QR does not respond. Allow that app in the device's security software or firewall (on Windows, set the network to Private), then show a new QR and scan again.",
+  "join.errNotSameLan": "You are not on the same network (LAN) as the device showing the QR. Connect both to one network, show a new QR, and scan again.",
+  "settings.paidDateReportFailed": "The paid-through date has not reached the Yui server: {reason}"
 }

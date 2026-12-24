@@ -632,5 +632,13 @@
   "error.refreshFailed": "無法重新整理家庭狀態：{reason}",
   "error.pollIntervalMissing": "無法讀取家庭重新整理間隔",
   "error.readFailed": "無法讀取資料",
-  "error.contactSupport": "發生錯誤。請檢查您的網路連線後再試一次。若問題持續存在，請聯絡支援團隊。"
+  "error.contactSupport": "發生錯誤。請檢查您的網路連線後再試一次。若問題持續存在，請聯絡支援團隊。",
+  "join.errNotAdmin": "請從管理裝置的「連線」分頁掃描此 QR 碼或輸入代碼。",
+  "join.errOtherAccount": "請使用與管理裝置相同的 Apple 或 Google 帳號再試一次。",
+  "join.replaceAfterRecovery": "復原後替換裝置",
+  "join.cameraPhoneNote": "建議使用您平常購買時使用的附相機智慧型手機。",
+  "join.errLanDenied": "此應用程式沒有使用區域網路的權限。請在設定中為此應用程式開啟「區域網路」，並在另一台裝置上顯示新的 QR 碼後重新掃描。",
+  "join.errNotAnswering": "兩台裝置在同一個網路中，但顯示 QR 碼的裝置沒有回應。請在該裝置的防毒軟體或防火牆中允許該應用程式連線（在 Windows 上請將網路設為「私人」），然後顯示新的 QR 碼再掃描一次。",
+  "join.errNotSameLan": "您與顯示 QR 碼的裝置不在同一個網路（LAN）中。請將兩台裝置連到相同網路，顯示新的 QR 碼後再掃描。",
+  "settings.paidDateReportFailed": "付費到期日尚未送達 Yui 伺服器：{reason}"
 }

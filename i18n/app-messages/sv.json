@@ -632,5 +632,13 @@
   "error.refreshFailed": "Kunde inte uppdatera hemmets status: {reason}",
   "error.pollIntervalMissing": "Kunde inte läsa hemmets uppdateringsintervall",
   "error.readFailed": "Kunde inte läsa data",
-  "error.contactSupport": "Något gick fel. Kontrollera din anslutning och försök igen. Kontakta kundsupport om problemet kvarstår."
+  "error.contactSupport": "Något gick fel. Kontrollera din anslutning och försök igen. Kontakta kundsupport om problemet kvarstår.",
+  "join.errNotAdmin": "Skanna den här QR-koden eller ange koden från fliken Anslut på administratörsenheten.",
+  "join.errOtherAccount": "Försök igen med samma Apple- eller Google-konto som på administratörsenheten.",
+  "join.replaceAfterRecovery": "Ersätt en enhet efter återställning",
+  "join.cameraPhoneNote": "Vi rekommenderar kameratelefonen du använder för köp.",
+  "join.errLanDenied": "Appen får inte använda det lokala nätverket. Slå på Lokalt nätverk för appen i Inställningar, visa en ny QR-kod på den andra enheten och skanna igen.",
+  "join.errNotAnswering": "Ni är på samma nätverk, men enheten som visar QR-koden svarar inte. Tillåt appen i den enhetens säkerhetsprogram eller brandvägg (ställ in nätverket som Privat i Windows), visa en ny QR-kod och skanna igen.",
+  "join.errNotSameLan": "Du är inte på samma nätverk (LAN) som enheten som visar QR-koden. Anslut båda till samma nätverk, visa en ny QR-kod och skanna igen.",
+  "settings.paidDateReportFailed": "Betalt slutdatum har inte nått Yui-servern: {reason}"
 }

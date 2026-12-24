@@ -632,5 +632,13 @@
   "error.refreshFailed": "无法刷新家庭状态：{reason}",
   "error.pollIntervalMissing": "无法读取家庭刷新间隔",
   "error.readFailed": "无法读取数据",
-  "error.contactSupport": "出了点问题。请检查您的网络连接后重试。若问题持续，请联系技术支持。"
+  "error.contactSupport": "出了点问题。请检查您的网络连接后重试。若问题持续，请联系技术支持。",
+  "join.errNotAdmin": "请从管理设备的“连接”标签页扫描此 QR 码或输入代码。",
+  "join.errOtherAccount": "请使用与管理设备相同的 Apple 或 Google 账号重试。",
+  "join.replaceAfterRecovery": "恢复后替换设备",
+  "join.cameraPhoneNote": "建议使用您用于购买的带摄像头智能手机。",
+  "join.errLanDenied": "此应用没有使用本地网络的权限。请在系统设置中为此应用开启“本地网络”，在另一台设备上重新显示 QR 码后再扫描。",
+  "join.errNotAnswering": "两台设备在同一网络中，但显示 QR 码的设备无响应。请在该设备的安全软件或防火墙中允许该应用通信（在 Windows 上将网络设为“专用”），然后重新显示 QR 码并再次扫描。",
+  "join.errNotSameLan": "您与显示 QR 码的设备不在同一网络（LAN）中。请将两台设备连接到同一网络，重新显示 QR 码后再扫描。",
+  "settings.paidDateReportFailed": "付费有效期尚未同步到 Yui 服务器：{reason}"
 }

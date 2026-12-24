@@ -632,5 +632,13 @@
   "error.refreshFailed": "Nu s-a putut actualiza starea casei: {reason}",
   "error.pollIntervalMissing": "Nu s-a putut citi intervalul de actualizare al casei",
   "error.readFailed": "Nu s-au putut citi datele",
-  "error.contactSupport": "Ceva nu a mers bine. Verificați conexiunea și încercați din nou. Dacă problema persistă, contactați asistența."
+  "error.contactSupport": "Ceva nu a mers bine. Verificați conexiunea și încercați din nou. Dacă problema persistă, contactați asistența.",
+  "join.errNotAdmin": "Scanează acest cod QR sau introdu codul din fila Conectare de pe dispozitivul administrator.",
+  "join.errOtherAccount": "Încearcă din nou cu același cont Apple sau Google ca pe dispozitivul administrator.",
+  "join.replaceAfterRecovery": "Înlocuiește un dispozitiv după recuperare",
+  "join.cameraPhoneNote": "Îți recomandăm telefonul cu cameră pe care îl folosești pentru achiziții.",
+  "join.errLanDenied": "Această aplicație nu are permisiunea de a folosi rețeaua locală. Activează Rețea locală pentru această aplicație în Setări, afișează un cod QR nou pe celălalt dispozitiv și scanează din nou.",
+  "join.errNotAnswering": "Ești în aceeași rețea, dar dispozitivul care afișează codul QR nu răspunde. Permite aplicația în firewallul sau software-ul de securitate al acelui dispozitiv (pe Windows, setează rețeaua pe Privat), apoi afișează un cod QR nou și scanează din nou.",
+  "join.errNotSameLan": "Nu ești în aceeași rețea (LAN) cu dispozitivul care afișează codul QR. Conectează ambele dispozitive la aceeași rețea, afișează un cod QR nou și scanează din nou.",
+  "settings.paidDateReportFailed": "Data de valabilitate a plății nu a ajuns la serverul Yui: {reason}"
 }

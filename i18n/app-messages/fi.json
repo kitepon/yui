@@ -632,5 +632,13 @@
   "error.refreshFailed": "Kodin tilaa ei voitu päivittää: {reason}",
   "error.pollIntervalMissing": "Kodin päivitysväliä ei voitu lukea",
   "error.readFailed": "Tietoja ei voitu lukea",
-  "error.contactSupport": "Jokin meni pieleen. Tarkista yhteys ja yritä uudelleen. Jos ongelma jatkuu, ota yhteyttä tukeen."
+  "error.contactSupport": "Jokin meni pieleen. Tarkista yhteys ja yritä uudelleen. Jos ongelma jatkuu, ota yhteyttä tukeen.",
+  "join.errNotAdmin": "Skannaa tämä QR-koodi tai syötä koodi hallintalaitteen Yhdistä-välilehdeltä.",
+  "join.errOtherAccount": "Yritä uudelleen samalla Apple- tai Google-tilillä kuin hallintalaitteessa.",
+  "join.replaceAfterRecovery": "Korvaa laite palautuksen jälkeen",
+  "join.cameraPhoneNote": "Suosittelemme kamerapuhelinta, jota käytät ostoksiin.",
+  "join.errLanDenied": "Tällä sovelluksella ei ole lupaa käyttää paikallisverkkoa. Ota Paikallisverkko käyttöön sovellukselle Asetuksissa, näytä uusi QR-koodi toisella laitteella ja skannaa uudelleen.",
+  "join.errNotAnswering": "Olette samassa verkossa, mutta QR-koodia näyttävä laite ei vastaa. Salli sovellus kyseisen laitteen tietoturvaohjelmassa tai palomuurissa (aseta Windowsissa verkko Yksityiseksi), näytä uusi QR-koodi ja skannaa uudelleen.",
+  "join.errNotSameLan": "Et ole samassa verkossa (LAN) QR-koodia näyttävän laitteen kanssa. Yhdistä molemmat samaan verkkoon, näytä uusi QR-koodi ja skannaa uudelleen.",
+  "settings.paidDateReportFailed": "Maksun päättymispäivä ei saavuttanut Yui-palvelinta: {reason}"
 }

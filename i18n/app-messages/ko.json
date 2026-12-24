@@ -632,5 +632,13 @@
   "error.refreshFailed": "홈 상태를 새로 고칠 수 없습니다: {reason}",
   "error.pollIntervalMissing": "홈 새로 고침 간격을 읽을 수 없습니다",
   "error.readFailed": "데이터를 읽을 수 없습니다",
-  "error.contactSupport": "문제가 발생했습니다. 연결 상태를 확인하고 다시 시도해 주세요. 문제가 계속되면 고객 지원팀에 문의하세요."
+  "error.contactSupport": "문제가 발생했습니다. 연결 상태를 확인하고 다시 시도해 주세요. 문제가 계속되면 고객 지원팀에 문의하세요.",
+  "join.errNotAdmin": "관리 기기의 연결 탭에서 이 QR 또는 코드를 스캔해 주세요.",
+  "join.errOtherAccount": "관리 기기와 동일한 Apple 또는 Google 계정으로 다시 시도해 주세요.",
+  "join.replaceAfterRecovery": "복구 후 기기 교체",
+  "join.cameraPhoneNote": "구독 결제에 사용하는 카메라가 있는 스마트폰을 권장합니다.",
+  "join.errLanDenied": "이 앱에 로컬 네트워크 사용 권한이 없습니다. 설정에서 이 앱의 로컬 네트워크를 켠 다음, 상대 기기에서 새 QR을 표시하고 다시 스캔해 주세요.",
+  "join.errNotAnswering": "같은 네트워크에 연결되어 있지만 QR을 표시한 기기가 응답하지 않습니다. 해당 기기의 보안 프로그램이나 방화벽에서 앱 통신을 허용하고(Windows에서는 네트워크를 개인으로 설정), 새 QR을 표시한 뒤 다시 스캔해 주세요.",
+  "join.errNotSameLan": "QR을 표시한 기기와 같은 네트워크(LAN)에 연결되어 있지 않습니다. 두 기기를 같은 네트워크에 연결한 뒤 새 QR을 표시하고 다시 스캔해 주세요.",
+  "settings.paidDateReportFailed": "결제 만료일이 Yui 서버에 전달되지 않았습니다: {reason}"
 }

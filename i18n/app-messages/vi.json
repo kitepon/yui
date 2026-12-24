@@ -632,5 +632,13 @@
   "error.refreshFailed": "Không thể làm mới trạng thái nhà: {reason}",
   "error.pollIntervalMissing": "Không thể đọc khoảng thời gian làm mới nhà",
   "error.readFailed": "Không thể đọc dữ liệu",
-  "error.contactSupport": "Đã xảy ra sự cố. Kiểm tra kết nối mạng và thử lại. Nếu sự cố vẫn tiếp diễn, hãy liên hệ bộ phận hỗ trợ."
+  "error.contactSupport": "Đã xảy ra sự cố. Kiểm tra kết nối mạng và thử lại. Nếu sự cố vẫn tiếp diễn, hãy liên hệ bộ phận hỗ trợ.",
+  "join.errNotAdmin": "Hãy quét mã QR hoặc mã này từ thẻ Kết nối trên thiết bị quản trị.",
+  "join.errOtherAccount": "Hãy thử lại bằng cùng tài khoản Apple hoặc Google trên thiết bị quản trị.",
+  "join.replaceAfterRecovery": "Thay thế thiết bị sau khi khôi phục",
+  "join.cameraPhoneNote": "Chúng tôi khuyên dùng điện thoại có camera mà bạn dùng để mua gói.",
+  "join.errLanDenied": "Ứng dụng này chưa được phép dùng mạng cục bộ. Hãy bật Mạng cục bộ cho ứng dụng trong Cài đặt, hiển thị mã QR mới trên thiết bị kia rồi quét lại.",
+  "join.errNotAnswering": "Hai thiết bị cùng mạng nhưng thiết bị hiện mã QR không phản hồi. Hãy cho phép ứng dụng trong phần mềm bảo mật hoặc tường lửa của thiết bị đó (trên Windows, đặt mạng thành Riêng tư), rồi hiện mã QR mới và quét lại.",
+  "join.errNotSameLan": "Bạn không ở cùng mạng (LAN) với thiết bị đang hiện mã QR. Hãy kết nối cả hai vào cùng một mạng, hiện mã QR mới rồi quét lại.",
+  "settings.paidDateReportFailed": "Ngày hết hạn thanh toán chưa gửi được tới máy chủ Yui: {reason}"
 }
