@@ -23,17 +23,17 @@ struct DeviceGroupEditorView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 HStack {
-                    Text(group == nil ? "機器グループを作る" : "機器グループを編集")
+                    Text(group == nil ? L("group.create") : L("group.edit"))
                         .font(.system(size: 26, weight: .semibold, design: .rounded))
                         .foregroundStyle(YuiTheme.fg)
                     Spacer()
-                    Button("閉じる") { dismiss() }.foregroundStyle(YuiTheme.accent)
+                    Button(L("common.close")) { dismiss() }.foregroundStyle(YuiTheme.accent)
                         .disabled(session.busy)
                 }
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("グループ名").font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
-                        TextField("例：換気扇", text: $draft.name)
+                        Text(L("group.nameLabel")).font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
+                        TextField(L("group.namePlaceholder"), text: $draft.name)
                             .textFieldStyle(.plain)
                             .focused($focusedField, equals: .name)
                             .font(.system(size: 17))
@@ -41,11 +41,11 @@ struct DeviceGroupEditorView: View {
                             .frame(minHeight: 44)
                             .background(YuiTheme.bg, in: RoundedRectangle(cornerRadius: 12))
                             .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(focusedField == .name ? YuiTheme.accent : YuiTheme.border, lineWidth: 1) }
-                            .accessibilityLabel("グループ名")
+                            .accessibilityLabel(L("group.nameLabel"))
                             .accessibilityIdentifier("device-group-name")
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("連続操作を止める時間")
+                        Text(L("group.lockMinutesLabel"))
                             .font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
                         HStack(spacing: 10) {
                             TextField("10", text: $draft.lockMinutes)
@@ -58,12 +58,12 @@ struct DeviceGroupEditorView: View {
                                 .frame(minHeight: 44)
                                 .background(YuiTheme.bg, in: RoundedRectangle(cornerRadius: 12))
                                 .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(focusedField == .minutes ? YuiTheme.accent : YuiTheme.border, lineWidth: 1) }
-                                .accessibilityLabel("連続操作を止める時間（分）")
+                                .accessibilityLabel(L("group.lockMinutesLabel"))
                                 .accessibilityIdentifier("device-group-minutes")
-                            Text("分").font(.system(size: 15))
+                            Text(L("auto.minute")).font(.system(size: 15))
                             Spacer()
                         }
-                        Text("1〜1440分。60分で1時間です。")
+                        Text(L("group.lockMinutesHelp"))
                             .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                     }
                 }
@@ -72,22 +72,22 @@ struct DeviceGroupEditorView: View {
                 .background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 21))
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("まとめる機器").font(.system(size: 20, weight: .semibold)).foregroundStyle(YuiTheme.fg)
+                    Text(L("group.devicesLabel")).font(.system(size: 20, weight: .semibold)).foregroundStyle(YuiTheme.fg)
                     ForEach(devices) { device in
-                        deviceChoice(id: device.id, name: device.name, detail: otherGroup(device.id).map { "「\($0.name)」に入っています" } ?? device.room,
+                        deviceChoice(id: device.id, name: device.name, detail: otherGroup(device.id).map { L("group.inOtherGroup", ["name": $0.name]) } ?? device.room,
                                      unavailable: otherGroup(device.id) != nil)
                     }
                     ForEach(missing, id: \.self) { id in
-                        deviceChoice(id: id, name: "見つからない機器", detail: "\(id) · 選択を外すまで設定に残ります", unavailable: false)
+                        deviceChoice(id: id, name: L("group.missingDevice"), detail: L("group.missingDeviceNote", ["id": id]), unavailable: false)
                     }
                     if devices.isEmpty && missing.isEmpty {
-                        Text("機器を接続すると選べます").font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
+                        Text(L("group.connectFirst")).font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
                     }
                     if draft.deviceIds.isEmpty {
-                        Text("機器を1つ以上選んでください").font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
+                        Text(L("group.errDevices")).font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                     }
                 }
-                Text("グループのどれかを動かすと、設定した時間は自動操作を止めます。手操作・場面・Alexaは使えますが、停止時間を数え直します。止めた最後の操作は、時間が明けても条件が成立していれば送られます。")
+                Text(L("group.explanation"))
                     .font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
                 if attemptedSave, let issue = draft.validationIssue {
                     Text(issue.message).font(.system(size: 13)).foregroundStyle(YuiTheme.warning)
@@ -111,7 +111,7 @@ struct DeviceGroupEditorView: View {
                     focusedField = nil
                     Task { if await session.saveDeviceGroup(group, draft: draft) { dismiss() } }
                 } label: {
-                    Text(session.busy ? "保存中…" : "機器グループを保存")
+                    Text(session.busy ? L("common.saving") : L("group.save"))
                         .font(.system(size: 16, weight: .semibold)).foregroundStyle(YuiTheme.bg)
                         .frame(maxWidth: .infinity, minHeight: 55)
                         .background(YuiTheme.accent, in: RoundedRectangle(cornerRadius: 17))
@@ -122,7 +122,7 @@ struct DeviceGroupEditorView: View {
                 .accessibilityIdentifier("device-group-save")
                 if group != nil {
                     Button(role: .destructive) { confirmRemove = true } label: {
-                        Label("この機器グループを削除", systemImage: "trash")
+                        Label(L("group.delete"), systemImage: "trash")
                             .font(.system(size: 13)).foregroundStyle(YuiTheme.warning)
                             .frame(maxWidth: .infinity, minHeight: 45)
                     }
@@ -135,13 +135,13 @@ struct DeviceGroupEditorView: View {
         }
         .background(YuiTheme.bg.ignoresSafeArea())
         .interactiveDismissDisabled(session.busy)
-        .confirmationDialog("機器グループを削除しますか", isPresented: $confirmRemove) {
-            Button("削除", role: .destructive) {
+        .confirmationDialog(L("group.deleteConfirm"), isPresented: $confirmRemove) {
+            Button(L("common.delete"), role: .destructive) {
                 guard let group else { return }
                 Task { if await session.removeDeviceGroup(group) { dismiss() } }
             }
         } message: {
-            Text("グループの設定と待機中の自動操作を削除します。機器は削除されません。")
+            Text(L("group.deleteBody"))
         }
     }
 
@@ -168,7 +168,8 @@ struct DeviceGroupEditorView: View {
         }
         .buttonStyle(.plain)
         .disabled(unavailable || session.busy)
-        .accessibilityLabel("\(name)、\(selected ? "選択中" : "未選択")、\(detail)")
+        .accessibilityLabel("\(name), \(detail)")
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("device-group-device-\(id)")
     }
 }

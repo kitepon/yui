@@ -27,7 +27,7 @@ struct DeviceActionEditor: View {
                 }
             } label: {
                 HStack {
-                    Text(device.map { "\($0.room) · \($0.name)" } ?? "既存の条件")
+                    Text(device.map { "\($0.room) · \($0.name)" } ?? L("auto.existingCondition"))
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(YuiTheme.fg)
                     Spacer()
@@ -38,15 +38,15 @@ struct DeviceActionEditor: View {
             }
 
             if device == nil {
-                Text(isAutomation ? "機器を選んでください。" : "既存の条件を保ったまま保存します。機器を選ぶと個別操作に変わります。")
+                Text(isAutomation ? L("auto.chooseDevice") : L("auto.keepExistingNote"))
                     .font(.system(size: 12))
                     .foregroundStyle(YuiTheme.muted)
             } else if let device {
                 if device.isMomentary {
-                    Label("押す", systemImage: "hand.tap")
+                    Label(L("device.actionPress"), systemImage: "hand.tap")
                         .foregroundStyle(YuiTheme.accent)
                 } else if device.kind != "curtain" {
-                    Toggle("電源", isOn: Binding(
+                    Toggle(L("device.power"), isOn: Binding(
                         get: { draft.patch.on ?? device.on ?? true },
                         set: { draft.patch.on = $0 }
                     ))
@@ -55,19 +55,19 @@ struct DeviceActionEditor: View {
                 }
 
                 if device.kind == "light" {
-                    slider("明るさ", value: Binding(
+                    slider(L("device.brightness"), value: Binding(
                         get: { draft.patch.brightness ?? device.brightness ?? 80 },
                         set: { draft.patch.brightness = $0 }
                     ), range: 1...100, unit: "%")
                 }
                 if device.kind == "curtain" {
                     HStack(spacing: 8) {
-                        Button("閉める") { draft.patch.position = 0; draft.patch.on = false }
-                        Button("開ける") { draft.patch.position = 100; draft.patch.on = true }
+                        Button(L("device.actionClose")) { draft.patch.position = 0; draft.patch.on = false }
+                        Button(L("device.actionOpen")) { draft.patch.position = 100; draft.patch.on = true }
                     }
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(YuiTheme.accent)
-                    slider("開き具合", value: Binding(
+                    slider(L("device.opening"), value: Binding(
                         get: { draft.patch.position ?? device.position ?? 0 },
                         set: { draft.patch.position = $0; draft.patch.on = $0 > 0 }
                     ), range: 0...100, unit: "%")
@@ -76,7 +76,7 @@ struct DeviceActionEditor: View {
                     acFields(device)
                 }
                 if isAutomation {
-                    Toggle("連続では動かさない", isOn: $draft.skipContinuous)
+                    Toggle(L("auto.skipConsecutive"), isOn: $draft.skipContinuous)
                         .tint(YuiTheme.accent)
                         .foregroundStyle(YuiTheme.fg)
                 }
@@ -95,7 +95,7 @@ struct DeviceActionEditor: View {
                     Button(modeLabel(value)) { draft.patch.mode = value }
                 }
             } label: {
-                settingRow("運転", value: modeLabel(mode))
+                settingRow(L("device.operation"), value: modeLabel(mode))
             }
             if !temps.isEmpty {
                 Menu {
@@ -103,7 +103,7 @@ struct DeviceActionEditor: View {
                         Button(String(format: "%.0f°", value)) { draft.patch.targetTemp = value }
                     }
                 } label: {
-                    settingRow("設定温度", value: String(format: "%.0f°", draft.patch.targetTemp ?? device.targetTemp ?? temps[0]))
+                    settingRow(L("device.targetTemp"), value: String(format: "%.0f°", draft.patch.targetTemp ?? device.targetTemp ?? temps[0]))
                 }
             }
             if mode == "dry" || mode == "humidify" {
@@ -111,21 +111,21 @@ struct DeviceActionEditor: View {
                 if device.targetHumidity != nil || device.connector == "daikin" || mode == "humidify" && device.acModes?["humidify"] != nil {
                     Menu {
                         ForEach(choices, id: \.self) { value in
-                            Button(value == 0 ? "連続" : "\(value)%") { draft.patch.targetHumidity = Double(value) }
+                            Button(value == 0 ? L("device.continuous") : "\(value)%") { draft.patch.targetHumidity = Double(value) }
                         }
                     } label: {
                         let humidity = Int(draft.patch.targetHumidity ?? device.targetHumidity ?? 50)
-                        settingRow("目標湿度", value: humidity == 0 ? "連続" : "\(humidity)%")
+                        settingRow(L("device.targetHumidity"), value: humidity == 0 ? L("device.continuous") : "\(humidity)%")
                     }
                 }
             }
             if ["auto", "cool", "heat", "fan"].contains(mode) && (device.fanSpeed != nil || device.connector == "daikin") {
                 Menu {
                     ForEach(["auto", "quiet", "1", "2", "3", "4", "5"], id: \.self) { value in
-                        Button(value == "auto" ? "自動" : value == "quiet" ? "静音" : value) { draft.patch.fanSpeed = value }
+                        Button(fanSpeedLabel(value)) { draft.patch.fanSpeed = value }
                     }
                 } label: {
-                    settingRow("風量", value: draft.patch.fanSpeed ?? device.fanSpeed ?? "自動")
+                    settingRow(L("device.fanSpeed"), value: fanSpeedLabel(draft.patch.fanSpeed ?? device.fanSpeed ?? "auto"))
                 }
             }
             if ["auto", "cool", "heat", "fan", "dry"].contains(mode) && (device.fanSwing != nil || device.connector == "daikin") {
@@ -134,7 +134,7 @@ struct DeviceActionEditor: View {
                         Button(swingLabel(value)) { draft.patch.fanSwing = value }
                     }
                 } label: {
-                    settingRow("風向", value: swingLabel(draft.patch.fanSwing ?? device.fanSwing ?? "auto"))
+                    settingRow(L("device.windDirection"), value: swingLabel(draft.patch.fanSwing ?? device.fanSwing ?? "auto"))
                 }
             }
         }
@@ -164,10 +164,14 @@ struct DeviceActionEditor: View {
     }
 
     private func modeLabel(_ mode: String) -> String {
-        ["cool": "冷房", "heat": "暖房", "dry": "除湿", "humidify": "加湿", "fan": "送風", "auto": "自動"][mode] ?? mode
+        ["cool": L("device.modeCool"), "heat": L("device.modeHeat"), "dry": L("device.modeDry"), "humidify": L("device.modeHumidify"), "fan": L("device.modeFan"), "auto": L("common.auto")][mode] ?? mode
+    }
+
+    private func fanSpeedLabel(_ value: String) -> String {
+        ["auto": L("common.auto"), "quiet": L("device.quiet")][value] ?? value
     }
 
     private func swingLabel(_ value: String) -> String {
-        ["auto": "自動", "off": "固定", "vertical": "上下", "horizontal": "左右", "both": "上下左右"][value] ?? value
+        ["auto": L("common.auto"), "off": L("device.dirFixed"), "vertical": L("device.dirVertical"), "horizontal": L("device.dirHorizontal"), "both": L("device.dirBoth")][value] ?? value
     }
 }

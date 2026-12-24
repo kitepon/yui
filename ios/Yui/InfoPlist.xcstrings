@@ -1,0 +1,795 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yui"
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আপনার বাড়িতে নতুন ডিভাইস যোগ করার সময় অন্য ডিভাইসে দেখানো QR কোড স্ক্যান করতে ব্যবহৃত হয়।"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S'utilitza per escanejar el codi QR que es mostra en un altre dispositiu quan l'afegeixes a la teva llar."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Používá se k naskenování QR kódu na jiném zařízení při jeho přidávání do vaší domácnosti."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruges til at scanne QR-koden på en anden enhed, når du tilføjer den til dit hjem."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird verwendet, um beim Hinzufügen zu deinem Zuhause den QR-Code auf einem anderen Gerät zu scannen."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Χρησιμοποιείται για τη σάρωση του κωδικού QR που εμφανίζεται σε άλλη συσκευή κατά την προσθήκη της στο σπίτι σας."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used to scan the QR code shown on another device when adding it to your home."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se usa para escanear el código QR que aparece en otro dispositivo al agregarlo a tu casa."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se usa para leer el código QR mostrado en otro dispositivo al añadirlo a tu hogar."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käytetään toisessa laitteessa näkyvän QR-koodin lukemiseen, kun lisäät laitteen kotiisi."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisé pour numériser le code QR affiché sur un autre appareil lors de son ajout à votre maison."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisé pour scanner le QR code affiché sur un autre appareil lors de son ajout au logement."
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારા ઘરમાં નવું ઉપકરણ ઉમેરતી વખતે બીજા ઉપકરણ પર દેખાતો QR કોડ સ્કેન કરવા માટે વપરાય છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपने घर में नया उपकरण जोड़ते समय दूसरे उपकरण पर दिखने वाला QR कोड स्कैन करने के लिए उपयोग होता है।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koristi se za skeniranje QR koda prikazanog na drugom uređaju prilikom dodavanja u vaš dom."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Másik eszköz hozzáadásakor az azon megjelenő QR-kód beolvasására szolgál."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digunakan untuk memindai kode QR yang ditampilkan di perangkat lain saat menambahkannya ke rumah Anda."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilizzato per scansionare il codice QR mostrato su un altro dispositivo quando lo aggiungi alla tua casa."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別の端末を追加するとき、相手の端末に出ているQRコードを読み取るために使います。"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ನಿಮ್ಮ ಮನೆಗೆ ಸೇರಿಸುವಾಗ ಇನ್ನೊಂದು ಸಾಧನದಲ್ಲಿ ತೋರಿಸಲಾದ QR ಕೋಡ್ ಅನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಬಳಸಲಾಗುತ್ತದೆ."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈에 기기를 추가할 때 다른 기기에 표시된 QR 코드를 스캔하는 데 사용됩니다."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "നിങ്ങളുടെ വീട്ടിലേക്ക് ചേർക്കുമ്പോൾ മറ്റൊരു ഉപകരണത്തിൽ കാണിക്കുന്ന QR കോഡ് സ്കാൻ ചെയ്യാൻ ഉപയോഗിക്കുന്നു."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तुमच्या घरात नवीन उपकरण जोडताना दुसऱ्या उपकरणावर दिसणारा QR कोड स्कॅन करण्यासाठी वापरले जाते."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digunakan untuk mengimbas kod QR yang dipaparkan pada peranti lain apabila menambahkannya ke rumah anda."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brukes til å skanne QR-koden som vises på en annen enhet når du legger den til i hjemmet ditt."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wordt gebruikt om de QR-code op een ander apparaat te scannen wanneer je het aan je woning toevoegt."
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ਆਪਣੇ ਘਰ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰਨ ਵੇਲੇ ਕਿਸੇ ਹੋਰ ਡਿਵਾਈਸ 'ਤੇ ਦਿਖਾਏ ਗਏ QR ਕੋਡ ਨੂੰ ਸਕੈਨ ਕਰਨ ਲਈ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ।"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Służy do skanowania kodu QR wyświetlanego na innym urządzeniu podczas dodawania go do domu."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usado para escanear o código QR exibido em outro dispositivo ao adicioná-lo à sua casa."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilizado para ler o código QR apresentado noutro dispositivo ao adicioná-lo à sua casa."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folosit pentru a scana codul QR afișat pe un alt dispozitiv când îl adăugați în casă."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Используется для сканирования QR-кода на другом устройстве при добавлении его в ваш дом."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Používa sa na naskenovanie QR kódu na inom zariadení pri jeho pridávaní do vašej domácnosti."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uporablja se za branje QR kode na drugi napravi pri dodajanju v vaš dom."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Används för att skanna QR-koden som visas på en annan enhet när du lägger till den i ditt hem."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "உங்கள் வீட்டில் புதிய சாதனத்தைச் சேர்க்கும்போது மற்றொரு சாதனத்தில் காட்டப்படும் QR குறியீட்டை ஸ்கேன் செய்யப் பயன்படுகிறது."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "మీ ఇంట్లో కొత్త పరికరాన్ని జోడించేటప్పుడు మరొక పరికరంలో చూపిన QR కోడ్‌ను స్కాన్ చేయడానికి ఉపయోగించబడుతుంది."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้เพื่อสแกนรหัส QR ที่แสดงบนอุปกรณ์อื่นเมื่อเพิ่มอุปกรณ์เข้าสู่บ้านของคุณ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evinize eklerken başka bir cihazda gösterilen QR kodunu taramak için kullanılır."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Використовується для сканування QR-коду на іншому пристрої під час його додавання до вашого дому."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng để quét mã QR hiển thị trên thiết bị khác khi thêm thiết bị đó vào nhà của bạn."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用于在添加新设备到家中时扫描另一台设备上显示的 QR 码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用於將裝置加入家庭時，掃描另一部裝置上顯示的 QR 條碼。"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "একই লোকাল নেটওয়ার্কে থাকা অন্য ডিভাইসের সাথে পেয়ারিং নিশ্চিত করতে ব্যবহৃত হয়।"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S'utilitza per confirmar l'emparellament amb un altre dispositiu a la mateixa xarxa local."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Používá se k potvrzení párování s dalším zařízením ve stejné místní síti."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruges til at bekræfte enhedsparring med en anden enhed på det samme lokale netværk."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird verwendet, um die Gerätekopplung mit einem anderen Gerät im selben lokalen Netzwerk zu bestätigen."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Χρησιμοποιείται για την επιβεβαίωση σύζευξης με άλλη συσκευή στο ίδιο τοπικό δίκτυο."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used to confirm device pairing with another device on the same local network."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se usa para confirmar el emparejamiento con otro dispositivo en la misma red local."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se usa para confirmar la vinculación con otro dispositivo en la misma red local."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Käytetään laiteparin muodostuksen vahvistamiseen toisen samassa lähiverkossa olevan laitteen kanssa."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisé pour confirmer le jumelage avec un autre appareil sur le même réseau local."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisé pour confirmer l'association avec un autre appareil sur le même réseau local."
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "એક જ સ્થાનિક નેટવર્ક પરના અન્ય ઉપકરણ સાથે પેરિંગની પુષ્ટિ કરવા માટે વપરાય છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक ही स्थानीय नेटवर्क पर मौजूद दूसरे उपकरण के साथ पेयरिंग की पुष्टि के लिए उपयोग होता है।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koristi se za potvrdu uparivanja s drugim uređajem na istoj lokalnoj mreži."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Az azonos helyi hálózaton lévő másik eszközzel történő párosítás megerősítésére szolgál."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digunakan untuk mengonfirmasi pemasangan perangkat dengan perangkat lain di jaringan lokal yang sama."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilizzato per confermare l'abbinamento con un altro dispositivo sulla stessa rete locale."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じネットワークにある別の端末と、参加の確認をするために使います。"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ಅದೇ ಸ್ಥಳೀಯ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿರುವ ಇನ್ನೊಂದು ಸಾಧನದೊಂದಿಗೆ ಜೋಡಣೆಯನ್ನು ದೃಢೀಕರಿಸಲು ಬಳಸಲಾಗುತ್ತದೆ."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "같은 로컬 네트워크에 있는 다른 기기와 페어링을 확인하는 데 사용됩니다."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "അതേ പ്രാദേശിക നെറ്റ്‌വർക്കിലുള്ള മറ്റൊരു ഉപകരണവുമായുള്ള പെയറിംഗ് സ്ഥിരീകരിക്കാൻ ഉപയോഗിക്കുന്നു."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "त्याच स्थानिक नेटवर्कवरील दुसऱ्या उपकरणाशी पेअरिंगची पुष्टी करण्यासाठी वापरले जाते."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digunakan untuk mengesahkan gandingan peranti dengan peranti lain pada rangkaian tempatan yang sama."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brukes til å bekrefte enhetsparing med en annen enhet på det samme lokale nettverket."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wordt gebruikt om apparaatkoppeling met een ander apparaat op hetzelfde lokale netwerk te bevestigen."
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ਇਸੇ ਲੋਕਲ ਨੈੱਟਵਰਕ 'ਤੇ ਕਿਸੇ ਹੋਰ ਡਿਵਾਈਸ ਨਾਲ ਪੇਅਰਿੰਗ ਦੀ ਪੁਸ਼ਟੀ ਕਰਨ ਲਈ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ।"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Służy do potwierdzania parowania urządzeń z innym urządzeniem w tej samej sieci lokalnej."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usado para confirmar o pareamento com outro dispositivo na mesma rede local."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilizado para confirmar o emparelhamento com outro dispositivo na mesma rede local."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folosit pentru a confirma asocierea cu un alt dispozitiv din aceeași rețea locală."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Используется для подтверждения сопряжения с другим устройством в той же локальной сети."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Používa sa na potvrdenie párovania s iným zariadením v rovnakej lokálnej sieti."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uporablja se za potrditev seznanjanja z drugo napravo v istem lokalnem omrežju."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Används för att bekräfta enhetsparning med en annan enhet på samma lokala nätverk."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "அதே உள்ளூர் பிணையத்தில் உள்ள மற்றொரு சாதனத்துடன் இணைப்பை உறுதிப்படுத்தப் பயன்படுகிறது."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "అదే లోకల్ నెట్‌వర్క్‌లోని మరొక పరికరంతో జత చేయడాన్ని నిర్ధారించడానికి ఉపయోగించబడుతుంది."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้เพื่อยืนยันการจับคู่อุปกรณ์กับอุปกรณ์อื่นบนเครือข่ายท้องถิ่นเดียวกัน"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aynı yerel ağdaki başka bir cihazla eşleşmeyi doğrulamak için kullanılır."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Використовується для підтвердження сполучення з іншим пристроєм у тій самій локальній мережі."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng để xác nhận ghép nối thiết bị với một thiết bị khác trên cùng mạng cục bộ."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用于在同一个局域网内与另一台设备确认配对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用於與同一個區域網路上的另一部裝置確認配對。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

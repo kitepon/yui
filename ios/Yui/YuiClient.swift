@@ -165,7 +165,7 @@ struct YuiClient {
         path: String, method: String, body: [String: Any]? = nil, headers: [String: String] = [:]
     ) async throws -> (Data, HTTPURLResponse?) {
         guard let url = URL(string: origin.absoluteString + path) else {
-            throw YuiError.message("URL が不正です")
+            throw YuiError.message(L("error.invalidUrl"))
         }
         let bytes = try body.map { try JSONSerialization.data(withJSONObject: $0) } ?? Data()
         for attempt in 0..<2 {
@@ -199,7 +199,7 @@ struct YuiClient {
     private func decode<T: Decodable>(_ data: Data, _ code: Int) throws -> T {
         if code == 401 {
             // A second time_off after the one re-sign is a clock error, not a lost key.
-            if ServerWords.code(data) == "time_off" { throw YuiError.message(ServerWords.ja["time_off"]!) }
+            if ServerWords.code(data) == "time_off" { throw YuiError.message(ServerWords.known["time_off"]!) }
             throw YuiError.unauthorized
         }
         if code >= 400 { throw YuiError.message(ServerWords.words(data)) }
@@ -220,27 +220,27 @@ struct LinkCode: Decodable {
 private struct PaidUntilResponse: Decodable { let paidUntil: Int64? }
 private struct ClaimWindow: Decodable { let open: Bool }
 
-/// F12: the server's machine codes (docs/hosted-apps.md) in plain Japanese. Any other code, or a body without one, gets the fallback; raw server text never shows.
+/// F12: the server's machine codes (docs/hosted-apps.md) in the app's language. Any other code, or a body without one, gets the fallback; raw server text never shows.
 enum ServerWords {
-    static let fallback = "うまくいきませんでした。少し待ってから、もう一度お試しください"
-    static let ja: [String: String] = [
-        "unauthorized": "この端末は家に参加していません。始めるか、別の端末から参加してください",
-        "time_off": "端末の時計がずれています。日付と時刻の設定を確かめてください",
-        "claim_proof_invalid": "以前のログインを確認できませんでした。もう一度お試しください",
-        "claim_window_closed": "以前の結からの引き継ぎの受付は終わりました",
-        "no_legacy_home": "引き継げる以前の家が見つかりません",
-        "entry_has_home": "この家ではすでに使い始めているため、以前の家を引き継げません",
-        "claim_verifier_unavailable": "以前のログインを今は確認できません。少し待ってから、もう一度お試しください",
-        "bad_date": "契約の日付を受け付けられませんでした。契約状態を更新してください",
-        "date_too_far_ahead": "契約の日付が先すぎます。端末の日付と時刻を確かめてください",
-        "too_many_codes": "コードを作りすぎています。しばらくしてからやり直してください",
-        "bad_request": "送った内容を受け付けられませんでした。入力を確かめて、もう一度お試しください",
-        "read_only": "契約が確認できないため、家は見るだけになっています。契約状態を確かめてください",
-        "server_error": "結のサーバーで問題が起きました。少し待ってから、もう一度お試しください",
+    static let fallback = L("error.generic")
+    static let known: [String: String] = [
+        "unauthorized": L("error.unauthorized"),
+        "time_off": L("error.timeOff"),
+        "claim_proof_invalid": L("error.claimInvalid"),
+        "claim_window_closed": L("error.claimEnded"),
+        "no_legacy_home": L("error.claimNotFound"),
+        "entry_has_home": L("error.claimAlreadyStarted"),
+        "claim_verifier_unavailable": L("error.claimUnavailable"),
+        "bad_date": L("error.paidDateInvalid"),
+        "date_too_far_ahead": L("error.paidDateTooFar"),
+        "too_many_codes": L("error.rateLimited"),
+        "bad_request": L("error.badRequest"),
+        "read_only": L("error.readOnly"),
+        "server_error": L("error.server"),
     ]
 
     static func code(_ body: Data) -> String? { (try? JSONDecoder().decode(APIError.self, from: body))?.error }
-    static func words(_ body: Data) -> String { code(body).flatMap { ja[$0] } ?? fallback }
+    static func words(_ body: Data) -> String { code(body).flatMap { known[$0] } ?? fallback }
 }
 private struct DeletedResponse: Decodable { let deleted: Bool }
 
@@ -250,7 +250,7 @@ enum YuiError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .message(let text): return text
-        case .unauthorized: return "この端末は家に参加していません。始めるか、別の端末から参加してください"
+        case .unauthorized: return L("error.unauthorized")
         }
     }
 }

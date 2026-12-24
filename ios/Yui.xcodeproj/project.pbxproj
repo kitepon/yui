@@ -13,6 +13,7 @@
 		1FE9117EE811F3608F420D73 /* DeviceDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61E1A18ED7FFD2F2A66A753A /* DeviceDetailView.swift */; };
 		249B95B8B8677E8828DF889B /* YuiClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B39069B3E3CEC2C69C7A7C /* YuiClient.swift */; };
 		2B6782FF35335C456230B0B7 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 670AF44B343B14DEBCB6D731 /* LoginView.swift */; };
+		33E4B59A5E49ED02CD09A012 /* alexa-skill.json in Resources */ = {isa = PBXBuildFile; fileRef = 6D497DFF95F798420D74B888 /* alexa-skill.json */; };
 		3A0CAD2FFA118570598DD1CE /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2981A0E63D79A4D16EBE0BAA /* RootView.swift */; };
 		3BA97862956E8E2D53BC38BE /* AutomationEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4288D7327FF06DEFCF6631D /* AutomationEditorView.swift */; };
 		3CECECE0844B4B3C287D1B18 /* AnalysisPlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62AEB133F7948548E3DF1105 /* AnalysisPlot.swift */; };
@@ -22,15 +23,17 @@
 		63588C117195B3CE5EF2F3E9 /* YuiHomeRefreshTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1270AEFDE0BA89A1223BFAD4 /* YuiHomeRefreshTests.swift */; };
 		669613B98EED345CD697D8A6 /* YuiAutomationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0C80DC82BDD920300F53AE1 /* YuiAutomationTests.swift */; };
 		67825A50FA8C4065B1EBC628 /* ClaimView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 894E9E7B7DA6963DE7EC389F /* ClaimView.swift */; };
-		690FCACA029FE0A827513F84 /* alexa-skill.json in Resources */ = {isa = PBXBuildFile; fileRef = 2768CF743AFBA6C78F9AAF4B /* alexa-skill.json */; };
 		6C8BE160DA527E08122C17E7 /* RoomManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2C2059C29FA3F0308B879BB /* RoomManagementView.swift */; };
+		6CC090426026F438AC1BD03B /* app-messages in Resources */ = {isa = PBXBuildFile; fileRef = 7DF3B34189E865961811049B /* app-messages */; };
 		6CF88BFBDE07E1CAF6A0906F /* Hosted.swift in Sources */ = {isa = PBXBuildFile; fileRef = D975FC6239D89D6272ECD38E /* Hosted.swift */; };
 		6D2C55949753D45E20E2D6A0 /* JoinViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29D7F2EACE55A8C3F5A204DB /* JoinViews.swift */; };
 		6D8BF62B0E3EB69FEDDB28BA /* DeviceGroupDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE4F4C05F57011E0481FC3CC /* DeviceGroupDraft.swift */; };
 		72A8FEA3A734DA1BFA6F1A71 /* LoginBilling in Frameworks */ = {isa = PBXBuildFile; productRef = 677B4C2F88DF0D7CFE28863F /* LoginBilling */; };
+		798B7AE6D3AB75DAE55D18C9 /* AppStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A668E5D27286167CA182E63B /* AppStrings.swift */; };
 		7B17D20E7B219D0CA03770AA /* YuiOfflineWordsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD7089568F044FDEE1348772 /* YuiOfflineWordsTests.swift */; };
 		7E0C02564F319AC474B5B2B3 /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7272E0DA36B90E4C7172ECE5 /* AnalysisView.swift */; };
 		7FA75EE5D2FA507250356A00 /* YuiBillingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C52CE3E9FE17438C3F61048 /* YuiBillingTests.swift */; };
+		8696084BDD155D1F3B7E5A10 /* YuiLocaleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4EC75B1142A99C9AFB15B70 /* YuiLocaleTests.swift */; };
 		8F83260E6F560EBCF40957E7 /* YuiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50400412CEFFD51B5BC7D8EE /* YuiApp.swift */; };
 		9101F37DCFBE713DE6C39E39 /* VisualPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89AD71F2AF73612B977F2CC1 /* VisualPreview.swift */; };
 		99BD7746C2277352FD6AEF31 /* ScenesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 077672F56CC8346B91EC670D /* ScenesView.swift */; };
@@ -45,6 +48,7 @@
 		D1FA8C157CE899B016630915 /* SceneEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD5D8655E0BB39CAC86CDFF5 /* SceneEditorView.swift */; };
 		D87070E5AD02F25AF947EB4B /* DeviceActionDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D9B701B7A90ECB310633C70 /* DeviceActionDraft.swift */; };
 		E3E5BA36150D37B3370FA2AA /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D60D12689F93763BBBF3345E /* SessionStore.swift */; };
+		EFB32BC5D7FD5A77BD38D4CE /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 81A1F4DDA481011F01215883 /* InfoPlist.xcstrings */; };
 		F4DBBCEA926AB4093BC3E58A /* AlexaSkill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5087F606F0BFC5FD983C458F /* AlexaSkill.swift */; };
 		FD67BD3552CD6671F1778EDD /* Yui.storekit in Resources */ = {isa = PBXBuildFile; fileRef = AFCF836AAD938F7F8497F33D /* Yui.storekit */; };
 /* End PBXBuildFile section */
@@ -64,7 +68,6 @@
 		077672F56CC8346B91EC670D /* ScenesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenesView.swift; sourceTree = "<group>"; };
 		1270AEFDE0BA89A1223BFAD4 /* YuiHomeRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YuiHomeRefreshTests.swift; sourceTree = "<group>"; };
 		24FBCA5AB5822FD167D77B24 /* Yui.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Yui.entitlements; sourceTree = "<group>"; };
-		2768CF743AFBA6C78F9AAF4B /* alexa-skill.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "alexa-skill.json"; sourceTree = "<group>"; };
 		2981A0E63D79A4D16EBE0BAA /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		29D7F2EACE55A8C3F5A204DB /* JoinViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinViews.swift; sourceTree = "<group>"; };
 		34B39069B3E3CEC2C69C7A7C /* YuiClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YuiClient.swift; sourceTree = "<group>"; };
@@ -77,15 +80,19 @@
 		61E1A18ED7FFD2F2A66A753A /* DeviceDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceDetailView.swift; sourceTree = "<group>"; };
 		62AEB133F7948548E3DF1105 /* AnalysisPlot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisPlot.swift; sourceTree = "<group>"; };
 		670AF44B343B14DEBCB6D731 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		6D497DFF95F798420D74B888 /* alexa-skill.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "alexa-skill.json"; sourceTree = "<group>"; };
 		7272E0DA36B90E4C7172ECE5 /* AnalysisView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisView.swift; sourceTree = "<group>"; };
 		729E834245DED0CF1B4E9032 /* MainTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabs.swift; sourceTree = "<group>"; };
+		7DF3B34189E865961811049B /* app-messages */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "app-messages"; path = "../i18n/app-messages"; sourceTree = SOURCE_ROOT; };
 		7F189954AEF667BFE3C264B0 /* YuiHostedRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YuiHostedRulesTests.swift; sourceTree = "<group>"; };
+		81A1F4DDA481011F01215883 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		879A9FA71DEDFD5036C04FFC /* DeviceActionEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceActionEditor.swift; sourceTree = "<group>"; };
 		894E9E7B7DA6963DE7EC389F /* ClaimView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaimView.swift; sourceTree = "<group>"; };
 		89AD71F2AF73612B977F2CC1 /* VisualPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualPreview.swift; sourceTree = "<group>"; };
 		920858F0D3DE8419DB11F936 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		9C52CE3E9FE17438C3F61048 /* YuiBillingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YuiBillingTests.swift; sourceTree = "<group>"; };
 		A2C2059C29FA3F0308B879BB /* RoomManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomManagementView.swift; sourceTree = "<group>"; };
+		A668E5D27286167CA182E63B /* AppStrings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStrings.swift; sourceTree = "<group>"; };
 		A74B3CCAE0BD9C24CE02C23C /* AppleSignInButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSignInButton.swift; sourceTree = "<group>"; };
 		AE4F4C05F57011E0481FC3CC /* DeviceGroupDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceGroupDraft.swift; sourceTree = "<group>"; };
 		AFCF836AAD938F7F8497F33D /* Yui.storekit */ = {isa = PBXFileReference; path = Yui.storekit; sourceTree = "<group>"; };
@@ -101,6 +108,7 @@
 		E93DDEDD33A897D0BCCFB6F5 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		EE1BB3E8356695DF7DA421B3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F4288D7327FF06DEFCF6631D /* AutomationEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationEditorView.swift; sourceTree = "<group>"; };
+		F4EC75B1142A99C9AFB15B70 /* YuiLocaleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YuiLocaleTests.swift; sourceTree = "<group>"; };
 		F553E8EC520849F169D89C6A /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		FD7089568F044FDEE1348772 /* YuiOfflineWordsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YuiOfflineWordsTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -117,31 +125,48 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		03D51624E5006512C7C88ADA /* lib */ = {
-			isa = PBXGroup;
-			children = (
-				2768CF743AFBA6C78F9AAF4B /* alexa-skill.json */,
-			);
-			path = lib;
-			sourceTree = "<group>";
-		};
 		0A83C40E4DDF0507822E3118 = {
 			isa = PBXGroup;
 			children = (
 				87C27E0D4ADDD6089559429D /* Yui */,
-				8233BD6AB256C70066053D72 /* yui-rc3 */,
+				1CC48F87F6932DDDCB7788AC /* yui-43 */,
 				FCDC5C9A32D1788BB1C57FC8 /* YuiTests */,
 				96E378055F38DE8BF191AB0C /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		8233BD6AB256C70066053D72 /* yui-rc3 */ = {
+		1CC48F87F6932DDDCB7788AC /* yui-43 */ = {
 			isa = PBXGroup;
 			children = (
-				CB4C081EF2F233D60EF26409 /* src */,
+				43ABFD596A644A92E87DBA4A /* i18n */,
+				42043A22A3FC20EB5FEEA600 /* src */,
 			);
-			name = "yui-rc3";
+			name = "yui-43";
 			path = ..;
+			sourceTree = "<group>";
+		};
+		2AB20554493E20BEBFDCC595 /* lib */ = {
+			isa = PBXGroup;
+			children = (
+				6D497DFF95F798420D74B888 /* alexa-skill.json */,
+			);
+			path = lib;
+			sourceTree = "<group>";
+		};
+		42043A22A3FC20EB5FEEA600 /* src */ = {
+			isa = PBXGroup;
+			children = (
+				2AB20554493E20BEBFDCC595 /* lib */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		43ABFD596A644A92E87DBA4A /* i18n */ = {
+			isa = PBXGroup;
+			children = (
+				7DF3B34189E865961811049B /* app-messages */,
+			);
+			path = i18n;
 			sourceTree = "<group>";
 		};
 		87C27E0D4ADDD6089559429D /* Yui */ = {
@@ -152,6 +177,7 @@
 				62AEB133F7948548E3DF1105 /* AnalysisPlot.swift */,
 				7272E0DA36B90E4C7172ECE5 /* AnalysisView.swift */,
 				A74B3CCAE0BD9C24CE02C23C /* AppleSignInButton.swift */,
+				A668E5D27286167CA182E63B /* AppStrings.swift */,
 				EE1BB3E8356695DF7DA421B3 /* Assets.xcassets */,
 				F4288D7327FF06DEFCF6631D /* AutomationEditorView.swift */,
 				894E9E7B7DA6963DE7EC389F /* ClaimView.swift */,
@@ -164,6 +190,7 @@
 				E31E8B800857AAE16AA60AD2 /* HomeView.swift */,
 				D975FC6239D89D6272ECD38E /* Hosted.swift */,
 				B322D79D0E6B3D87B60058C3 /* Info.plist */,
+				81A1F4DDA481011F01215883 /* InfoPlist.xcstrings */,
 				29D7F2EACE55A8C3F5A204DB /* JoinViews.swift */,
 				670AF44B343B14DEBCB6D731 /* LoginView.swift */,
 				729E834245DED0CF1B4E9032 /* MainTabs.swift */,
@@ -193,14 +220,6 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		CB4C081EF2F233D60EF26409 /* src */ = {
-			isa = PBXGroup;
-			children = (
-				03D51624E5006512C7C88ADA /* lib */,
-			);
-			path = src;
-			sourceTree = "<group>";
-		};
 		FCDC5C9A32D1788BB1C57FC8 /* YuiTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -210,6 +229,7 @@
 				5D99FCD2F8D1A2B4711F82EF /* YuiDeviceGroupTests.swift */,
 				1270AEFDE0BA89A1223BFAD4 /* YuiHomeRefreshTests.swift */,
 				7F189954AEF667BFE3C264B0 /* YuiHostedRulesTests.swift */,
+				F4EC75B1142A99C9AFB15B70 /* YuiLocaleTests.swift */,
 				FD7089568F044FDEE1348772 /* YuiOfflineWordsTests.swift */,
 			);
 			path = YuiTests;
@@ -276,11 +296,53 @@
 				};
 			};
 			buildConfigurationList = 130F39C2B65DCD736311B0B9 /* Build configuration list for PBXProject "Yui" */;
-			developmentRegion = ja;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				bn,
+				ca,
+				cs,
+				da,
+				de,
+				el,
+				en,
+				es,
+				"es-419",
+				fi,
+				fr,
+				"fr-CA",
+				gu,
+				hi,
+				hr,
+				hu,
+				id,
+				it,
 				ja,
+				kn,
+				ko,
+				ml,
+				mr,
+				ms,
+				nb,
+				nl,
+				pa,
+				pl,
+				"pt-BR",
+				"pt-PT",
+				ro,
+				ru,
+				sk,
+				sl,
+				sv,
+				ta,
+				te,
+				th,
+				tr,
+				uk,
+				vi,
+				"zh-Hans",
+				"zh-Hant",
 			);
 			mainGroup = 0A83C40E4DDF0507822E3118;
 			minimizedProjectReferenceProxies = 1;
@@ -304,7 +366,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				1CB53EE8A78B450D420DECD5 /* Assets.xcassets in Resources */,
-				690FCACA029FE0A827513F84 /* alexa-skill.json in Resources */,
+				EFB32BC5D7FD5A77BD38D4CE /* InfoPlist.xcstrings in Resources */,
+				33E4B59A5E49ED02CD09A012 /* alexa-skill.json in Resources */,
+				6CC090426026F438AC1BD03B /* app-messages in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -328,6 +392,7 @@
 				074260160F4AECD5333081C3 /* YuiDeviceGroupTests.swift in Sources */,
 				63588C117195B3CE5EF2F3E9 /* YuiHomeRefreshTests.swift in Sources */,
 				C2EAE8E6DDE23C1BD3DC7532 /* YuiHostedRulesTests.swift in Sources */,
+				8696084BDD155D1F3B7E5A10 /* YuiLocaleTests.swift in Sources */,
 				7B17D20E7B219D0CA03770AA /* YuiOfflineWordsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -340,6 +405,7 @@
 				B2B7B721A72A59EC50CF53E5 /* AnalysisChartCard.swift in Sources */,
 				3CECECE0844B4B3C287D1B18 /* AnalysisPlot.swift in Sources */,
 				7E0C02564F319AC474B5B2B3 /* AnalysisView.swift in Sources */,
+				798B7AE6D3AB75DAE55D18C9 /* AppStrings.swift in Sources */,
 				A9455C141867B203B55DD1EF /* AppleSignInButton.swift in Sources */,
 				3BA97862956E8E2D53BC38BE /* AutomationEditorView.swift in Sources */,
 				67825A50FA8C4065B1EBC628 /* ClaimView.swift in Sources */,
@@ -387,15 +453,15 @@
 				CODE_SIGN_ENTITLEMENTS = Yui/Yui.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 45;
-				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 46;
+				CURRENT_PROJECT_VERSION = 47;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 48;
 				DEVELOPMENT_TEAM = TPWX489GV4;
 				INFOPLIST_FILE = Yui/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kitepon.yuihome;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -437,8 +503,8 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 45;
-				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 46;
+				CURRENT_PROJECT_VERSION = 47;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 48;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
 				DEVELOPMENT_TEAM = TPWX489GV4;
@@ -456,13 +522,13 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "結";
+				INFOPLIST_KEY_CFBundleDisplayName = Yui;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kitepon.yuihome;
@@ -512,8 +578,8 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 45;
-				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 46;
+				CURRENT_PROJECT_VERSION = 47;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 48;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
 				DEVELOPMENT_TEAM = TPWX489GV4;
@@ -537,13 +603,13 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "結";
+				INFOPLIST_KEY_CFBundleDisplayName = Yui;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -606,15 +672,15 @@
 				CODE_SIGN_ENTITLEMENTS = Yui/Yui.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 45;
-				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 46;
+				CURRENT_PROJECT_VERSION = 47;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 48;
 				DEVELOPMENT_TEAM = TPWX489GV4;
 				INFOPLIST_FILE = Yui/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.7;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kitepon.yuihome;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
