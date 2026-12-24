@@ -3,7 +3,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DeviceControls } from "@/components/device-controls";
 import { useHome } from "@/lib/home/store";
-import { SENSOR_TICK_SECONDS } from "@/lib/home/control-tick";
 import {
   applyDevicePatch,
   fillVisibleDefaults,
@@ -27,6 +26,25 @@ import {
   sensorMetricsOf,
 } from "@/lib/home/types";
 
+import { useAppLocale } from "@/lib/i18n/app-locale";
+
+const METRIC_KEY: Record<string, string> = {
+  temperature: "metric.temperature",
+  humidity: "metric.humidity",
+  lux: "metric.illuminance",
+  outdoorTemperature: "metric.outdoorTemp",
+};
+
+const WEEKDAY_KEYS = [
+  "auto.weekdaySun",
+  "auto.weekdayMon",
+  "auto.weekdayTue",
+  "auto.weekdayWed",
+  "auto.weekdayThu",
+  "auto.weekdayFri",
+  "auto.weekdaySat",
+] as const;
+
 export function AutomationEditor({
   initial,
   onClose,
@@ -34,6 +52,7 @@ export function AutomationEditor({
   initial?: Automation | null;
   onClose: () => void;
 }) {
+  const { t } = useAppLocale();
   const devices = useHome((s) => s.devices);
   const scenes = useHome((s) => s.scenes);
   const addAutomation = useHome((s) => s.addAutomation);
@@ -71,7 +90,7 @@ export function AutomationEditor({
 
   function save() {
     if (!actions.length) {
-      toast.error("アクションを1つ以上入れてください");
+      toast.error(t("auto.errNeedAction"));
       return;
     }
     const nextTrigger = completeTrigger(trigger);
@@ -80,7 +99,7 @@ export function AutomationEditor({
     if (nextTrigger.type === "sensor" && !nextTrigger.deviceId) nextTrigger.deviceId = sensors[0]?.id;
     if (nextTrigger.type === "sensor" && nextTrigger.op === "between") {
       if (nextTrigger.value == null || nextTrigger.valueMax == null) {
-        toast.error("下限と上限を入れてください");
+        toast.error(t("auto.errMinLeMax"));
         return;
       }
       const lo = Math.min(nextTrigger.value, nextTrigger.valueMax);
@@ -92,12 +111,12 @@ export function AutomationEditor({
         return !device || !reportsActuatorState(device);
       });
       if (blocked.length) {
-        toast.error("範囲条件は、いまの設定を読み返せる機器だけに使えます");
+        toast.error(t("auto.rangeNote"));
         return;
       }
     }
     const payload = {
-      name: name.trim() || "オートメーション",
+      name: name.trim() || t("auto.title"),
       enabled: initial?.enabled ?? true,
       stopOnMatch: stopOnMatch || undefined,
       trigger: nextTrigger,
@@ -110,39 +129,39 @@ export function AutomationEditor({
     };
     if (initial) updateAutomation(initial.id, { ...payload, lastFiredKey: undefined });
     else addAutomation(payload);
-    toast.success("保存しました");
+    toast.success(t("common.saved"));
     onClose();
   }
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-bg/70 backdrop-blur-sm">
-      <button type="button" className="absolute inset-0" aria-label="閉じる" onClick={onClose} />
+      <button type="button" className="absolute inset-0" aria-label={t("common.close")} onClick={onClose} />
       <div
         role="dialog"
         className="relative max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-xl border border-border bg-surface px-5 pt-3"
         style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" />
-        <h2 className="font-display text-2xl text-fg">{initial ? "編集" : "新しいオートメーション"}</h2>
+        <h2 className="font-display text-2xl text-fg">{initial ? t("auto.editTitle") : t("auto.createTitle")}</h2>
 
         <label className="mt-4 block">
-          <span className="mb-1 block text-xs text-muted">名前</span>
+          <span className="mb-1 block text-xs text-muted">{t("common.name")}</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="暑い日は冷房"
+            placeholder={t("auto.namePlaceholder")}
             className="h-12 w-full rounded-md border border-border bg-bg px-3 text-base text-fg"
           />
         </label>
 
-        <p className="mt-5 text-xs tracking-wide text-faint">トリガー</p>
+        <p className="mt-5 text-xs tracking-wide text-faint">{t("auto.triggerTitle")}</p>
         <div className="mt-2 grid grid-cols-4 gap-1.5">
           {(
             [
-              ["time", "時刻"],
-              ["device", "機器"],
-              ["sensor", "センサー"],
-              ["scene", "場面"],
+              ["time", t("auto.triggerTime")],
+              ["device", t("auto.triggerDevice")],
+              ["sensor", t("auto.triggerSensor")],
+              ["scene", t("auto.triggerScene")],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -161,7 +180,7 @@ export function AutomationEditor({
         {trigger.type === "time" ? (
           <div className="mt-3 space-y-2">
             <Select
-              label="繰り返し"
+              label={t("auto.repeat")}
               value={trigger.repeat ?? "daily"}
               onChange={(repeat) =>
                 setTrigger({
@@ -172,19 +191,19 @@ export function AutomationEditor({
                 })
               }
               options={[
-                { id: "daily", label: "毎日" },
-                { id: "interval", label: "何時間おき" },
-                { id: "weekly", label: "曜日" },
+                { id: "daily", label: t("auto.repeatDaily") },
+                { id: "interval", label: t("auto.repeatInterval") },
+                { id: "weekly", label: t("auto.repeatWeekdays") },
               ]}
             />
             {(trigger.repeat ?? "daily") !== "interval" ? (
               <div className="grid grid-cols-2 gap-2">
-                <Num label="時" value={trigger.hour ?? 7} min={0} max={23} onChange={(hour) => setTrigger({ ...trigger, hour })} />
-                <Num label="分" value={trigger.minute ?? 0} min={0} max={59} onChange={(minute) => setTrigger({ ...trigger, minute })} />
+                <Num label={t("auto.hour")} value={trigger.hour ?? 7} min={0} max={23} onChange={(hour) => setTrigger({ ...trigger, hour })} />
+                <Num label={t("auto.minute")} value={trigger.minute ?? 0} min={0} max={59} onChange={(minute) => setTrigger({ ...trigger, minute })} />
               </div>
             ) : (
               <Num
-                label="間隔（時間）"
+                label={t("auto.intervalLabel")}
                 value={trigger.everyHours ?? 2}
                 min={1}
                 max={24}
@@ -209,7 +228,7 @@ export function AutomationEditor({
                         on ? "bg-primary text-primary-fg" : "bg-surface-2 text-muted"
                       }`}
                     >
-                      {d.label}
+                      {WEEKDAY_KEYS[d.id] ? t(WEEKDAY_KEYS[d.id]) : d.label}
                     </button>
                   );
                 })}
@@ -221,18 +240,18 @@ export function AutomationEditor({
         {trigger.type === "device" ? (
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Select
-              label="機器"
+              label={t("device.title")}
               value={trigger.deviceId ?? ""}
               onChange={(deviceId) => setTrigger({ ...trigger, deviceId })}
               options={actuators.map((d) => ({ id: d.id, label: `${d.room} ${d.name}` }))}
             />
             <Select
-              label="状態"
+              label={t("auto.stateLabel")}
               value={trigger.deviceOn === false ? "off" : "on"}
               onChange={(v) => setTrigger({ ...trigger, deviceOn: v === "on" })}
               options={[
-                { id: "on", label: "入ったとき" },
-                { id: "off", label: "切ったとき" },
+                { id: "on", label: t("auto.whenTurnedOn") },
+                { id: "off", label: t("auto.whenTurnedOff") },
               ]}
             />
           </div>
@@ -241,7 +260,7 @@ export function AutomationEditor({
         {trigger.type === "scene" ? (
           <div className="mt-3">
             <Select
-              label="場面"
+              label={t("auto.triggerScene")}
               value={trigger.sceneId ?? ""}
               onChange={(sceneId) => setTrigger({ ...trigger, sceneId })}
               options={scenes.map((s) => ({ id: s.id, label: s.name }))}
@@ -252,7 +271,7 @@ export function AutomationEditor({
         {trigger.type === "sensor" ? (
           <div className="mt-3 space-y-2">
             <Select
-              label="センサー"
+              label={t("auto.triggerSensor")}
               value={trigger.deviceId ?? ""}
               onChange={(deviceId) => {
                 const device = sensors.find((d) => d.id === deviceId);
@@ -265,16 +284,16 @@ export function AutomationEditor({
               options={sensors.map((d) => ({ id: d.id, label: `${d.room} ${d.name}` }))}
             />
             <Select
-              label="値"
+              label={t("metric.value")}
               value={trigger.metric ?? "temperature"}
               onChange={(metric) => setTrigger({ ...trigger, metric: metric as AutoTrigger["metric"] })}
               options={sensorMetricsOf(sensors.find((d) => d.id === trigger.deviceId)).map((id) => ({
                 id,
-                label: METRIC_LABEL[id],
+                label: METRIC_KEY[id] ? t(METRIC_KEY[id]) : METRIC_LABEL[id],
               }))}
             />
             <Select
-              label="条件"
+              label={t("auto.condition")}
               value={trigger.op ?? "gte"}
               onChange={(op) => {
                 if (op === "between") {
@@ -288,15 +307,15 @@ export function AutomationEditor({
                 setTrigger({ ...trigger, op: op as AutoTrigger["op"] });
               }}
               options={[
-                { id: "gte", label: "以上" },
-                { id: "lte", label: "以下" },
-                { id: "between", label: "範囲内" },
+                { id: "gte", label: t("auto.opGte") },
+                { id: "lte", label: t("auto.opLte") },
+                { id: "between", label: t("auto.opRange") },
               ]}
             />
             {trigger.op === "between" ? (
               <div className="grid grid-cols-2 gap-2">
                 <Num
-                  label="下限"
+                  label={t("auto.min")}
                   value={trigger.value ?? 24}
                   min={0}
                   max={100}
@@ -304,7 +323,7 @@ export function AutomationEditor({
                   onChange={(value) => setTrigger({ ...trigger, value })}
                 />
                 <Num
-                  label="上限"
+                  label={t("auto.max")}
                   value={trigger.valueMax ?? 26}
                   min={0}
                   max={100}
@@ -314,7 +333,7 @@ export function AutomationEditor({
               </div>
             ) : (
               <Num
-                label="しきい値"
+                label={t("auto.threshold")}
                 value={trigger.value ?? 28}
                 min={0}
                 max={100}
@@ -323,7 +342,7 @@ export function AutomationEditor({
               />
             )}
             <Num
-              label="戻り幅（0 で無し）"
+              label={t("auto.hysteresis")}
               value={trigger.hysteresis ?? 0}
               min={0}
               max={HYSTERESIS_MAX}
@@ -331,17 +350,17 @@ export function AutomationEditor({
               onChange={(hysteresis) => setTrigger({ ...trigger, hysteresis })}
             />
             <p className="text-xs leading-relaxed text-faint">
-              戻り幅を入れると、成立したあとは、値が境目からその幅を超えて戻るまで成立を続けます。境目の近くで値が行き来しても、入切を繰り返しません。例：25.5以上・戻り幅0.2 なら、25.5 で成立し、25.3 を下回るまで続きます。
+              {trigger.op === "between" ? t("auto.hysteresisRangeHelp") : t("auto.hysteresisEdgeHelp")}
             </p>
-            <p className="text-xs leading-relaxed text-faint">
-              {trigger.op === "between"
-                ? `範囲内のあいだ、いまの設定と違うときだけ送ります。機器ごとの『連続では動かさない』は、直前に動いたのが自分自身のときその機器をオンオフしません。赤外線リモコンのように設定を読み返せない機器には使えません。センサーの値はサーバーが${SENSOR_TICK_SECONDS}秒ごとに確認します。`
-                : `しきい値は小数点第一位まで入れられます。センサーの値はサーバーが${SENSOR_TICK_SECONDS}秒ごとに確認します。条件を満たしてから動くまで最大${SENSOR_TICK_SECONDS}秒かかります。アプリを開いていなくても動きます。`}
-            </p>
+            {trigger.op === "between" ? (
+              <p className="text-xs leading-relaxed text-faint">{t("auto.rangeNote")}</p>
+            ) : (
+              <p className="text-xs leading-relaxed text-faint">{t("auto.hysteresisHelp")}</p>
+            )}
           </div>
         ) : null}
 
-        <p className="mt-5 text-xs tracking-wide text-faint">アクション</p>
+        <p className="mt-5 text-xs tracking-wide text-faint">{t("auto.actionsTitle")}</p>
         <div className="mt-2 space-y-3">
           {actions.map((action, index) => (
             <ActionFields
@@ -361,7 +380,7 @@ export function AutomationEditor({
           onClick={() => {
             const deviceId = actionDevices[0]?.id;
             if (!deviceId) {
-              toast.error("範囲条件に使える機器がありません");
+              toast.error(t("auto.noRangeDevices"));
               return;
             }
             const device = actionDevices.find((d) => d.id === deviceId);
@@ -373,7 +392,7 @@ export function AutomationEditor({
             ]);
           }}
         >
-          機器を足す
+          {t("auto.addDevice")}
         </Button>
 
         <button
@@ -384,15 +403,12 @@ export function AutomationEditor({
           }`}
           onClick={() => setStopOnMatch((v) => !v)}
         >
-          <span>条件成立で下の判定を打ち切る</span>
-          <span className="shrink-0 text-xs">{stopOnMatch ? "入" : "切"}</span>
+          <span>{t("auto.stopBelow")}</span>
+          <span className="shrink-0 text-xs">{stopOnMatch ? t("common.on") : t("common.off")}</span>
         </button>
-        <p className="mt-1.5 text-xs leading-relaxed text-faint">
-          条件が成立している間は、一覧で下にあるオートメーションを判定・実行しません。機器ごとに「連続では動かさない」で操作を省く回も打ち切ります。
-        </p>
 
         <Button className="mt-5 h-12 w-full" onClick={save}>
-          保存
+          {t("common.save")}
         </Button>
       </div>
     </div>
@@ -412,6 +428,7 @@ function ActionFields({
   onChange: (a: AutoAction) => void;
   onRemove: () => void;
 }) {
+  const { t } = useAppLocale();
   const device = devices.find((d) => d.id === action.deviceId);
   const preview = device ? { ...device, ...patchFromAction(action) } : null;
   return (
@@ -419,11 +436,11 @@ function ActionFields({
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted">{index + 1}</p>
         <button type="button" className="h-10 px-2 text-sm text-muted" onClick={onRemove}>
-          削除
+          {t("common.delete")}
         </button>
       </div>
       <Select
-        label="機器"
+        label={t("device.title")}
         value={action.deviceId ?? ""}
         onChange={(deviceId) => {
           const nextDevice = devices.find((d) => d.id === deviceId);
@@ -458,12 +475,9 @@ function ActionFields({
         }`}
         onClick={() => onChange({ ...action, skipContinuous: action.skipContinuous ? undefined : true })}
       >
-        <span>連続では動かさない</span>
-        <span className="text-xs">{action.skipContinuous ? "入" : "切"}</span>
+        <span>{t("auto.skipConsecutive")}</span>
+        <span className="text-xs">{action.skipContinuous ? t("common.on") : t("common.off")}</span>
       </button>
-      <p className="mt-1.5 text-xs leading-relaxed text-faint">
-        直前に動いたオートメーションが自分自身なら、この機器は動かしません。別のが動いたあとは、また動きます。
-      </p>
     </div>
   );
 }

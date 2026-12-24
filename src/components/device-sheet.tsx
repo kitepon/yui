@@ -1,9 +1,21 @@
-import { useState } from "react";
 import { X } from "lucide-react";
-import { KIND_LABEL, sensorTempLabel, sourceLabel, type Device } from "@/lib/home/types";
+import { sourceLabel, type Device } from "@/lib/home/types";
 import { useHome } from "@/lib/home/store";
+import { useAppLocale } from "@/lib/i18n/app-locale";
 import { DeviceControls } from "./device-controls";
 import { Button } from "./ui/button";
+
+const KIND_KEY: Record<string, string> = {
+  light: "device.kindLight",
+  ac: "device.kindAc",
+  plug: "device.kindOutlet",
+  curtain: "device.kindCurtain",
+  bot: "device.kindBot",
+  sensor: "device.kindSensor",
+  ir: "device.kindRemote",
+  lock: "device.kindLock",
+  other: "device.kindOther",
+};
 
 export function DeviceSheet({
   device,
@@ -14,16 +26,14 @@ export function DeviceSheet({
   onClose: () => void;
   onChange: (device: Device, patch: Partial<Device>) => void;
 }) {
+  const { t } = useAppLocale();
   const rooms = useHome((s) => s.rooms);
   const updateDeviceMeta = useHome((s) => s.updateDeviceMeta);
-  // 名前を変えても Alexa の呼び名はすぐには変わらない。
-  // 能動通知を持たないので、Alexa 側の再検出が要ることをその場で伝える。
-  const [renamed, setRenamed] = useState(false);
   if (!device) return null;
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-bg/70 backdrop-blur-sm">
-      <button type="button" className="absolute inset-0" aria-label="閉じる" onClick={onClose} />
+      <button type="button" className="absolute inset-0" aria-label={t("common.close")} onClick={onClose} />
       <div
         role="dialog"
         aria-label={device.name}
@@ -34,11 +44,11 @@ export function DeviceSheet({
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs tracking-wide text-faint">
-              {device.room} · {sourceLabel(device)} · {KIND_LABEL[device.kind]}
+              {device.room} · {sourceLabel(device)} · {KIND_KEY[device.kind] ? t(KIND_KEY[device.kind]) : device.kind}
             </p>
             <h2 className="mt-1 font-display text-2xl text-fg">{device.name}</h2>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="閉じる">
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label={t("common.close")}>
             <X className="size-5" />
           </Button>
         </div>
@@ -49,18 +59,17 @@ export function DeviceSheet({
 
         <div className="mb-4 grid grid-cols-2 gap-2">
           <label className="block">
-            <span className="mb-1 block text-xs text-muted">名前</span>
+            <span className="mb-1 block text-xs text-muted">{t("common.name")}</span>
             <input
               value={device.name}
               onChange={(e) => {
                 updateDeviceMeta(device.id, { name: e.target.value });
-                setRenamed(true);
               }}
               className="h-12 w-full rounded-md border border-border bg-bg px-3 text-base text-fg"
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs text-muted">場所</span>
+            <span className="mb-1 block text-xs text-muted">{t("device.room")}</span>
             <select
               value={rooms.includes(device.room) ? device.room : rooms[0]}
               onChange={(e) => updateDeviceMeta(device.id, { room: e.target.value })}
@@ -76,21 +85,14 @@ export function DeviceSheet({
           </label>
         </div>
 
-        {renamed ? (
-          <p className="mb-4 rounded-md border border-border bg-bg px-3 py-2 text-xs text-muted">
-            新しい名前は結ではもう使えます。Alexa の呼び名も変えるなら、Alexa アプリで
-            もう一度デバイスを検出してください。
-          </p>
-        ) : null}
-
         {device.kind === "sensor" ? <SensorStats device={device} /> : null}
 
         <DeviceControls device={device} onChange={onChange} />
 
         {device.source === "demo" ? (
-          <p className="mt-4 text-xs text-faint">デモ機器です。接続タブで実機を同期すると入れ替わります。</p>
+          <p className="mt-4 text-xs text-faint">{t("device.demoNotice")}</p>
         ) : (
-          <p className="mt-4 text-xs text-faint">直結 · {sourceLabel(device)}</p>
+          <p className="mt-4 text-xs text-faint">{sourceLabel(device)}</p>
         )}
       </div>
     </div>
@@ -98,14 +100,15 @@ export function DeviceSheet({
 }
 
 function SensorStats({ device }: { device: Device }) {
-  const tempLabel = sensorTempLabel(device);
+  const { t } = useAppLocale();
+  const tempLabel = device.extra === "水温" ? t("metric.waterTemp") : t("metric.temperature");
   const stats = [
     device.temperature != null ? { label: tempLabel, value: `${device.temperature.toFixed(1)}°` } : null,
-    device.humidity != null ? { label: "湿度", value: `${device.humidity}%` } : null,
-    device.lux != null ? { label: "照度", value: `${device.lux}` } : null,
+    device.humidity != null ? { label: t("metric.humidity"), value: `${device.humidity}%` } : null,
+    device.lux != null ? { label: t("metric.illuminance"), value: `${device.lux}` } : null,
   ].filter((s): s is { label: string; value: string } => s != null);
   if (!stats.length) {
-    return <p className="text-sm text-muted">計測中</p>;
+    return <p className="text-sm text-muted">{t("device.measuring")}</p>;
   }
   return (
     <div className={`grid gap-2 ${stats.length === 1 ? "grid-cols-1" : "grid-cols-3"}`}>

@@ -293,7 +293,7 @@ export function AnalysisPage() {
     return () => {
       gone = true;
     };
-  }, [range]);
+  }, [range, t]);
 
   useEffect(() => {
     if (typeof window === "undefined" || seriesIds == null) return;
