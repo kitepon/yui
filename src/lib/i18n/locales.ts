@@ -66,6 +66,60 @@ export function getLocaleMeta(locale: LocaleId): LocaleMeta {
   return LOCALE_MAP.get(locale) ?? LOCALES[0];
 }
 
+const LATAM_ES_REGIONS = new Set([
+  "419", "MX", "AR", "CO", "CL", "PE", "VE", "EC", "GT", "CU",
+  "BO", "DO", "HN", "PY", "SV", "NI", "CR", "PA", "UY", "PR", "US",
+]);
+
+/**
+ * Deterministic BCP-47 -> BellTeam 43-LTR-locale resolver per docs/i18n-app-contract.md.
+ */
+export function resolveAppLocale(
+  preferredTags: readonly string[],
+  fallback: LocaleId = "en",
+): LocaleId {
+  for (const raw of preferredTags) {
+    const tag = raw.trim().replace(/_/g, "-");
+    if (!tag) continue;
+    if (isLocale(tag)) return tag;
+
+    const parts = tag.split("-");
+    const lang = parts[0]?.toLowerCase() ?? "";
+    const sub1 = parts[1] ?? "";
+    const sub1Upper = sub1.toUpperCase();
+    const sub2Upper = (parts[2] ?? "").toUpperCase();
+
+    if (lang === "zh") {
+      if (
+        sub1.toLowerCase() === "hant" ||
+        sub1Upper === "TW" ||
+        sub1Upper === "HK" ||
+        sub1Upper === "MO" ||
+        sub2Upper === "TW" ||
+        sub2Upper === "HK" ||
+        sub2Upper === "MO"
+      ) {
+        return "zh-Hant";
+      }
+      return "zh-Hans";
+    }
+    if (lang === "pt") {
+      return sub1Upper === "PT" || sub2Upper === "PT" ? "pt-PT" : "pt-BR";
+    }
+    if (lang === "fr") {
+      return sub1Upper === "CA" || sub2Upper === "CA" ? "fr-CA" : "fr";
+    }
+    if (lang === "es") {
+      if (sub1Upper === "ES" || sub2Upper === "ES") return "es";
+      if (LATAM_ES_REGIONS.has(sub1Upper) || LATAM_ES_REGIONS.has(sub2Upper)) return "es-419";
+      return "es";
+    }
+    if (lang === "no" || lang === "nb") return "nb";
+    if (isLocale(lang)) return lang;
+  }
+  return fallback;
+}
+
 export function parseLocaleFromPathname(pathname: string): { locale: LocaleId; basePath: string } {
   const clean = pathname.startsWith("/") ? pathname : `/${pathname}`;
   const parts = clean.split("/");
