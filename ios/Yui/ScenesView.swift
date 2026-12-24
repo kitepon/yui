@@ -18,10 +18,10 @@ struct ScenesView: View {
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .tracking(3)
                         .foregroundStyle(YuiTheme.accent)
-                    Text("暮らしの場面")
+                    Text(L("scenes.title"))
                         .font(.system(size: 30, weight: .semibold, design: .rounded))
                         .foregroundStyle(YuiTheme.fg)
-                    Text("いつもの組み合わせを、ひと押しで")
+                    Text(L("scenes.subtitle"))
                         .font(.system(size: 13))
                         .foregroundStyle(YuiTheme.muted)
                 }
@@ -64,17 +64,17 @@ struct ScenesView: View {
                                     .foregroundStyle(YuiTheme.muted)
                                     .frame(width: 38, height: 48)
                             }
-                            .accessibilityLabel("\(scene.name)を編集")
+                            .accessibilityLabel(L("common.editNamed", ["name": scene.name]))
                         }
                         .padding(16)
                         .background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 24))
                         .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(YuiTheme.border, lineWidth: 1) }
                     }
                     if scenes.isEmpty {
-                        emptyCard("場面はまだありません", symbol: "square.stack.3d.up")
+                        emptyCard(L("scenes.empty"), symbol: "square.stack.3d.up")
                     }
                     Button { creatingScene = true } label: {
-                        Label("場面を作る", systemImage: "plus")
+                        Label(L("scenes.create"), systemImage: "plus")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(YuiTheme.accent)
                             .frame(maxWidth: .infinity, minHeight: 49)
@@ -84,19 +84,19 @@ struct ScenesView: View {
 
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text("オートメーション")
+                        Text(L("auto.title"))
                             .font(.system(size: 21, weight: .semibold, design: .rounded))
                             .foregroundStyle(YuiTheme.fg)
                         Spacer()
-                        Text("\(automations.count) 件")
+                        Text(L("common.countItems", ["count": "\(automations.count)"]))
                             .font(.system(size: 11))
                             .foregroundStyle(YuiTheme.muted)
                     }
                     if automations.isEmpty {
-                        emptyCard("自動化はまだありません", symbol: "timer")
+                        emptyCard(L("auto.empty"), symbol: "timer")
                     }
                     Button { creatingAutomation = true } label: {
-                        Label("オートメーションを作る", systemImage: "plus")
+                        Label(L("auto.create"), systemImage: "plus")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(YuiTheme.accent)
                             .frame(maxWidth: .infinity, minHeight: 49)
@@ -116,10 +116,9 @@ struct ScenesView: View {
                                     .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(YuiTheme.fg)
                                     .lineLimit(1)
-                                Text("\(automation.trigger.summary(devices: session.home?.devices ?? [], scenes: scenes)) → \(automation.actions.map { $0.summary(devices: session.home?.devices ?? []) }.joined(separator: "、"))\(automation.stopOnMatch == true ? " · 下を打ち切る" : "")")
+                                Text("\(automation.trigger.summary(devices: session.home?.devices ?? [], scenes: scenes)) · \(automation.actions.map { $0.summary(devices: session.home?.devices ?? []) }.formatted(AppStrings.list))\(automation.stopOnMatch == true ? L("auto.stopBelowBadge") : "")")
                                     .font(.system(size: 11))
                                     .foregroundStyle(YuiTheme.muted)
-                                    .lineLimit(3)
                             }
                             Spacer(minLength: 0)
                             Toggle(automation.name, isOn: Binding(
@@ -132,12 +131,12 @@ struct ScenesView: View {
                         }
                         HStack(spacing: 10) {
                             Button { editingAutomation = automation } label: {
-                                Label("編集", systemImage: "pencil")
+                                Label(L("common.edit"), systemImage: "pencil")
                             }
                             Button {
                                 Task { _ = await session.automationAction(automation, op: "automation-run") }
                             } label: {
-                                Label("今すぐ", systemImage: "play.fill")
+                                Label(L("common.runNow"), systemImage: "play.fill")
                             }
                             .disabled(session.busy)
                         }

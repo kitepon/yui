@@ -14,4 +14,4 @@ Owner: Crow (`bot-6f2e478f`). Source: `android/`. Canonical function and data-fl
 ## State ownership and failure
 
 - State owner on the device: Android Keystore (device key, library), memory-only `HomeSnapshot`. No purchase token or credential is kept.
-- Failure: every server failure is shown as human-readable Japanese beside the control that caused it; 401 returns to the start; never a silent fallback.
+- Failure: every server failure is shown as a human-readable sentence in the person's locale (`Core/AppStrings`, the shared 43-locale catalog) beside the control that caused it; 401 returns to the start; never a silent fallback.

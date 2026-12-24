@@ -37,10 +37,10 @@ struct SettingsView: View {
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .tracking(3)
                         .foregroundStyle(YuiTheme.accent)
-                    Text("家電とつなぐ")
+                    Text(L("settings.connectAppliances"))
                         .font(.system(size: 30, weight: .semibold, design: .rounded))
                         .foregroundStyle(YuiTheme.fg)
-                    Text("認証情報は結のサーバーに暗号化して保存されます")
+                    Text(L("settings.encryptionNote"))
                         .font(.system(size: 12))
                         .foregroundStyle(YuiTheme.muted)
                 }
@@ -56,7 +56,7 @@ struct SettingsView: View {
                         Image(systemName: "square.grid.2x2")
                             .frame(width: 44, height: 44)
                             .foregroundStyle(YuiTheme.accent)
-                        Text("場所を管理")
+                        Text(L("home.manageRooms"))
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(YuiTheme.fg)
                         Spacer()
@@ -68,23 +68,23 @@ struct SettingsView: View {
                 }
 
                 connectionCard("Nature Remo", id: "nature", symbol: "thermometer.medium") {
-                    secretField("アクセストークン", text: $natureToken, saved: flag(\.natureToken))
-                    helpLink("トークンの発行方法", path: "/help/remo")
+                    secretField(L("settings.accessToken"), text: $natureToken, saved: flag(\.natureToken))
+                    helpLink(L("settings.howToGetToken"), path: "/help/remo")
                 }
                 connectionCard("SwitchBot", id: "switchbot", symbol: "switch.2") {
-                    secretField("トークン", text: $switchbotToken, saved: flag(\.switchbotToken))
-                    secretField("シークレット", text: $switchbotSecret, saved: flag(\.switchbotSecret))
-                    helpLink("接続方法", path: "/help/switchbot")
+                    secretField(L("settings.token"), text: $switchbotToken, saved: flag(\.switchbotToken))
+                    secretField(L("settings.secret"), text: $switchbotSecret, saved: flag(\.switchbotSecret))
+                    helpLink(L("settings.connectionMethod"), path: "/help/switchbot")
                 }
                 if session.home?.daikinDirect == true {
-                    connectionCard("ダイキン · LAN直結", id: "daikin", symbol: "air.conditioner.horizontal") {
-                        Text("自宅の無線LAN内蔵エアコンと直接つながります")
+                    connectionCard(L("settings.daikinLan"), id: "daikin", symbol: "air.conditioner.horizontal") {
+                        Text(L("settings.daikinDesc"))
                             .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                     }
                 }
                 if session.home?.odelicBridge == true {
-                    connectionCard("オーデリック · ブリッジ", id: "odelec", symbol: "lightbulb") {
-                        Text("自宅のブリッジを通して照明を操作します")
+                    connectionCard(L("settings.odelicBridge"), id: "odelec", symbol: "lightbulb") {
+                        Text(L("settings.odelicDesc"))
                             .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                     }
                 }
@@ -92,8 +92,8 @@ struct SettingsView: View {
                     secretField("Access ID", text: $tuyaAccessId, saved: flag(\.tuyaAccessId))
                     secretField("Secret", text: $tuyaSecret, saved: flag(\.tuyaSecret))
                     secretField("UID", text: $tuyaUid, saved: flag(\.tuyaUid))
-                    Picker("データセンター", selection: $tuyaRegion) {
-                        Text("自動").tag("auto")
+                    Picker(L("settings.dataCenter"), selection: $tuyaRegion) {
+                        Text(L("common.auto")).tag("auto")
                         Text("America").tag("us")
                         Text("Europe").tag("eu")
                         Text("Japan").tag("jp")
@@ -103,7 +103,7 @@ struct SettingsView: View {
                     }
                     .tint(YuiTheme.accent)
                     smartLifeLanStatus
-                    helpLink("Smart Life の接続方法", path: "/help/tuya")
+                    helpLink(L("settings.smartLifeMethod"), path: "/help/tuya")
                 }
 
                 Button {
@@ -116,11 +116,11 @@ struct SettingsView: View {
                             tuyaAccessId = ""
                             tuyaSecret = ""
                             tuyaUid = ""
-                            notice = "保存しました。必要なサービスを同期してください。"
+                            notice = L("settings.savedSyncHint")
                         }
                     }
                 } label: {
-                    Label("認証情報を保存", systemImage: "lock.shield")
+                    Label(L("settings.saveCredentials"), systemImage: "lock.shield")
                         .font(.system(size: 15, weight: .semibold))
                         .frame(maxWidth: .infinity, minHeight: 55)
                         .background(YuiTheme.accent, in: RoundedRectangle(cornerRadius: 17))
@@ -137,7 +137,7 @@ struct SettingsView: View {
                 }
 
                 Button { Task { await session.exportData() } } label: {
-                    Label("家のデータを書き出す", systemImage: "square.and.arrow.up")
+                    Label(L("settings.exportData"), systemImage: "square.and.arrow.up")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(YuiTheme.accent)
                         .frame(maxWidth: .infinity, minHeight: 50)
@@ -147,27 +147,27 @@ struct SettingsView: View {
                 feedback("export")
                 if let file = session.exportFile {
                     ShareLink(item: file) {
-                        Label("書き出したファイルを保存・共有", systemImage: "doc")
+                        Label(L("settings.exportShare"), systemImage: "doc")
                             .font(.system(size: 13)).foregroundStyle(YuiTheme.mint)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                 }
 
                 Button(role: .destructive) { Task { await session.signOut() } } label: {
-                    Label("ログアウト", systemImage: "rectangle.portrait.and.arrow.right")
+                    Label(L("settings.logout"), systemImage: "rectangle.portrait.and.arrow.right")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(YuiTheme.muted)
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .disabled(session.busy)
                 Text(session.signedInProvider == nil
-                     ? "この端末だけログアウトします。家のデータとほかの端末はそのまま残り、「この端末で始める・再開」で続けられます。"
-                     : "この端末だけログアウトします。家のデータとほかの端末はそのまま残り、同じアカウントでログインし直せば続けられます。")
+                     ? L("settings.logoutDescLocal")
+                     : L("settings.logoutDescAccount"))
                     .font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
                 feedback("signout")
 
                 Button(role: .destructive) { confirmDelete = true } label: {
-                    Label("アカウントを削除", systemImage: "person.crop.circle.badge.minus")
+                    Label(L("settings.deleteAccount"), systemImage: "person.crop.circle.badge.minus")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(YuiTheme.warning)
                         .frame(maxWidth: .infinity, minHeight: 50)
@@ -187,20 +187,20 @@ struct SettingsView: View {
                 .environmentObject(session)
                 .presentationDragIndicator(.visible)
         }
-        .confirmationDialog("結のアカウントを完全に削除しますか？", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("アカウントを削除", role: .destructive) {
+        .confirmationDialog(L("settings.deleteConfirmTitle"), isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button(L("settings.deleteAccount"), role: .destructive) {
                 Task { await session.deleteAccount() }
             }
         } message: {
             Text(session.role == .child
-                 ? "この端末だけがこの家から外れ、この端末の鍵が消えます。家とほかの端末はそのまま残ります。"
-                 : "この家の設定と記録がすぐに消え、この家につながっている端末はすべて外れます。家に残る端末がこの1台だけの場合、消えた家は元に戻せません。App Storeの契約はAppleのサブスクリプション管理で別途解約してください。削除後もAppleから請求される場合があります。")
+                 ? L("settings.deleteChildDesc")
+                 : L("settings.deleteParentAppleDesc"))
         }
-        .confirmationDialog("この家から外れますか？", isPresented: $confirmLeave, titleVisibility: .visible) {
-            Button("この家から外れる", role: .destructive) { Task { await session.leaveHome() } }
-            Button("やめる", role: .cancel) {}
+        .confirmationDialog(L("settings.leaveHomeTitle"), isPresented: $confirmLeave, titleVisibility: .visible) {
+            Button(L("settings.leaveHome"), role: .destructive) { Task { await session.leaveHome() } }
+            Button(L("common.stopAction"), role: .cancel) {}
         } message: {
-            Text("この端末だけがこの家から外れ、この端末の鍵が消えます。家とほかの端末はそのまま残ります。")
+            Text(L("settings.leaveHomeBody"))
         }
         .sheet(isPresented: $showAnswer, onDismiss: { Task { await session.refreshRole() } }) {
             JoinAnswerView().environmentObject(session)
@@ -209,11 +209,11 @@ struct SettingsView: View {
             JoinWantView(handOver: true).environmentObject(session)
         }
         .onDisappear { session.discardExport() } // SEC-244: sharing ends when the person leaves Settings
-        .confirmationDialog("この端末を管理端末に切り替えますか？", isPresented: $confirmRecover, titleVisibility: .visible) {
-            Button("管理端末に切り替える") { Task { await session.recoverParent() } }
-            Button("やめる", role: .cancel) {}
+        .confirmationDialog(L("settings.switchToAdminConfirmTitle"), isPresented: $confirmRecover, titleVisibility: .visible) {
+            Button(L("settings.switchToAdmin")) { Task { await session.recoverParent() } }
+            Button(L("common.stopAction"), role: .cancel) {}
         } message: {
-            Text("同じアカウントで、もう一度ログインして確かめます。切り替えると、以前の管理端末はこの家から外れ、操作できなくなります。")
+            Text(L("settings.switchToAdminConfirmBody"))
         }
         .task {
             await session.refreshRole()
@@ -229,22 +229,22 @@ struct SettingsView: View {
             Label("Alexa", systemImage: "waveform")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(YuiTheme.fg)
-            Text("公式スキル「\(AlexaSkill.official.name)」で、結の機器と場面を声で操作できます。")
+            Text(L("settings.alexaDesc", ["skill": AlexaSkill.official.name]))
                 .font(.system(size: 12))
                 .foregroundStyle(YuiTheme.muted)
             Link(destination: AlexaSkill.official.storeURL) {
-                Label("\(AlexaSkill.official.name)を有効にする", systemImage: "arrow.up.right")
+                Label(L("settings.alexaEnable", ["skill": AlexaSkill.official.name]), systemImage: "arrow.up.right")
                     .font(.system(size: 14, weight: .semibold))
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .background(YuiTheme.accent, in: RoundedRectangle(cornerRadius: 13))
                     .foregroundStyle(YuiTheme.bg)
             }
             .accessibilityIdentifier("alexa-enable-skill")
-            Text("1. Amazonのページでスキルを有効にします。\n2. 下のリンクコードを作り、Amazonの画面に入力します。\n3. Alexaでデバイスを検出します。")
+            Text(L("settings.alexaSteps"))
                 .font(.system(size: 12))
                 .foregroundStyle(YuiTheme.muted)
                 .lineSpacing(4)
-            Button("リンクコードを作る") { Task { await session.makeLinkCode() } }
+            Button(L("settings.alexaCreateCode")) { Task { await session.makeLinkCode() } }
                 .font(.system(size: 14, weight: .semibold)).foregroundStyle(YuiTheme.accent)
                 .disabled(session.busy)
             feedback("link")
@@ -253,7 +253,7 @@ struct SettingsView: View {
                     .font(.system(size: 28, weight: .bold, design: .monospaced)).foregroundStyle(YuiTheme.fg)
                     .textSelection(.enabled)
                     .accessibilityIdentifier("alexa-link-code")
-                Text("\(expires.formatted(date: .omitted, time: .shortened))まで有効。1回だけ使えます")
+                Text(L("settings.alexaValidUntil", ["time": AppStrings.date(expires, .omitted, .shortened)]))
                     .font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
             }
         }
@@ -264,12 +264,12 @@ struct SettingsView: View {
 
     private var accountCard: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("アカウント")
+            Text(L("settings.account"))
                 .font(.system(size: 11, weight: .bold)).foregroundStyle(YuiTheme.muted)
             Text(signInLine)
                 .font(.system(size: 17, weight: .semibold)).foregroundStyle(YuiTheme.fg)
                 .accessibilityIdentifier("account-sign-in")
-            Text("接続コード  \(session.home?.pairPin ?? "—")")
+            Text(L("settings.pairPin", ["pin": session.home?.pairPin ?? "—"]))
                 .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -279,20 +279,20 @@ struct SettingsView: View {
 
     private var devicesCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("端末")
+            Text(L("settings.devices"))
                 .font(.system(size: 11, weight: .bold)).foregroundStyle(YuiTheme.muted)
             if session.role == .parent {
-                Text("管理端末をなくしたときのために、追加端末を1台以上登録しておいてください。")
+                Text(L("settings.backupDeviceHint"))
                     .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                 Button { showAnswer = true } label: {
-                    Label("別の端末を追加", systemImage: "qrcode.viewfinder")
+                    Label(L("join.admitTitle"), systemImage: "qrcode.viewfinder")
                         .font(.system(size: 14, weight: .semibold))
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(YuiTheme.accent, in: RoundedRectangle(cornerRadius: 13))
                         .foregroundStyle(YuiTheme.bg)
                 }
                 Button { Task { await session.signOutOthers() } } label: {
-                    Label("ほかの端末をログアウト", systemImage: "rectangle.portrait.and.arrow.right")
+                    Label(L("settings.signOutOthers"), systemImage: "rectangle.portrait.and.arrow.right")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(YuiTheme.accent)
                         .frame(maxWidth: .infinity, minHeight: 50)
@@ -302,16 +302,16 @@ struct SettingsView: View {
             }
             if session.role == .child {
                 Button { showHandOver = true } label: {
-                    Label("管理を引き継ぐ", systemImage: "arrow.left.arrow.right")
+                    Label(L("join.takeOverTitle"), systemImage: "arrow.left.arrow.right")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(YuiTheme.accent)
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .disabled(session.busy)
-                Text("管理端末をなくした・壊れたときは、登録済みの追加端末を管理端末に切り替えられます。以前の管理端末は家から外れます。")
+                Text(L("settings.switchToAdminHint"))
                     .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                 Button { confirmRecover = true } label: {
-                    Label("管理端末に切り替える", systemImage: "person.badge.key")
+                    Label(L("settings.switchToAdmin"), systemImage: "person.badge.key")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(YuiTheme.accent)
                         .frame(maxWidth: .infinity, minHeight: 50)
@@ -319,7 +319,7 @@ struct SettingsView: View {
                 .disabled(session.busy)
                 feedback("recover")
                 Button { confirmLeave = true } label: {
-                    Label("この家から外れる", systemImage: "person.crop.circle.badge.xmark")
+                    Label(L("settings.leaveHome"), systemImage: "person.crop.circle.badge.xmark")
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(YuiTheme.warning)
                         .frame(maxWidth: .infinity, minHeight: 50)
@@ -342,47 +342,46 @@ struct SettingsView: View {
         let active = end.map { $0 > now } ?? false
         let grace = end.map { $0 <= now && $0.addingTimeInterval(7 * 86_400) > now } ?? false
         return VStack(alignment: .leading, spacing: 10) {
-            Text("この結について")
+            Text(L("settings.aboutYui"))
                 .font(.system(size: 11, weight: .bold)).foregroundStyle(YuiTheme.muted)
             if session.role == .child {
                 // F5: an added device reads the household subscription from the home; it never offers a purchase.
                 let household = session.householdActive
-                Text(household ? "この家の契約は有効です" : "この家の契約を確認できません")
+                Text(household ? L("settings.subActive") : L("settings.subInactive"))
                     .font(.system(size: 17, weight: .semibold)).foregroundStyle(YuiTheme.fg)
-                Text(household ? "契約と購入は管理端末で行います。この端末では購入できません。" : "契約や購入は管理端末で行います。管理端末で契約状態を確かめてください。")
+                Text(L("settings.subAdminOnly"))
                     .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
             } else if active || grace || session.householdActive {
                 // F11: a 管理端末 whose home is paid by another purchase (hand-over, another OS) shows that and offers no purchase.
-                Text(active ? "App Storeで契約中" : session.householdActive ? "この家の契約は有効です" : "契約の更新を確認しています")
+                Text(active ? L("settings.subAppleActive") : session.householdActive ? L("settings.subActive") : L("settings.subCheckingRenewal"))
                     .font(.system(size: 17, weight: .semibold)).foregroundStyle(YuiTheme.fg)
-                Text(active || session.householdActive ? "家を操作できます" : "更新が確認できるまでの猶予期間です。猶予が終わると、家は見るだけになります")
+                Text(active || session.householdActive ? L("settings.subCanOperate") : L("settings.subGrace"))
                     .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
-                if active || grace { Link("Appleのサブスクリプションを管理", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
+                if active || grace { Link(L("settings.subManageApple"), destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
                     .font(.system(size: 12)).foregroundStyle(YuiTheme.accent) }
             } else {
-                Text("App Storeで利用を始める")
+                Text(L("settings.subStartApple"))
                     .font(.system(size: 17, weight: .semibold)).foregroundStyle(YuiTheme.fg)
-                Text("一つの家の機器操作、場面、オートメーション、分析を利用できます。")
+                Text(L("settings.subFeatures"))
                     .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                 if session.products.count == Hosted.productIds.count {
                     let monthly = session.products[0], annual = session.products[1]
-                    Text(session.introEligible
-                         ? "初回1か月無料。その後は月額 \(monthly.displayPrice) または年額 \(annual.displayPrice) で自動更新します。"
-                         : "月額 \(monthly.displayPrice) または年額 \(annual.displayPrice) で自動更新します。")
+                    Text(L(session.introEligible ? "settings.subOfferTrial" : "settings.subOfferRegular",
+                           ["monthly": monthly.displayPrice, "annual": annual.displayPrice]))
                         .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
                     HStack {
-                        billingButton("月額 \(monthly.displayPrice)", productId: monthly.id)
-                        billingButton("年額 \(annual.displayPrice)", productId: annual.id)
+                        billingButton(L("settings.subMonthly", ["price": monthly.displayPrice]), productId: monthly.id)
+                        billingButton(L("settings.subAnnual", ["price": annual.displayPrice]), productId: annual.id)
                     }
                 } else {
-                    ProgressView("商品を確認しています").tint(YuiTheme.accent)
+                    ProgressView(L("settings.subCheckingProducts")).tint(YuiTheme.accent)
                 }
             }
             if session.role != .child {
                 feedback("purchase")
                 Text(planLine)
                     .font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
-                Button("購入を復元・契約状態を更新") {
+                Button(L("settings.subRestore")) {
                     Task { await session.restorePurchases() }
                 }
                     .font(.system(size: 11)).foregroundStyle(YuiTheme.accent)
@@ -390,13 +389,11 @@ struct SettingsView: View {
                 feedback("restore")
             }
             feedback("paid")
-            HStack(spacing: 12) {
-                helpLink("利用規約", path: "/terms")
-                helpLink("プライバシー", path: "/privacy")
-                helpLink("特商法", path: "/legal")
-                helpLink("サポート", path: "/support")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { aboutLinks }
+                VStack(alignment: .leading, spacing: 12) { aboutLinks }
             }
-            Text("バージョン \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+            Text(L("app.version", ["version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""]))
                 .font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -404,11 +401,18 @@ struct SettingsView: View {
         .background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 22))
     }
 
+    @ViewBuilder private var aboutLinks: some View {
+        helpLink(L("start.terms"), path: "/terms").lineLimit(1)
+        helpLink(L("start.privacyShort"), path: "/privacy").lineLimit(1)
+        helpLink(L("start.commerceShort"), path: "/legal").lineLimit(1)
+        helpLink(L("start.support"), path: "/support").lineLimit(1)
+    }
+
     private var signInLine: String {
         switch session.signedInProvider {
-        case "apple": return "Appleでログイン中"
-        case "google": return "Googleでログイン中"
-        default: return "ログインなし（この端末の鍵だけで利用中）"
+        case "apple": return L("settings.signedInApple")
+        case "google": return L("settings.signedInGoogle")
+        default: return L("settings.signedInLocal")
         }
     }
 
@@ -424,10 +428,10 @@ struct SettingsView: View {
     }
 
     private var planLine: String {
-        guard let checked = session.planCheckedAt else { return "契約はまだ確認していません" }
-        let when = checked.formatted(date: .abbreviated, time: .shortened)
-        guard let end = session.paidUntil else { return "最後に確認: \(when)。この端末に契約はありません" }
-        return "最後に確認: \(when)。この端末の契約は\(end.formatted(date: .abbreviated, time: .omitted))までです"
+        guard let checked = session.planCheckedAt else { return L("settings.subNotChecked") }
+        let when = AppStrings.date(checked, .abbreviated, .shortened)
+        guard let end = session.paidUntil else { return L("settings.subLastCheckedNone", ["time": when]) }
+        return L("settings.subLastCheckedUntil", ["time": when, "date": AppStrings.date(end, .abbreviated, .omitted)])
     }
 
     private func billingButton(_ title: String, productId: String) -> some View {
@@ -447,20 +451,20 @@ struct SettingsView: View {
         let devices = (session.home?.liveDevices ?? []).filter { $0.connector == "smartlife" }
         let viaLan = devices.filter { $0.lan?.recent == true && $0.lan?.error == nil }.count
         return VStack(alignment: .leading, spacing: 8) {
-            Text("LAN直結  \(viaLan)/\(devices.count) 台")
+            Text(L("settings.lanDirectCount", ["viaLan": "\(viaLan)", "total": "\(devices.count)"]))
                 .font(.system(size: 12, weight: .semibold)).foregroundStyle(YuiTheme.fg)
             if let error = session.home?.tuyaLan?.error {
-                Text(error).font(.system(size: 11)).foregroundStyle(YuiTheme.warning)
+                Text(AppStrings.serverSentence(error, else: "home.lanUnavailable")).font(.system(size: 11)).foregroundStyle(YuiTheme.warning)
             }
             if !flag(\.tuyaLocal) {
-                Text("機器の鍵がありません。同期すると受け取れます。")
+                Text(L("settings.noDeviceKeys"))
                     .font(.system(size: 11)).foregroundStyle(YuiTheme.muted)
             }
             ForEach(devices) { device in
                 HStack(alignment: .top) {
                     Text(device.name).lineLimit(1).foregroundStyle(YuiTheme.fg)
                     Spacer()
-                    Text(device.lan?.error ?? (device.lan?.recent == true ? "LAN \(device.lan?.host ?? "")" : "クラウド"))
+                    Text(device.lan?.error.map { AppStrings.serverSentence($0, else: "home.lanUnavailable") } ?? (device.lan?.recent == true ? "LAN \(device.lan?.host ?? "")" : L("settings.cloud")))
                         .foregroundStyle(device.lan?.error == nil ? YuiTheme.muted : YuiTheme.warning)
                 }
                 .font(.system(size: 11))
@@ -471,7 +475,7 @@ struct SettingsView: View {
     }
 
     private func helpLink(_ title: String, path: String) -> some View {
-        Link(title, destination: URL(string: "https://yuihome.kitepon.dev\(path)")!)
+        Link(title, destination: AppStrings.webURL(path))
             .font(.system(size: 11))
             .foregroundStyle(YuiTheme.accent)
     }
@@ -483,10 +487,10 @@ struct SettingsView: View {
                 .frame(width: 46, height: 46)
                 .background(YuiTheme.mint.opacity(0.12), in: RoundedRectangle(cornerRadius: 15))
             VStack(alignment: .leading, spacing: 4) {
-                Text("結のサーバー")
+                Text(L("settings.yuiServer"))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(YuiTheme.fg)
-                Text(session.home == nil ? "接続を確認しています" : "yuihome.kitepon.dev")
+                Text(session.home == nil ? L("settings.checkingConnection") : "yuihome.kitepon.dev")
                     .font(.system(size: 11))
                     .foregroundStyle(YuiTheme.muted)
             }
@@ -511,7 +515,7 @@ struct SettingsView: View {
                     Text(title)
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(YuiTheme.fg)
-                    Text(status?.connected == true ? "\(status?.deviceCount ?? 0) 台接続" : "未接続")
+                    Text(status?.connected == true ? L("common.countConnected", ["count": "\(status?.deviceCount ?? 0)"]) : L("settings.notConnected"))
                         .font(.system(size: 11))
                         .foregroundStyle(status?.connected == true ? YuiTheme.mint : YuiTheme.muted)
                 }
@@ -531,17 +535,17 @@ struct SettingsView: View {
                     .frame(width: 42, height: 42)
                     .background(YuiTheme.surfaceRaised, in: Circle())
                 }
-                .accessibilityLabel(phase == .syncing ? "\(title)を同期中" : "\(title)を同期")
+                .accessibilityLabel(phase == .syncing ? L("settings.syncingNamed", ["title": title]) : L("settings.syncNamed", ["title": title]))
                 .disabled(session.busy)
             }
             if let phase {
                 switch phase {
                 case .syncing:
-                    Text(id == "odelec" ? "照明を探索中… しばらくお待ちください" : "同期中…")
+                    Text(id == "odelec" ? L("settings.discoveringLights") : L("settings.syncing"))
                         .font(.system(size: 12)).foregroundStyle(YuiTheme.accent)
                         .accessibilityIdentifier("sync-progress-\(id)")
                 case .completed:
-                    Label("同期が完了しました", systemImage: "checkmark.circle.fill")
+                    Label(L("settings.syncDone"), systemImage: "checkmark.circle.fill")
                         .font(.system(size: 12)).foregroundStyle(YuiTheme.mint)
                         .accessibilityIdentifier("sync-complete-\(id)")
                 case .failed(let message):
@@ -551,7 +555,7 @@ struct SettingsView: View {
             }
             content()
             if phase == nil, let error = status?.error, !error.isEmpty {
-                Text(error).font(.system(size: 11)).foregroundStyle(YuiTheme.warning)
+                Text(AppStrings.serverSentence(error, else: "settings.syncFailed")).font(.system(size: 11)).foregroundStyle(YuiTheme.warning)
             }
         }
         .padding(17)
@@ -561,7 +565,7 @@ struct SettingsView: View {
 
     private func secretField(_ title: String, text: Binding<String>, saved: Bool) -> some View {
         HStack {
-            SecureField(saved ? "\(title) · 保存済み" : title, text: text)
+            SecureField(saved ? L("settings.savedTitle", ["title": title]) : title, text: text)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .font(.system(size: 13))

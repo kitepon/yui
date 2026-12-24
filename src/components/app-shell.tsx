@@ -3,17 +3,19 @@ import { Home, Layers3, LineChart, MapPin, PlugZap } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { KiteponMark } from "@/components/kitepon-mark";
+import { useAppLocale } from "@/lib/i18n/app-locale";
 
 const NAV = [
-  { to: "/", label: "家", icon: Home },
-  { to: "/scenes", label: "場面", icon: Layers3 },
-  { to: "/rooms", label: "場所", icon: MapPin },
-  { to: "/analysis", label: "分析", icon: LineChart },
-  { to: "/settings", label: "接続", icon: PlugZap },
+  { to: "/", labelKey: "tabs.home", icon: Home },
+  { to: "/scenes", labelKey: "tabs.scenes", icon: Layers3 },
+  { to: "/rooms", labelKey: "tabs.rooms", icon: MapPin },
+  { to: "/analysis", labelKey: "tabs.analysis", icon: LineChart },
+  { to: "/settings", labelKey: "tabs.settings", icon: PlugZap },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { t } = useAppLocale();
 
   return (
     <div className="flex min-h-dvh justify-center bg-bg">
@@ -41,12 +43,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Link
                     to={item.to}
                     className={cn(
-                      "flex h-14 flex-col items-center justify-center gap-0.5 rounded-md text-xs tracking-wide",
+                      "flex h-14 flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-center text-[11px] leading-tight tracking-wide",
                       active ? "text-primary" : "text-muted",
                     )}
                   >
-                    <Icon className="size-6" strokeWidth={active ? 2.2 : 1.7} />
-                    {item.label}
+                    <Icon className="size-6 shrink-0" strokeWidth={active ? 2.2 : 1.7} />
+                    <span className="max-w-full truncate">{t(item.labelKey)}</span>
                   </Link>
                 </li>
               );

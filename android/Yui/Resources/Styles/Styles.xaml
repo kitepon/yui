@@ -26,6 +26,7 @@
         <Setter Property="BackgroundColor" Value="{StaticResource Accent}" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="15" />
+        <Setter Property="LineBreakMode" Value="WordWrap" />
         <Setter Property="BorderWidth" Value="0" />
         <Setter Property="CornerRadius" Value="14" />
         <Setter Property="Padding" Value="16,10" />

@@ -19,6 +19,12 @@ iPadはiPadシミュレーターをdestinationに指定する。Macは`platform=
 
 起動検証の環境と機器詳細の修理は[検証記録](../rag/mac-catalyst-launch-verification.md)、審査の結果は[配布記録](../docs/apple-platform-release.md)を参照する。
 
+## 43言語の表示
+
+画面の文は[共通の文言表](../i18n/app-messages/)（[契約](../docs/i18n-app-contract.md)）だけから `AppStrings` が読む。Swiftのコードに利用者向けの文は書かない。言語はiPhone・iPad・Macの設定に従い、対応していない言語は英語になる。確かめる時は起動引数 `-yuiLocale <id>`（例 `-yuiLocale ta`）で切り替える。
+
+ホーム画面の名前と権限の説明は `Yui/InfoPlist.xcstrings` に入る。このファイルは `xcodegen generate` が `generate-infoplist-strings.mjs`（Node.jsが要る）で文言表から作るため、手で直さない。
+
 ## ログインと端末
 
 認証と契約は共通ライブラリ login-billing の Swift 部分を使う。端末の鍵は Keychain（この端末のみ）に置き、家への呼び出しはすべて `Login-Billing-Key` の署名つきで送る。サーバーはメールもトークンも持たない。

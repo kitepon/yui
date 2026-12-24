@@ -10,6 +10,7 @@ import {
   parseLocaleFromPathname,
   PUBLIC_LOCALIZED_PATHS,
 } from "@/lib/i18n/locales";
+import { AppLocaleProvider } from "@/lib/i18n/app-locale";
 import { getMessages } from "@/lib/i18n/messages";
 import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
@@ -169,10 +170,12 @@ export const Route = createRootRoute({
         <body>
           <PersistHydrator />
           <AuthProvider>
-            <PeriodProvider>
-              <Outlet />
-              <YuiToaster />
-            </PeriodProvider>
+            <AppLocaleProvider>
+              <PeriodProvider>
+                <Outlet />
+                <YuiToaster />
+              </PeriodProvider>
+            </AppLocaleProvider>
           </AuthProvider>
           <Scripts />
         </body>

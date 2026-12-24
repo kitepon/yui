@@ -97,15 +97,15 @@ public static class ActionOptions
 
     public static string ModeLabel(string mode) => mode switch
     {
-        "cool" => "冷房", "heat" => "暖房", "dry" => "除湿", "humidify" => "加湿", "fan" => "送風", "auto" => "自動", _ => mode,
+        "cool" => AppStrings.T("device.modeCool"), "heat" => AppStrings.T("device.modeHeat"), "dry" => AppStrings.T("device.modeDry"), "humidify" => AppStrings.T("device.modeHumidify"), "fan" => AppStrings.T("device.modeFan"), "auto" => AppStrings.T("common.auto"), _ => mode,
     };
 
     public static string SwingLabel(string value) => value switch
     {
-        "auto" => "自動", "off" => "固定", "vertical" => "上下", "horizontal" => "左右", "both" => "上下左右", _ => value,
+        "auto" => AppStrings.T("common.auto"), "off" => AppStrings.T("device.dirFixed"), "vertical" => AppStrings.T("device.dirVertical"), "horizontal" => AppStrings.T("device.dirHorizontal"), "both" => AppStrings.T("device.dirBoth"), _ => value,
     };
 
-    public static string FanSpeedLabel(string value) => value switch { "auto" => "自動", "quiet" => "静音", _ => value };
+    public static string FanSpeedLabel(string value) => value switch { "auto" => AppStrings.T("common.auto"), "quiet" => AppStrings.T("device.quiet"), _ => value };
 
     public static IReadOnlyList<string> Modes(Device device) =>
         device.AcModes is { } supported ? ModeOrder.Where(supported.ContainsKey).ToList() : ModeOrder.Where(m => m != "humidify").ToList();

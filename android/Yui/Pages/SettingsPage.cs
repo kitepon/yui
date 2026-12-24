@@ -9,17 +9,17 @@ public sealed class SettingsPage : ContentPage
 {
 	private const string AlexaSkillName = "結ホーム";
 	private const string AlexaSkillUrl = "https://www.amazon.co.jp/dp/B0HG5VVGYZ";
-	private static readonly (string Key, string Label)[] Fields =
+	private static (string Key, string Label)[] Fields =>
 	[
-		("natureToken", "Nature Remo アクセストークン"), ("switchbotToken", "SwitchBot トークン"), ("switchbotSecret", "SwitchBot シークレット"),
+		("natureToken", $"Nature Remo {AppStrings.T("settings.accessToken")}"), ("switchbotToken", $"SwitchBot {AppStrings.T("settings.token")}"), ("switchbotSecret", $"SwitchBot {AppStrings.T("settings.secret")}"),
 		("tuyaAccessId", "Smart Life Access ID"), ("tuyaSecret", "Smart Life Secret"), ("tuyaUid", "Smart Life UID"),
 	];
-	private static readonly (string Id, string Label)[] Regions = [("auto", "自動"), ("us", "America"), ("eu", "Europe"), ("jp", "Japan"), ("we", "Western Europe"), ("in", "India"), ("cn", "China")];
+	private static (string Id, string Label)[] Regions => [("auto", AppStrings.T("common.auto")), ("us", "America"), ("eu", "Europe"), ("jp", "Japan"), ("we", "Western Europe"), ("in", "India"), ("cn", "China")];
 
 	private readonly Dictionary<string, Entry> entries = [];
 	private readonly Dictionary<string, Label> saved = [];
 	private readonly Dictionary<string, Label> connectorStatus = [];
-	private readonly Picker region = new() { Title = "データセンターを選ぶ", ItemsSource = Regions.Select(r => r.Label).ToList(), SelectedIndex = 0 };
+	private readonly Picker region = new() { Title = AppStrings.T("settings.chooseDataCenter"), ItemsSource = Regions.Select(r => r.Label).ToList(), SelectedIndex = 0 };
 	private readonly VerticalStackLayout subscription = new() { Spacing = 8 };
 	private readonly Label subscriptionStatus = new();
 	private readonly Label codeLabel = new() { FontSize = 28, FontAttributes = FontAttributes.Bold };
@@ -42,56 +42,56 @@ public sealed class SettingsPage : ContentPage
 
 	public SettingsPage()
 	{
-		addDevice = Button("他の端末を追加", () => Navigation.PushModalAsync(new AdmitPage()), primary: true);
-		handOver = Button("管理を引き継ぐ", () => Navigation.PushModalAsync(new JoinPage(handOver: true)));
-		recover = Button("管理端末に切り替える", Recover);
-		recoverNote = Ui.Note("管理端末をなくした・壊れたときは、登録済みの追加端末を管理端末に切り替えられます。以前の管理端末は家から外れます。");
-		leave = Button("この家から外れる", LeaveHome, danger: true);
-		signOutOthers = Button("他の端末をログアウト", SignOutOthers);
-		backup = Ui.Note("管理端末を失っても家を使い続けられるよう、予備の端末を追加端末として登録しておくことをおすすめします。");
+		addDevice = Button(AppStrings.T("join.admitTitle"), () => Navigation.PushModalAsync(new AdmitPage()), primary: true);
+		handOver = Button(AppStrings.T("join.takeOverTitle"), () => Navigation.PushModalAsync(new JoinPage(handOver: true)));
+		recover = Button(AppStrings.T("settings.switchToAdmin"), Recover);
+		recoverNote = Ui.Note(AppStrings.T("settings.switchToAdminHint"));
+		leave = Button(AppStrings.T("settings.leaveHome"), LeaveHome, danger: true);
+		signOutOthers = Button(AppStrings.T("settings.signOutOthers"), SignOutOthers);
+		backup = Ui.Note(AppStrings.T("settings.backupDeviceHint"));
 		addDevice.IsVisible = handOver.IsVisible = recover.IsVisible = recoverNote.IsVisible = leave.IsVisible = signOutOthers.IsVisible = backup.IsVisible = false;
 
-		body.Children.Add(Ui.Title("接続"));
-		body.Children.Add(Ui.Note("認証情報は結のサーバーに暗号化して保存されます。この端末には残りません。"));
+		body.Children.Add(Ui.Title(AppStrings.T("tabs.settings")));
+		body.Children.Add(Ui.Note(AppStrings.T("settings.encryptionNote")));
 
-		devices.Children.Add(new Label { Text = "端末", FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Theme.Muted });
+		devices.Children.Add(new Label { Text = AppStrings.T("settings.devices"), FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = Theme.Muted });
 		foreach (var view in new View[] { roleStatus, backup, addDevice, signOutOthers, handOver, recover, recoverNote, leave, deviceProgress, deviceStatus }) devices.Children.Add(view);
 		body.Children.Add(Theme.Card(devices));
-		body.Children.Add(Section("この結について", subscriptionStatus, subscription, subscriptionProgress));
+		body.Children.Add(Section(AppStrings.T("settings.aboutYui"), subscriptionStatus, subscription, subscriptionProgress));
 
-		var alexa = Theme.Primary(AlexaSkillName + "を有効にする");
+		var alexa = Theme.Primary(AppStrings.T("settings.alexaEnable", ("skill", AlexaSkillName)));
 		alexa.Clicked += async (_, _) => await Launcher.OpenAsync(AlexaSkillUrl);
 		body.Children.Add(Section("Alexa",
-			Ui.Note($"公式スキル「{AlexaSkillName}」で、結の機器と場面を声で操作できます。"), alexa,
-			Ui.Note("1. Amazonのページでスキルを有効にします。\n2. 下のリンクコードを作り、Amazonの画面に入力します。10分だけ使えます。\n3. Alexaでデバイスを検出します。"),
-			Action("リンクコードを作る", MakeCode).Row, codeLabel));
+			Ui.Note(AppStrings.T("settings.alexaDesc", ("skill", AlexaSkillName))), alexa,
+			Ui.Note(AppStrings.T("settings.alexaSteps")),
+			Action(AppStrings.T("settings.alexaCreateCode"), MakeCode).Row, codeLabel));
 
-		var rooms = Theme.Secondary("場所を管理");
+		var rooms = Theme.Secondary(AppStrings.T("home.manageRooms"));
 		rooms.Clicked += async (_, _) => await Navigation.PushAsync(new RoomsPage());
 		body.Children.Add(rooms);
 
-		body.Children.Add(Ui.Title("家電とつなぐ"));
-		body.Children.Add(Connection("Nature Remo", "nature", ["natureToken"], "/help/remo", "トークンの発行方法"));
-		body.Children.Add(Connection("SwitchBot", "switchbot", ["switchbotToken", "switchbotSecret"], "/help/switchbot", "接続方法"));
-		body.Children.Add(Connection("Smart Life", "smartlife", ["tuyaAccessId", "tuyaSecret", "tuyaUid"], "/help/tuya", "Smart Life の接続方法", withRegion: true));
-		body.Children.Add(Action("認証情報を保存", Save).Row);
+		body.Children.Add(Ui.Title(AppStrings.T("settings.connectAppliances")));
+		body.Children.Add(Connection("Nature Remo", "nature", ["natureToken"], "/help/remo", AppStrings.T("settings.howToGetToken")));
+		body.Children.Add(Connection("SwitchBot", "switchbot", ["switchbotToken", "switchbotSecret"], "/help/switchbot", AppStrings.T("settings.connectionMethod")));
+		body.Children.Add(Connection("Smart Life", "smartlife", ["tuyaAccessId", "tuyaSecret", "tuyaUid"], "/help/tuya", AppStrings.T("settings.smartLifeMethod"), withRegion: true));
+		body.Children.Add(Action(AppStrings.T("settings.saveCredentials"), Save).Row);
 
-		body.Children.Add(Ui.Title("データ"));
-		body.Children.Add(Action("データを書き出す", Export).Row);
+		body.Children.Add(Ui.Title(AppStrings.T("settings.dataSection")));
+		body.Children.Add(Action(AppStrings.T("settings.exportData"), Export).Row);
 
-		body.Children.Add(Ui.Title("アカウント"));
-		body.Children.Add(Ui.Note("ログアウトしても、家のデータと他の端末はそのまま残ります。この端末の鍵も残るので、「この端末で始める・再開する」で同じ家に戻れます。"));
-		body.Children.Add(Action("ログアウト", SignOut).Row);
+		body.Children.Add(Ui.Title(AppStrings.T("settings.account")));
+		body.Children.Add(Ui.Note(AppStrings.T("settings.logoutDescLocal")));
+		body.Children.Add(Action(AppStrings.T("settings.logout"), SignOut).Row);
 		body.Children.Add(deleteNote);
-		var delete = Action("アカウントを削除", Delete, danger: true);
+		var delete = Action(AppStrings.T("settings.deleteAccount"), Delete, danger: true);
 		body.Children.Add(delete.Row);
 
 		body.Children.Add(new FlexLayout
 		{
 			Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Center,
-			Children = { Theme.Link("利用規約", "/terms"), Theme.Link("プライバシーポリシー", "/privacy"), Theme.Link("特定商取引法に基づく表記", "/legal"), Theme.Link("サポート", "/support") },
+			Children = { Theme.Link(AppStrings.T("start.terms"), "/terms"), Theme.Link(AppStrings.T("start.privacy"), "/privacy"), Theme.Link(AppStrings.T("start.commerce"), "/legal"), Theme.Link(AppStrings.T("start.support"), "/support") },
 		});
-		body.Children.Add(new Label { Text = "バージョン " + AppInfo.VersionString, FontSize = 12, TextColor = Theme.Muted, HorizontalTextAlignment = TextAlignment.Center });
+		body.Children.Add(new Label { Text = AppStrings.T("app.version", ("version", AppInfo.VersionString)), FontSize = 12, TextColor = Theme.Muted, HorizontalTextAlignment = TextAlignment.Center });
 		Content = new ScrollView { Content = body };
 	}
 
@@ -106,15 +106,15 @@ public sealed class SettingsPage : ContentPage
 	{
 		role = null;
 		home = null;
-		ApplyRole("この端末の役割を確認しています…");
+		ApplyRole(AppStrings.T("settings.roleChecking"));
 		await Ui.RunInlineAsync(devices, deviceProgress, deviceStatus, async () =>
 		{
 			role = (await Account.Current.Api.MeAsync()).Role;
-			ApplyRole(role == "parent" ? "この端末は管理端末です。" : role == "child" ? "この端末は追加端末です。" : "この端末の役割を確認できませんでした。");
+			ApplyRole(role == "parent" ? AppStrings.T("settings.roleParent") : role == "child" ? AppStrings.T("settings.roleChild") : AppStrings.T("settings.roleUnknown"));
 			home = await Account.Current.Home.RefreshAsync();
 			ShowConnectors(home);
 		});
-		if (role is not ("parent" or "child")) roleStatus.Text = "この端末の役割を確認できませんでした。";
+		if (role is not ("parent" or "child")) roleStatus.Text = AppStrings.T("settings.roleUnknown");
 		await LoadSubscription();
 	}
 
@@ -125,9 +125,9 @@ public sealed class SettingsPage : ContentPage
 		addDevice.IsVisible = signOutOthers.IsVisible = backup.IsVisible = parent;
 		handOver.IsVisible = recover.IsVisible = recoverNote.IsVisible = leave.IsVisible = child;
 		roleStatus.Text = text;
-		deleteNote.Text = child ? "アカウントを削除すると、この端末だけがこの家から外れ、この端末の鍵が消えます。家とほかの端末はそのまま残ります。"
-			: parent ? "アカウントを削除すると、家のデータが消えます。元に戻せません。"
-			: "アカウントを削除するには、この端末の役割の確認が必要です。";
+		deleteNote.Text = child ? AppStrings.T("settings.deleteChildDesc")
+			: parent ? AppStrings.T("settings.deleteParentPlayDesc")
+			: AppStrings.T("settings.deleteUnknownRole");
 	}
 
 	private void ShowConnectors(HomeSnapshot snapshot)
@@ -139,9 +139,9 @@ public sealed class SettingsPage : ContentPage
 			["natureToken"] = flags?.NatureToken, ["switchbotToken"] = flags?.SwitchbotToken, ["switchbotSecret"] = flags?.SwitchbotSecret,
 			["tuyaAccessId"] = flags?.TuyaAccessId, ["tuyaSecret"] = flags?.TuyaSecret, ["tuyaUid"] = flags?.TuyaUid,
 		};
-		foreach (var (key, label) in saved) label.Text = set[key] == true ? "保存済み（新しい値を入れると上書きします）" : "";
+		foreach (var (key, label) in saved) label.Text = set[key] == true ? AppStrings.T("settings.savedOverwriteHint") : "";
 		foreach (var (id, label) in connectorStatus)
-			label.Text = snapshot.Connectors?.GetValueOrDefault(id) is { Connected: true } c ? $"{c.DeviceCount ?? 0} 台接続" : snapshot.Connectors?.GetValueOrDefault(id)?.Error ?? "未接続";
+			label.Text = snapshot.Connectors?.GetValueOrDefault(id) is { Connected: true } c ? AppStrings.T("common.countConnected", ("count", c.DeviceCount ?? 0)) : snapshot.Connectors?.GetValueOrDefault(id)?.Error ?? AppStrings.T("settings.notConnected");
 	}
 
 	private static View Section(string title, params View[] views)
@@ -165,12 +165,12 @@ public sealed class SettingsPage : ContentPage
 			saved[key] = hint;
 			stack.Children.Add(Theme.Field(Fields.First(f => f.Key == key).Label, new VerticalStackLayout { Children = { entry, hint } }));
 		}
-		if (withRegion) stack.Children.Add(Theme.Field("データセンター", region));
-		stack.Children.Add(Action(title + " を同期", async note =>
+		if (withRegion) stack.Children.Add(Theme.Field(AppStrings.T("settings.dataCenter"), region));
+		stack.Children.Add(Action(AppStrings.T("settings.syncNamed", ("title", title)), async note =>
 		{
 			ShowConnectors(home = await Account.Current.Api.SyncAsync(brand));
 			note.TextColor = Theme.Accent;
-			note.Text = "同期しました。";
+			note.Text = AppStrings.T("settings.syncDone");
 		}).Row);
 		stack.Children.Add(Theme.Link(helpText, help));
 		return Theme.Card(stack);
@@ -179,24 +179,24 @@ public sealed class SettingsPage : ContentPage
 	/// <summary>管理端末に切り替える (contract 1.69 c): only an 追加端末 sees it; the prior 管理端末 is signed out.</summary>
 	private Task Recover() => Ui.RunInlineAsync(devices, deviceProgress, deviceStatus, async () =>
 	{
-		if (!await DisplayAlertAsync("管理端末に切り替える", "管理端末をなくした場合だけ使います。もう一度ログインして、この端末の鍵を結んだアカウントと同じか確かめます。以前の管理端末はログアウトされ、ほかの追加端末はそのまま残ります。", "続ける", "やめる")) return;
+		if (!await DisplayAlertAsync(AppStrings.T("settings.switchToAdminConfirmTitle"), AppStrings.T("settings.switchToAdminConfirmBody"), AppStrings.T("common.continue"), AppStrings.T("common.stopAction"))) return;
 		await Account.Current.RecoverParentAsync(Ui.Activity);
 		Ui.Restart();
 	});
 
 	private Task LeaveHome() => Ui.RunInlineAsync(devices, deviceProgress, deviceStatus, async () =>
 	{
-		if (!await DisplayAlertAsync("この家から外れますか？", "この端末だけがこの家から外れ、この端末の鍵が消えます。家とほかの端末はそのまま残ります。", "この家から外れる", "やめる")) return;
+		if (!await DisplayAlertAsync(AppStrings.T("settings.leaveHomeTitle"), AppStrings.T("settings.leaveHomeBody"), AppStrings.T("settings.leaveHome"), AppStrings.T("common.stopAction"))) return;
 		await Account.Current.LeaveHomeAsync();
 		Ui.Restart();
 	});
 
 	private Task SignOutOthers() => Ui.RunInlineAsync(devices, deviceProgress, deviceStatus, async () =>
 	{
-		if (!await DisplayAlertAsync("他の端末をログアウト", "この端末以外の端末は家に入り直す必要があります。", "ログアウトする", "やめる")) return;
+		if (!await DisplayAlertAsync(AppStrings.T("settings.signOutOthers"), AppStrings.T("settings.signOutOthersConfirm"), AppStrings.T("settings.logoutConfirm"), AppStrings.T("common.stopAction"))) return;
 		await Account.Current.SignOutOthersAsync();
 		deviceStatus.TextColor = Theme.Accent;
-		deviceStatus.Text = "他の端末をログアウトしました。";
+		deviceStatus.Text = AppStrings.T("settings.signOutOthersDone");
 	});
 
 	private static Button Button(string text, Func<Task> click, bool primary = false, bool danger = false)
@@ -224,11 +224,11 @@ public sealed class SettingsPage : ContentPage
 	{
 		var fields = entries.Where(e => !string.IsNullOrWhiteSpace(e.Value.Text)).ToDictionary(e => e.Key, e => e.Value.Text.Trim());
 		if (region.SelectedIndex > 0) fields["tuyaRegion"] = Regions[region.SelectedIndex].Id;
-		if (fields.Count == 0) { note.Text = "入力がありません。"; return; }
+		if (fields.Count == 0) { note.Text = AppStrings.T("settings.noInput"); return; }
 		ShowConnectors(home = await Account.Current.Api.SaveCredentialsAsync(fields));
 		foreach (var e in entries.Values) e.Text = "";
 		note.TextColor = Theme.Accent;
-		note.Text = "保存しました。必要なサービスを同期してください。";
+		note.Text = AppStrings.T("settings.savedSyncHint");
 	}
 
 	private Task LoadSubscription() => Ui.RunInlineAsync(subscription, subscriptionProgress, subscriptionStatus, RefreshSubscriptionAsync);
@@ -243,47 +243,47 @@ public sealed class SettingsPage : ContentPage
 		subscriptionStatus.TextColor = Theme.Fg;
 		if (kind == SubscriptionKind.Unknown)
 		{
-			subscriptionStatus.Text = "契約の状態を確認できませんでした。通信を確かめて、もう一度お試しください。";
-			subscription.Children.Add(Button("もう一度確かめる", LoadAsync));
+			subscriptionStatus.Text = AppStrings.T("settings.subInactive");
+			subscription.Children.Add(Button(AppStrings.T("common.retry"), LoadAsync));
 			return;
 		}
 		if (kind is SubscriptionKind.ChildActive or SubscriptionKind.ParentActive)
 		{
 			var billing = home!.Billing!;
-			subscriptionStatus.Text = "この家の契約は有効です。" + (billing.CurrentPeriodEnd is { } end && DateTimeOffset.TryParse(end, out var date) ? $"\n{date.ToLocalTime():yyyy年M月d日}まで" : "");
+			subscriptionStatus.Text = AppStrings.T("settings.subActive") + (billing.CurrentPeriodEnd is { } end && DateTimeOffset.TryParse(end, out var date) ? "\n" + AppStrings.T("settings.subUntil", ("date", date.ToLocalTime().ToString("d", AppStrings.Culture))) : "");
 			return;
 		}
 		if (kind == SubscriptionKind.ChildInactive)
 		{
-			subscriptionStatus.Text = "この家の契約は有効ではありません。管理端末の「接続」タブで購読を確認してください。";
+			subscriptionStatus.Text = $"{AppStrings.T("settings.subInactive")}\n{AppStrings.T("home.readOnlyBanner")}";
 			return;
 		}
-		subscriptionStatus.Text = (paid ? "購読中です。" : "購読していません。") + (PaidDate.LastError is { } err ? "\n支払い期日を結のサーバーに送れていません: " + err : "");
+		subscriptionStatus.Text = (paid ? AppStrings.T("settings.subSubscribed") : AppStrings.T("settings.subNotSubscribed")) + (PaidDate.LastError is { } err ? "\n" + AppStrings.T("settings.paidDateReportFailed", ("reason", err)) : "");
 		if (paid)
 		{
-			subscription.Children.Add(Button("購読を管理（Google Play）", () => Launcher.OpenAsync($"https://play.google.com/store/account/subscriptions?sku={Account.ProductId}&package={Account.AppId}")));
+			subscription.Children.Add(Button(AppStrings.T("settings.subManagePlay"), () => Launcher.OpenAsync($"https://play.google.com/store/account/subscriptions?sku={Account.ProductId}&package={Account.AppId}")));
 			return;
 		}
 		foreach (var offer in await account.SubscriptionOffersAsync())
 		{
 			var phase = offer.Phases.Last();
-			var label = (offer.BasePlanId == Account.AnnualBasePlan ? "年額 " : "月額 ") + phase.FormattedPrice;
-			subscription.Children.Add(Button(label + " で購読", () => Ui.RunInlineAsync(subscription, subscriptionProgress, subscriptionStatus, async () =>
+			var label = AppStrings.T(offer.BasePlanId == Account.AnnualBasePlan ? "settings.subAnnual" : "settings.subMonthly", ("price", phase.FormattedPrice));
+			subscription.Children.Add(Button(label, () => Ui.RunInlineAsync(subscription, subscriptionProgress, subscriptionStatus, async () =>
 			{
 				var purchase = await account.Local.PurchaseAsync(Ui.Activity, Account.ProductId, offer.OfferToken);
 				if (purchase is null)
 				{
-					subscriptionStatus.Text = "購入は完了していません。";
+					subscriptionStatus.Text = AppStrings.T("error.purchaseIncomplete");
 					return;
 				}
 				if (!purchase.Products.Contains(Account.ProductId))
-					throw new YuiApiException(502, "Google Play の購入内容を確認できませんでした。");
+					throw new YuiApiException(502, AppStrings.T("error.playVerifyFailed"));
 				await PaidDate.ReportPurchaseAsync(account);
 				await RefreshSubscriptionAsync();
 			}), primary: true));
 		}
-		subscription.Children.Add(Ui.Note("更新前に Google Play の「定期購入」から解約しない限り自動更新されます。"));
-		subscription.Children.Add(Button("購読を復元", () => Ui.RunInlineAsync(subscription, subscriptionProgress, subscriptionStatus, async () =>
+		subscription.Children.Add(Ui.Note(AppStrings.T("settings.subAutoRenewPlay")));
+		subscription.Children.Add(Button(AppStrings.T("settings.subRestore"), () => Ui.RunInlineAsync(subscription, subscriptionProgress, subscriptionStatus, async () =>
 		{
 			await PaidDate.ReportAsync();
 			await RefreshSubscriptionAsync();
@@ -300,14 +300,14 @@ public sealed class SettingsPage : ContentPage
 		// RequestAsync returns once the chooser is up, not once the target has read the file: delete when Yui is resumed after sharing.
 		var window = Window!;
 		void Done(object? s, EventArgs e) { window.Resumed -= Done; ExportFile.Delete(FileSystem.CacheDirectory); }
-		try { await Share.Default.RequestAsync(new ShareFileRequest("結のデータ", new ShareFile(path))); }
+		try { await Share.Default.RequestAsync(new ShareFileRequest(AppStrings.T("settings.exportData"), new ShareFile(path))); }
 		catch { ExportFile.Delete(FileSystem.CacheDirectory); throw; }
 		window.Resumed += Done;
 	}
 
 	private async Task SignOut(Label _)
 	{
-		if (!await DisplayAlertAsync("ログアウト", "この端末のログインだけを外します。家のデータと他の端末はそのまま残ります。「この端末で始める・再開する」で同じ家に戻れます。", "ログアウト", "やめる")) return;
+		if (!await DisplayAlertAsync(AppStrings.T("settings.logout"), AppStrings.T("settings.logoutDescLocal"), AppStrings.T("settings.logout"), AppStrings.T("common.stopAction"))) return;
 		await Account.Current.SignOutAsync();
 		Application.Current!.Windows[0].Page = new StartPage();
 	}
@@ -316,9 +316,9 @@ public sealed class SettingsPage : ContentPage
 	{
 		if (role is not ("parent" or "child")) throw new YuiApiException(409, AccountDeletion.UnknownRole);
 		var message = role == "child"
-			? "この端末だけがこの家から外れ、この端末の鍵が消えます。家とほかの端末はそのまま残ります。"
-			: "家のデータ、Alexaとのつながり、他の端末の鍵をすべて消します。元に戻せません。購読は、Google Play で別に解約してください。";
-		if (!await DisplayAlertAsync("アカウントを削除", message, "削除する", "やめる")) return;
+			? AppStrings.T("settings.deleteChildDesc")
+			: AppStrings.T("settings.deleteParentPlayDesc");
+		if (!await DisplayAlertAsync(AppStrings.T("settings.deleteAccount"), message, AppStrings.T("common.deleteConfirm"), AppStrings.T("common.stopAction"))) return;
 		await Account.Current.DeleteAccountAsync();
 		Ui.Restart();
 	}

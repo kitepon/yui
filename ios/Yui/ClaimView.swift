@@ -10,32 +10,32 @@ struct ClaimView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("以前の結のアカウントはありますか？")
+                Text(L("claim.title"))
                     .font(.system(size: 26, weight: .semibold, design: .rounded))
                     .foregroundStyle(YuiTheme.fg)
-                Text("以前のログインを確かめると、前の家（部屋、場面、オートメーション、機器の認証情報）をこの家へ移します。確かめたあと、以前のアカウントは消えます。")
+                Text(L("claim.bodyApple"))
                     .font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
-                claimButton("Appleで引き継ぐ") { await session.claim(method: "apple", proof: .apple(anchor: { Hosted.anchor() })) }
-                claimButton("Googleで引き継ぐ") {
+                claimButton(L("claim.withApple")) { await session.claim(method: "apple", proof: .apple(anchor: { Hosted.anchor() })) }
+                claimButton(L("claim.withGoogle")) {
                     await session.claim(method: "google", proof: .google(clientId: Hosted.googleClientId, anchor: { Hosted.anchor() }))
                 }
                 VStack(spacing: 12) {
-                    TextField("メールアドレス", text: $email)
+                    TextField(L("login.email"), text: $email)
                         .textContentType(.username).keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .padding(14).background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    SecureField("パスワード", text: $password)
+                    SecureField(L("login.password"), text: $password)
                         .textContentType(.password)
                         .padding(14).background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 14))
                 }
-                claimButton("メールで引き継ぐ") {
+                claimButton(L("claim.withEmail")) {
                     _ = await session.claim(["method": "password", "email": email, "password": password])
                 }
                 .disabled(email.isEmpty || password.isEmpty)
                 if let error = session.error {
                     Text(error).font(.system(size: 12)).foregroundStyle(YuiTheme.warning)
                 }
-                Button("引き継がずに新しく始める") { Task { await session.finishClaiming() } }
+                Button(L("claim.skip")) { Task { await session.finishClaiming() } }
                     .font(.system(size: 14, weight: .medium)).foregroundStyle(YuiTheme.muted)
                     .frame(maxWidth: .infinity, minHeight: 50)
             }

@@ -25,54 +25,54 @@ struct JoinWantView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                Text(handOver ? "管理を引き継ぐ" : "別の端末の家に参加する")
+                Text(handOver ? L("join.takeOverTitle") : L("join.joinTitle"))
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .foregroundStyle(YuiTheme.fg)
                 if !handOver && provider == nil {
-                    Text("管理端末が、端末の追加に使っているアカウントを選びます。")
+                    Text(L("join.chooseAccount"))
                         .font(.system(size: 13))
                         .foregroundStyle(YuiTheme.muted)
                     AppleSignInButton { provider = "apple" }
                         .frame(maxWidth: .infinity).frame(height: 57)
                     Button { provider = "google" } label: {
-                        Label("Googleで参加する", systemImage: "g.circle")
+                        Label(L("join.withGoogle"), systemImage: "g.circle")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(YuiTheme.bg)
-                            .frame(maxWidth: .infinity).frame(height: 57)
+                            .frame(maxWidth: .infinity, minHeight: 57)
                             .background(YuiTheme.accent, in: RoundedRectangle(cornerRadius: 17))
                     }
                 }
                 if let request {
-                    Text("管理端末で、接続の「別の端末を追加」を開いてQRコードを読み取ります。購入に使うカメラ付きスマートフォンがおすすめです。両方の端末を同じネットワーク（LAN）につないでください。")
+                    Text(L(handOver ? "join.takeOverInstructions" : "join.instructions") + "\n" + L("join.cameraPhoneNote"))
                         .font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
                     if let qr = qrImage(request.qr) {
                         qr.interpolation(.none).resizable().scaledToFit()
                             .frame(width: 240, height: 240)
                             .padding(10)
                             .background(.white, in: RoundedRectangle(cornerRadius: 12))
-                            .accessibilityLabel(handOver ? "管理引き継ぎ用QRコード" : "参加用QRコード")
+                            .accessibilityLabel(handOver ? L("join.qrTakeOver") : L("join.qrJoin"))
                     }
-                    Text("カメラが使えないときは、コードを管理端末に貼り付けてください。")
+                    Text(L("join.noCameraNote"))
                         .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
-                    copyableCode(request.qr, button: "参加コードをコピー")
+                    copyableCode(request.qr, button: L("join.copyCode"))
                     if let replacementCode {
-                        copyableCode(replacementCode, button: "予備の参加コードをコピー")
+                        copyableCode(replacementCode, button: L("join.copyBackupCode"))
                     } else if request.code == nil {
-                        Button("接続できないときの参加コードを作る（再ログイン）") { Task { await issue(request) } }
+                        Button(L("join.remoteCodeButton")) { Task { await issue(request) } }
                             .disabled(issuing)
                             .font(.system(size: 14, weight: .semibold)).foregroundStyle(YuiTheme.accent)
                         if issuing { ProgressView().tint(YuiTheme.accent) }
                     }
-                    ProgressView("読み取りを待っています").tint(YuiTheme.accent)
+                    ProgressView(L("join.waitingScan")).tint(YuiTheme.accent)
                 } else if message == nil, provider != nil || handOver {
-                    ProgressView("ログインを確認しています").tint(YuiTheme.accent)
-                    Button("やめる") { if handOver { dismiss() } else { provider = nil } }
+                    ProgressView(L("join.checkingLogin")).tint(YuiTheme.accent)
+                    Button(L("common.stopAction")) { if handOver { dismiss() } else { provider = nil } }
                         .font(.system(size: 14, weight: .semibold)).foregroundStyle(YuiTheme.accent)
                 }
                 if let message {
                     Text(message).font(.system(size: 13)).foregroundStyle(YuiTheme.warning)
                 }
-                Button("閉じる") { dismiss() }
+                Button(L("common.close")) { dismiss() }
                     .font(.system(size: 14, weight: .medium)).foregroundStyle(YuiTheme.muted)
             }
             .padding(26)
@@ -83,7 +83,7 @@ struct JoinWantView: View {
         .task(id: provider) {
             if handOver {
                 guard let kept = await Hosted.shared.form.keptSignIn() else {
-                    message = "この端末のログインを確認できません。いったん閉じて、もう一度お試しください。"
+                    message = L("join.errLoginUnverified")
                     return
                 }
                 await wait(kept.provider)
@@ -120,7 +120,7 @@ struct JoinWantView: View {
             if await session.joined(add) {
                 dismiss()
             } else {
-                message = session.error ?? "家に参加できませんでした"
+                message = session.error ?? L("join.errFailed")
             }
         } else {
             message = SessionStore.words(LoginBillingError(code: outcome.refused ?? "refused"))
@@ -192,18 +192,18 @@ struct JoinAnswerView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
-                Text("別の端末を追加")
+                Text(L("join.admitTitle"))
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .foregroundStyle(YuiTheme.fg)
-                Text("追加する端末で「別の端末の家に参加する」を開き、出てきたQRを読み取ります。同じネットワーク（同じLAN）につないでおきます。")
+                Text(L("join.admitInstructions"))
                     .font(.system(size: 13)).foregroundStyle(YuiTheme.muted)
                 if !ready {
-                    Text("この家で初めて端末を追加します。端末の追加に使うアカウントを選んでください。")
+                    Text(L("join.admitFirstPrompt"))
                         .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
-                    Button("Appleでログインして端末を追加") { Task { await bindParent("apple") } }
+                    Button(L("join.admitApple")) { Task { await bindParent("apple") } }
                         .disabled(busy)
                         .foregroundStyle(YuiTheme.accent)
-                    Button("Googleでログインして端末を追加") { Task { await bindParent("google") } }
+                    Button(L("join.admitGoogle")) { Task { await bindParent("google") } }
                         .disabled(busy)
                         .foregroundStyle(YuiTheme.accent)
                 }
@@ -215,19 +215,19 @@ struct JoinAnswerView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                     }
                     #endif
-                    TextField("参加コードを貼り付け", text: $text)
+                    TextField(L("join.pasteCode"), text: $text)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .padding(14).background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    Button("このコードで追加") { Task { await answer(text) } }
+                    Button(L("join.submitCode")) { Task { await answer(text) } }
                         .disabled(busy || text.isEmpty)
                         .font(.system(size: 14, weight: .semibold)).foregroundStyle(YuiTheme.accent)
                 }
                 if busy { ProgressView().tint(YuiTheme.accent) }
                 if let message { Text(message).font(.system(size: 13)).foregroundStyle(YuiTheme.mint) }
                 if let returnLink {
-                    Link("相手の端末を開く", destination: returnLink).font(.system(size: 14, weight: .semibold))
+                    Link(L("join.openOtherDevice"), destination: returnLink).font(.system(size: 14, weight: .semibold))
                 }
-                Button("閉じる") { dismiss() }
+                Button(L("common.close")) { dismiss() }
                     .font(.system(size: 14, weight: .medium)).foregroundStyle(YuiTheme.muted)
             }
             .padding(26)
@@ -243,11 +243,11 @@ struct JoinAnswerView: View {
                 if ready { await answer(link) }
             }
         }
-        .alert(asker.role == .parent ? "この端末へ管理端末の役割を渡しますか？" : "この端末を同じ家に追加しますか？", isPresented: Binding(get: { asker.asking }, set: { _ in })) {
-            Button(asker.role == .parent ? "管理端末の役割を渡す" : "追加する") { asker.answer(true) }
-            Button("やめる", role: .cancel) { asker.answer(false) }
+        .alert(asker.role == .parent ? L("join.confirmTakeOverTitle") : L("join.confirmAdmitTitle"), isPresented: Binding(get: { asker.asking }, set: { _ in })) {
+            Button(asker.role == .parent ? L("join.confirmTakeOverButton") : L("join.confirmAdmitButton")) { asker.answer(true) }
+            Button(L("common.stopAction"), role: .cancel) { asker.answer(false) }
         } message: {
-            Text(asker.role == .parent ? "相手の端末が、この家の管理端末になります。心当たりのない端末へは渡さないでください。" : "追加した端末は、この家を見たり操作したりできます。心当たりのない端末は追加しないでください。")
+            Text(asker.role == .parent ? L("join.confirmTakeOverBody") : L("join.confirmAdmitBody"))
         }
     }
 
@@ -268,26 +268,26 @@ struct JoinAnswerView: View {
     private func answer(_ payload: String) async {
         guard !busy, ready else { return }
         guard isLibraryQR(payload) else {
-            message = "読み取れない形式です。追加する端末に出ているQRか参加コードを使ってください"
+            message = L("join.errUnreadable")
             return
         }
         busy = true
         defer { busy = false }
         do {
             switch try await Hosted.shared.form.answer(qr: payload, confirm: { role in await asker.ask(role) }) {
-            case .sent: message = asker.role == .parent ? "管理端末を引き継ぎました。この端末は追加端末になります。" : "追加しました。相手の端末で家が開きます"
+            case .sent: message = asker.role == .parent ? L("join.takeOverDone") : L("join.admitDone")
             case .noPurchase:
                 // A key-only reply can still contain a valid admission without a StoreKit proof.
                 if URLComponents(string: payload)?.fragment?.hasPrefix("lbc1:") == true,
                    let link = try await Hosted.shared.form.answerReplacementCode(payload, confirm: { role in await asker.ask(role) }) {
-                    message = "相手の端末へ戻って続けてください"
+                    message = L("join.returnOtherDevice")
                     returnLink = URL(string: link)
                 } else {
-                    message = "相手の端末で家が開いたか確認してください。開かない場合は、相手の端末で予備の参加コードを発行して貼り付けてください。"
+                    message = L("join.checkOtherOpened")
                 }
-            case .declined: message = "追加をやめました"
+            case .declined: message = L("join.admitCancelled")
             case .returnLink(let link, let cause):
-                message = cause.flatMap(LocalWords.ja) ?? "相手の端末へ戻って続けてください"
+                message = cause.flatMap(SessionStore.localWords) ?? L("join.returnOtherDevice")
                 returnLink = URL(string: link)
             }
         } catch {

@@ -90,19 +90,19 @@ public class YuiApiTests
     }
 
     [Theory]
-    [InlineData(401, "unauthorized", "この端末のログインを確認できませんでした。もう一度始めてください。")]
-    [InlineData(401, "time_off", "この端末の時計がずれています。日時の設定を確かめてください。")]
-    [InlineData(403, "claim_proof_invalid", "前のログインを確認できませんでした。もう一度お試しください。")]
-    [InlineData(404, "claim_window_closed", "引き継ぎの受け付け期間は終了しました。")]
-    [InlineData(404, "no_legacy_home", "このアカウントに以前の結のデータは見つかりませんでした。")]
-    [InlineData(409, "entry_has_home", "この端末にはすでに家があるため、引き継げません。")]
-    [InlineData(503, "claim_verifier_unavailable", "引き継ぎの確認サービスに接続できません。しばらくしてからもう一度お試しください。")]
-    [InlineData(400, "bad_date", "日付が正しくありません。")]
-    [InlineData(400, "date_too_far_ahead", "日付が先すぎます。もっと近い日付にしてください。")]
-    [InlineData(429, "too_many_codes", "コードの作成が多すぎます。少し待ってからもう一度お試しください。")]
-    [InlineData(400, "bad_request", "入力内容を確かめて、もう一度お試しください。")]
-    [InlineData(403, "read_only", "この家の契約期限が切れているため、いまは見ることだけできます。")]
-    [InlineData(500, "server_error", "結のサーバーで問題が起きました。しばらくしてからもう一度お試しください。")]
+    [InlineData(401, "unauthorized", "この端末は家に参加していません。始めるか、別の端末から参加してください")]
+    [InlineData(401, "time_off", "端末の時計がずれています。日付と時刻の設定を確かめてください")]
+    [InlineData(403, "claim_proof_invalid", "以前のログインを確認できませんでした。もう一度お試しください")]
+    [InlineData(404, "claim_window_closed", "以前の結からの引き継ぎの受付は終わりました")]
+    [InlineData(404, "no_legacy_home", "引き継げる以前の家が見つかりません")]
+    [InlineData(409, "entry_has_home", "この家ではすでに使い始めているため、以前の家を引き継げません")]
+    [InlineData(503, "claim_verifier_unavailable", "以前のログインを今は確認できません。少し待ってから、もう一度お試しください")]
+    [InlineData(400, "bad_date", "契約の日付を受け付けられませんでした。契約状態を更新してください")]
+    [InlineData(400, "date_too_far_ahead", "契約の日付が先すぎます。端末の日付と時刻を確かめてください")]
+    [InlineData(429, "too_many_codes", "操作が多すぎます。少し待ってからもう一度お試しください")]
+    [InlineData(400, "bad_request", "送った内容を受け付けられませんでした。入力を確かめて、もう一度お試しください")]
+    [InlineData(403, "read_only", "契約が確認できないため、家は見るだけになっています。契約状態を確かめてください")]
+    [InlineData(500, "server_error", "結のサーバーで問題が起きました。少し待ってから、もう一度お試しください")]
     public async Task EveryServerMachineCodeBecomesJapanese(int status, string code, string expected)
     {
         var h = new Handler(((HttpStatusCode)status, $$"""{"error":"{{code}}"}"""));
@@ -114,8 +114,8 @@ public class YuiApiTests
 
     [Theory]
     [InlineData(403, """{"error":"not your entry"}""", "この操作は許可されていません。")]
-    [InlineData(409, """{"message":"already claimed"}""", "うまくいきませんでした。もう一度お試しください。")]
-    [InlineData(500, "oops", "結のサーバーで問題が起きました。しばらくしてからもう一度お試しください。")]
+    [InlineData(409, """{"message":"already claimed"}""", "うまくいきませんでした。少し待ってから、もう一度お試しください")]
+    [InlineData(500, "oops", "結のサーバーで問題が起きました。少し待ってから、もう一度お試しください")]
     public async Task AnUnknownCodeOrRawEnglishNeverReachesTheScreen(int status, string body, string expected)
     {
         var h = new Handler(((HttpStatusCode)status, body));

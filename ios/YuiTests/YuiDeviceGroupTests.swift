@@ -78,7 +78,7 @@ final class YuiDeviceGroupTests: XCTestCase {
         DeviceGroupProtocol.response = "{\"error\":\"bad_request\"}"
         let saved = await session.saveDeviceGroup(group, draft: DeviceGroupDraft(group: group))
         XCTAssertFalse(saved)
-        XCTAssertEqual(session.error, ServerWords.ja["bad_request"]) // F12: machine code in, words out
+        XCTAssertEqual(session.error, ServerWords.known["bad_request"]) // F12: machine code in, words out
         XCTAssertEqual(session.home?.deviceGroupStates?[group.id]?.pending?.automationId, "humidity-off")
         let removed = await session.removeDeviceGroup(group)
         XCTAssertFalse(removed)

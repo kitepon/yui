@@ -25,13 +25,13 @@ struct DeviceDetailView: View {
                 } else if device.kind == "curtain" {
                     curtain
                 } else if device.kind == "other" {
-                    Text("この機器の詳細操作にはまだ対応していません")
+                    Text(L("device.unsupported"))
                         .foregroundStyle(YuiTheme.muted)
                 } else {
                     simpleControls
                 }
                 metadataEditor
-                Text(device.source == "demo" ? "デモ機器" : (device.connector ?? device.brand ?? "家電"))
+                Text(device.source == "demo" ? L("device.demo") : (device.connector ?? device.brand ?? L("device.appliance")))
                     .font(.system(size: 12))
                     .foregroundStyle(YuiTheme.muted)
             }
@@ -89,7 +89,7 @@ struct DeviceDetailView: View {
                 .disabled(!canOperate)
             }
             if device.kind == "light", device.on == true, device.brightness != nil {
-                sliderSection("明るさ", value: $brightness, range: 1...100, symbol: "sun.max.fill") { value in
+                sliderSection(L("device.brightness"), value: $brightness, range: 1...100, symbol: "sun.max.fill") { value in
                     send(["brightness": Int(value), "on": true])
                 }
             }
@@ -98,28 +98,28 @@ struct DeviceDetailView: View {
     }
 
     private var actionTitle: String {
-        if device.kind == "lock" { return device.on == true ? "解錠する" : "施錠する" }
-        if device.isMomentary { return "押す" }
-        return device.on == true ? "切る" : "入れる"
+        if device.kind == "lock" { return device.on == true ? L("device.actionUnlock") : L("device.actionLock") }
+        if device.isMomentary { return L("device.actionPress") }
+        return device.on == true ? L("device.actionTurnOff") : L("device.actionTurnOn")
     }
 
     private var metadataEditor: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("名前と場所")
+            Text(L("device.nameAndRoom"))
                 .font(.system(size: 17, weight: .semibold, design: .rounded))
                 .foregroundStyle(YuiTheme.fg)
-            TextField("機器の名前", text: $draftName)
+            TextField(L("device.name"), text: $draftName)
                 .padding(.horizontal, 14)
                 .frame(height: 46)
                 .background(YuiTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 13))
                 .foregroundStyle(YuiTheme.fg)
-            Picker("場所", selection: $draftRoom) {
+            Picker(L("device.room"), selection: $draftRoom) {
                 ForEach(Array(Set((session.home?.rooms ?? []) + [device.room])).sorted(), id: \.self) { room in
                     Text(room).tag(room)
                 }
             }
             .tint(YuiTheme.accent)
-            Button("変更を保存") {
+            Button(L("device.saveChanges")) {
                 Task { await session.updateDeviceMeta(device, name: draftName, room: draftRoom) }
             }
             .font(.system(size: 14, weight: .semibold))
@@ -135,10 +135,10 @@ struct DeviceDetailView: View {
 
     private var measurements: some View {
         HStack(spacing: 10) {
-            if let temp = device.temperature { measure("気温", String(format: "%.1f°", temp), "thermometer.medium") }
-            if let humidity = device.humidity { measure("湿度", "\(Int(humidity))%", "humidity") }
-            if let lux = device.lux { measure("照度", "\(Int(lux)) lx", "sun.max") }
-            if let outdoor = device.outdoorTemp { measure("外気温", String(format: "%.1f°", outdoor), "wind") }
+            if let temp = device.temperature { measure(L("metric.temperature"), String(format: "%.1f°", temp), "thermometer.medium") }
+            if let humidity = device.humidity { measure(L("metric.humidity"), "\(Int(humidity))%", "humidity") }
+            if let lux = device.lux { measure(L("metric.illuminance"), "\(Int(lux)) lx", "sun.max") }
+            if let outdoor = device.outdoorTemp { measure(L("metric.outdoorTemp"), String(format: "%.1f°", outdoor), "wind") }
         }
     }
 
@@ -156,10 +156,10 @@ struct DeviceDetailView: View {
     private var curtain: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 10) {
-                actionButton("閉める", symbol: "arrow.down") { send(["position": 0, "on": false]) }
-                actionButton("開ける", symbol: "arrow.up") { send(["position": 100, "on": true]) }
+                actionButton(L("device.actionClose"), symbol: "arrow.down") { send(["position": 0, "on": false]) }
+                actionButton(L("device.actionOpen"), symbol: "arrow.up") { send(["position": 100, "on": true]) }
             }
-            sliderSection("開き具合", value: $position, range: 0...100, symbol: "curtains.closed") { value in
+            sliderSection(L("device.opening"), value: $position, range: 0...100, symbol: "curtains.closed") { value in
                 send(["position": Int(value), "on": value > 0])
             }
         }
@@ -168,7 +168,7 @@ struct DeviceDetailView: View {
     private var airConditioner: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 10) {
-                actionButton(device.on == true ? "運転を止める" : "運転する", symbol: "power") {
+                actionButton(device.on == true ? L("device.actionStopRun") : L("device.actionStartRun"), symbol: "power") {
                     send(["on": !(device.on ?? false)])
                 }
             }
@@ -176,10 +176,10 @@ struct DeviceDetailView: View {
             modePicker
             if !temperatures.isEmpty { temperatureControl }
             if canSetHumidity { humidityPicker }
-            if canSetFanSpeed { chipSection("風量", options: ["auto", "quiet", "1", "2", "3", "4", "5"], selected: device.fanSpeed, labels: ["auto": "自動", "quiet": "しずか"]) { value in
+            if canSetFanSpeed { chipSection(L("device.fanSpeed"), options: ["auto", "quiet", "1", "2", "3", "4", "5"], selected: device.fanSpeed, labels: ["auto": L("common.auto"), "quiet": L("device.quiet")]) { value in
                 send(["fanSpeed": value, "on": true])
             } }
-            if canSetFanSwing { chipSection("風向", options: ["auto", "off", "vertical", "horizontal", "both"], selected: device.fanSwing, labels: ["auto": "自動", "off": "固定", "vertical": "上下", "horizontal": "左右", "both": "両方"]) { value in
+            if canSetFanSwing { chipSection(L("device.windDirection"), options: ["auto", "off", "vertical", "horizontal", "both"], selected: device.fanSwing, labels: ["auto": L("common.auto"), "off": L("device.dirFixed"), "vertical": L("device.dirVertical"), "horizontal": L("device.dirHorizontal"), "both": L("device.dirBoth")]) { value in
                 send(["fanSwing": value, "on": true])
             } }
         }
@@ -194,7 +194,7 @@ struct DeviceDetailView: View {
     }
 
     private var modePicker: some View {
-        chipSection("運転モード", options: modes, selected: device.mode, labels: ["cool": "冷房", "heat": "暖房", "dry": "除湿", "humidify": "加湿", "fan": "送風", "auto": "自動"]) { value in
+        chipSection(L("device.mode"), options: modes, selected: device.mode, labels: ["cool": L("device.modeCool"), "heat": L("device.modeHeat"), "dry": L("device.modeDry"), "humidify": L("device.modeHumidify"), "fan": L("device.modeFan"), "auto": L("common.auto")]) { value in
             send(["mode": value, "on": true])
         }
     }
@@ -208,7 +208,7 @@ struct DeviceDetailView: View {
 
     private var temperatureControl: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("設定温度").font(.system(size: 13, weight: .medium)).foregroundStyle(YuiTheme.muted)
+            Text(L("device.targetTemp")).font(.system(size: 13, weight: .medium)).foregroundStyle(YuiTheme.muted)
             HStack {
                 stepButton("minus") { stepTemperature(-1) }
                 Spacer()
@@ -249,7 +249,7 @@ struct DeviceDetailView: View {
 
     private var humidityPicker: some View {
         let choices = device.mode == "dry" ? [0, 50, 55, 60] : [0, 40, 45, 50]
-        return chipSection("目標湿度", options: choices.map(String.init), selected: device.targetHumidity.map { String(Int($0)) }, labels: ["0": "連続"]) { value in
+        return chipSection(L("device.targetHumidity"), options: choices.map(String.init), selected: device.targetHumidity.map { String(Int($0)) }, labels: ["0": L("device.continuous")]) { value in
             send(["targetHumidity": Int(value) ?? 0, "on": true])
         }
     }
@@ -261,7 +261,7 @@ struct DeviceDetailView: View {
                 ForEach(options, id: \.self) { option in
                     Button { action(option) } label: {
                         Text(labels[option] ?? option)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 4)
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .background(selected == option ? YuiTheme.accent : YuiTheme.surface, in: RoundedRectangle(cornerRadius: 14))
                             .foregroundStyle(selected == option ? YuiTheme.bg : YuiTheme.fg)

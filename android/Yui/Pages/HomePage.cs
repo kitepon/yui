@@ -46,9 +46,9 @@ public sealed class HomePage : ContentPage
 	{
 		body.Children.Clear();
 		if (home.Error is { Length: > 0 } error) body.Children.Add(new Label { Text = error, TextColor = Theme.Danger });
-		if (home.Billing is { Active: false } billing) body.Children.Add(Ui.Note(billing.Message is { Length: > 0 } m ? m : "現在は閲覧のみです。管理端末の設定から購読を確認してください。"));
+		if (home.Billing is { Active: false } billing) body.Children.Add(Ui.Note(AppStrings.Locale == "ja" && billing.Message is { Length: > 0 } m ? m : AppStrings.T("home.readOnlyBanner")));
 		var rooms = home.Rooms is { Count: > 0 } ? home.Rooms : home.LiveDevices.Select(d => d.Room).Distinct().ToList();
-		if (home.LiveDevices.Count == 0) body.Children.Add(Ui.Note("機器がまだありません。「接続」タブでサービスの認証情報を保存し、同期してください。"));
+		if (home.LiveDevices.Count == 0) body.Children.Add(Ui.Note(AppStrings.T("home.noDevicesHint")));
 		foreach (var room in rooms)
 		{
 			var devices = home.InRoom(room).ToList();
@@ -56,7 +56,7 @@ public sealed class HomePage : ContentPage
 			body.Children.Add(Ui.Title(room));
 			foreach (var device in devices) body.Children.Add(Row(device));
 		}
-		var manage = Theme.Secondary("場所を管理");
+		var manage = Theme.Secondary(AppStrings.T("home.manageRooms"));
 		manage.Clicked += async (_, _) => await Navigation.PushAsync(new RoomsPage());
 		body.Children.Add(manage);
 	}
@@ -69,7 +69,7 @@ public sealed class HomePage : ContentPage
 		row.Add(info);
 		if (device.CanQuickAct)
 		{
-			var b = Theme.Secondary(device.IsMomentary ? "押す" : device.Kind == "curtain" ? ((device.Position ?? 0) == 0 ? "開ける" : "閉める") : (device.On == true ? "切る" : "入れる"));
+			var b = Theme.Secondary(device.IsMomentary ? AppStrings.T("device.actionPress") : device.Kind == "curtain" ? ((device.Position ?? 0) == 0 ? AppStrings.T("device.actionOpen") : AppStrings.T("device.actionClose")) : (device.On == true ? AppStrings.T("device.actionTurnOff") : AppStrings.T("device.actionTurnOn")));
 			b.Clicked += (_, _) => _ = Load(async _ => Account.Current.Home.Set(await Account.Current.Api.ControlAsync(device.Id, device.QuickPatch())));
 			row.Add(b, 1);
 		}

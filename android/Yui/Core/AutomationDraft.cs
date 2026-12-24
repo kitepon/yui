@@ -21,7 +21,7 @@ public static class AutomationRules
 
     public static string MetricLabel(string metric) => metric switch
     {
-        "temperature" => "気温", "humidity" => "湿度", "lux" => "照度", "outdoorTemp" => "外気温", _ => metric,
+        "temperature" => AppStrings.T("metric.temperature"), "humidity" => AppStrings.T("metric.humidity"), "lux" => AppStrings.T("metric.illuminance"), "outdoorTemp" => AppStrings.T("metric.outdoorTemp"), _ => metric,
     };
 
     public static string MetricUnit(string metric) => metric switch { "temperature" or "outdoorTemp" => "℃", "humidity" => "%", "lux" => "lx", _ => "" };
@@ -39,50 +39,52 @@ public static class AutomationRules
 /// <summary>The one-line words of an automation row (HomeAutomation / AutomationTrigger / AutomationAction summaries of ios/Yui/Models.swift).</summary>
 public static class AutomationSummary
 {
-    private static readonly string[] Weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+    public static string[] Weekdays =>
+        [AppStrings.T("auto.weekdaySun"), AppStrings.T("auto.weekdayMon"), AppStrings.T("auto.weekdayTue"), AppStrings.T("auto.weekdayWed"), AppStrings.T("auto.weekdayThu"), AppStrings.T("auto.weekdayFri"), AppStrings.T("auto.weekdaySat")];
 
     /// <summary>Swift's Double description: 28 is "28.0".</summary>
     private static string Num(double v) => v == Math.Floor(v) && Math.Abs(v) < 1e15 ? v.ToString("0.0", CultureInfo.InvariantCulture) : v.ToString("R", CultureInfo.InvariantCulture);
 
     public static string Trigger(AutomationTrigger? t, IReadOnlyList<Device> devices, IReadOnlyList<HomeScene> scenes)
     {
-        if (t is null) return "条件";
+        if (t is null) return AppStrings.T("auto.condition");
         switch (t.Type)
         {
             case "time":
-                if (t.Repeat == "interval") return $"{t.EveryHours ?? 2}時間おき";
+                if (t.Repeat == "interval") return AppStrings.T("auto.everyHours", ("hours", t.EveryHours ?? 2));
                 var clock = $"{(t.Hour ?? 7):00}:{(t.Minute ?? 0):00}";
-                if (t.Repeat == "weekly") return $"{string.Concat((t.Days ?? []).Where(d => d is >= 0 and < 7).Select(d => Weekdays[d]))} {clock}";
-                return $"毎日 {clock}";
+                if (t.Repeat == "weekly") return $"{string.Join(AppStrings.Cjk ? "" : " ", (t.Days ?? []).Where(d => d is >= 0 and < 7).Select(d => Weekdays[d]))} {clock}";
+                return AppStrings.T("auto.dailyAt", ("time", clock));
             case "device":
-                return $"{devices.FirstOrDefault(d => d.Id == t.DeviceId)?.Name ?? "機器"} が{(t.DeviceOn == false ? "切" : "入")}";
+                return AppStrings.T(t.DeviceOn == false ? "auto.deviceTurnedOff" : "auto.deviceTurnedOn", ("name", devices.FirstOrDefault(d => d.Id == t.DeviceId)?.Name ?? AppStrings.T("auto.triggerDevice")));
             case "scene":
-                return $"場面「{scenes.FirstOrDefault(s => s.Id == t.SceneId)?.Name ?? "場面"}」";
+                return AppStrings.T("auto.sceneSummary", ("name", scenes.FirstOrDefault(s => s.Id == t.SceneId)?.Name ?? AppStrings.T("auto.triggerScene")));
             case "sensor":
-                var name = devices.FirstOrDefault(d => d.Id == t.DeviceId)?.Name ?? "センサー";
-                var label = t.Metric is { } metric && AutomationRules.MetricLabel(metric) != metric ? AutomationRules.MetricLabel(metric) : "値";
-                var width = (t.Hysteresis ?? 0) > 0 ? $"（戻り幅{t.Hysteresis!.Value.ToString("0.#", CultureInfo.InvariantCulture)}）" : "";
-                if (t.Op == "between") return $"{name} {label}{Num(t.Value ?? 0)}〜{Num(t.ValueMax ?? 0)}の範囲{width}";
-                return $"{name} {label}{Num(t.Value ?? 0)}{(t.Op == "lte" ? "以下" : "以上")}{width}";
-            default: return "条件";
+                var name = devices.FirstOrDefault(d => d.Id == t.DeviceId)?.Name ?? AppStrings.T("auto.triggerSensor");
+                var label = t.Metric is { } metric && AutomationRules.MetricLabel(metric) != metric ? AutomationRules.MetricLabel(metric) : AppStrings.T("metric.value");
+                var width = (t.Hysteresis ?? 0) > 0 ? AppStrings.T("auto.hysteresisSummary", ("value", t.Hysteresis!.Value.ToString("0.#", CultureInfo.InvariantCulture))) : "";
+                if (t.Op == "between") return AppStrings.T("auto.rangeSummary", ("name", name), ("label", label), ("min", Num(t.Value ?? 0)), ("max", Num(t.ValueMax ?? 0)), ("hysteresis", width));
+                var op = t.Op == "lte" ? AppStrings.T("auto.opLte") : AppStrings.T("auto.opGte");
+                return AppStrings.Locale == "ja" ? $"{name} {label}{Num(t.Value ?? 0)}{op}{width}" : $"{name} {label}: {Num(t.Value ?? 0)} ({op}){width}";
+            default: return AppStrings.T("auto.condition");
         }
     }
 
     public static string Action(AutomationAction a, IReadOnlyList<Device> devices)
     {
-        var parts = new List<string> { devices.FirstOrDefault(d => d.Id == a.DeviceId)?.Name ?? "機器" };
-        if (a.On is { } on) parts.Add(on ? "入" : "切");
+        var parts = new List<string> { devices.FirstOrDefault(d => d.Id == a.DeviceId)?.Name ?? AppStrings.T("auto.triggerDevice") };
+        if (a.On is { } on) parts.Add(on ? AppStrings.T("common.on") : AppStrings.T("common.off"));
         if (a.Mode is { } m && ActionOptions.ModeLabel(m) is var ml && ml != m) parts.Add(ml);
         if (a.TargetTemp is { } t) parts.Add($"{(int)t}°");
         if (a.TargetHumidity is { } h) parts.Add($"{(int)h}%");
-        if (a.Brightness is { } b) parts.Add($"明るさ{(int)b}%");
-        if (a.Position is { } p) parts.Add($"開き{(int)p}%");
-        if (a.SkipContinuous == true) parts.Add("連続省略");
+        if (a.Brightness is { } b) parts.Add(AppStrings.T("auto.brightnessSummary", ("percent", (int)b)));
+        if (a.Position is { } p) parts.Add(AppStrings.T("auto.openingSummary", ("percent", (int)p)));
+        if (a.SkipContinuous == true) parts.Add(AppStrings.T("auto.skipConsecutiveShort"));
         return string.Join(" ", parts);
     }
 
     public static string Line(HomeAutomation a, IReadOnlyList<Device> devices, IReadOnlyList<HomeScene> scenes) =>
-        $"{Trigger(a.Trigger, devices, scenes)} → {string.Join("、", (a.Actions ?? []).Select(x => Action(x, devices)))}{(a.StopOnMatch == true ? " · 下を打ち切る" : "")}";
+        $"{Trigger(a.Trigger, devices, scenes)}: {AppStrings.ListJoin((a.Actions ?? []).Select(x => Action(x, devices)))}{(a.StopOnMatch == true ? AppStrings.T("auto.stopBelowBadge") : "")}";
 }
 
 /// <summary>The trigger being edited; numbers are kept as typed so a half-typed value is not lost (ios AutomationTriggerDraft).</summary>
@@ -178,34 +180,34 @@ public sealed class AutomationDraft
     public string? Validate(IReadOnlyList<Device> live, IReadOnlyList<HomeScene> scenes)
     {
         var t = Trigger;
-        if (Actions.Count == 0) return "機器の操作を一つ以上追加してください";
+        if (Actions.Count == 0) return AppStrings.T("auto.errNeedAction");
         switch (t.Type)
         {
-            case "time" when t.Repeat == "weekly" && t.Days.Count == 0: return "曜日を選んでください";
-            case "device" when !live.Any(d => d.Id == t.DeviceId && d.Kind != "sensor"): return "条件の機器を選んでください";
-            case "scene" when scenes.All(s => s.Id != t.SceneId): return "条件の場面を選んでください";
+            case "time" when t.Repeat == "weekly" && t.Days.Count == 0: return AppStrings.T("auto.errNeedWeekday");
+            case "device" when !live.Any(d => d.Id == t.DeviceId && d.Kind != "sensor"): return AppStrings.T("auto.errNeedDevice");
+            case "scene" when scenes.All(s => s.Id != t.SceneId): return AppStrings.T("auto.errNeedScene");
             case "sensor":
                 var sensor = Sensors(live).FirstOrDefault(d => d.Id == t.DeviceId);
-                if (sensor is null) return "条件のセンサーを選んでください";
-                if (!AutomationRules.SensorMetrics(sensor).Contains(t.Metric)) return "センサーの値を選んでください";
-                if (!TriggerDraft.TryNumber(t.ValueText, out var value)) return (t.Op == "between" ? "下限" : "しきい値") + "は数字で入力してください";
+                if (sensor is null) return AppStrings.T("auto.errNeedSensor");
+                if (!AutomationRules.SensorMetrics(sensor).Contains(t.Metric)) return AppStrings.T("auto.errNeedSensorMetric");
+                if (!TriggerDraft.TryNumber(t.ValueText, out var value)) return AppStrings.T("auto.errNumberRequired", ("field", t.Op == "between" ? AppStrings.T("auto.min") : AppStrings.T("auto.threshold")));
                 if (t.Op == "between")
                 {
-                    if (!TriggerDraft.TryNumber(t.ValueMaxText, out var max)) return "上限は数字で入力してください";
-                    if (value > max) return "下限は上限以下にしてください";
+                    if (!TriggerDraft.TryNumber(t.ValueMaxText, out var max)) return AppStrings.T("auto.errNumberRequired", ("field", AppStrings.T("auto.max")));
+                    if (value > max) return AppStrings.T("auto.errMinLeMax");
                 }
                 break;
         }
         var allowed = ActionDevices(live);
-        if (Actions.Any(a => allowed.All(d => d.Id != a.DeviceId))) return "条件で使える機器を選んでください";
-        if (t.Type == "sensor" && t.Hysteresis is null) return "戻り幅は0〜100、小数点第一位までで入力してください";
+        if (Actions.Any(a => allowed.All(d => d.Id != a.DeviceId))) return AppStrings.T("auto.errRangeDevice");
+        if (t.Type == "sensor" && t.Hysteresis is null) return AppStrings.T("auto.errHysteresis");
         return null;
     }
 
     /// <summary>The body of automation-save. Call after <see cref="Validate"/> returned null.</summary>
     public Dictionary<string, object?> ToBody() => new()
     {
-        ["name"] = Name.Trim().Length == 0 ? "オートメーション" : Name.Trim(),
+        ["name"] = Name.Trim().Length == 0 ? AppStrings.T("auto.title") : Name.Trim(),
         ["enabled"] = Enabled,
         ["stopOnMatch"] = StopOnMatch,
         ["trigger"] = Trigger.ToBody(),

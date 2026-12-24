@@ -13,12 +13,12 @@ public class AutomationDraftTests
     public void TriggerSummaries()
     {
         Assert.Equal("毎日 07:05", AutomationSummary.Trigger(new("time", Repeat: "daily", Hour: 7, Minute: 5), Devices, [Scene]));
-        Assert.Equal("3時間おき", AutomationSummary.Trigger(new("time", Repeat: "interval", EveryHours: 3), Devices, []));
+        Assert.Equal("3 時間おき", AutomationSummary.Trigger(new("time", Repeat: "interval", EveryHours: 3), Devices, []));
         Assert.Equal("月水 18:00", AutomationSummary.Trigger(new("time", Repeat: "weekly", Hour: 18, Minute: 0, Days: [1, 3, 9]), Devices, []));
-        Assert.Equal("灯り が切", AutomationSummary.Trigger(new("device", DeviceId: "l1", DeviceOn: false), Devices, []));
+        Assert.Equal("灯り が切ったとき", AutomationSummary.Trigger(new("device", DeviceId: "l1", DeviceOn: false), Devices, []));
         Assert.Equal("場面「おやすみ」", AutomationSummary.Trigger(new("scene", SceneId: "sc1"), Devices, [Scene]));
         Assert.Equal("温湿度計 気温28.0以上（戻り幅0.5）", AutomationSummary.Trigger(new("sensor", DeviceId: "s1", Metric: "temperature", Op: "gte", Value: 28, Hysteresis: 0.5), Devices, []));
-        Assert.Equal("温湿度計 湿度30.0〜60.5の範囲", AutomationSummary.Trigger(new("sensor", DeviceId: "s1", Metric: "humidity", Op: "between", Value: 30, ValueMax: 60.5), Devices, []));
+        Assert.Equal("温湿度計 湿度 30.0〜60.5の範囲", AutomationSummary.Trigger(new("sensor", DeviceId: "s1", Metric: "humidity", Op: "between", Value: 30, ValueMax: 60.5), Devices, []));
     }
 
     [Fact]
@@ -27,7 +27,7 @@ public class AutomationDraftTests
         var action = new AutomationAction("a", "l1", On: true, Brightness: 70, SkipContinuous: true);
         Assert.Equal("灯り 入 明るさ70% 連続省略", AutomationSummary.Action(action, Devices));
         var automation = new HomeAutomation("x", "n", true, new("scene", SceneId: "sc1"), [action], StopOnMatch: true);
-        Assert.Equal("場面「おやすみ」 → 灯り 入 明るさ70% 連続省略 · 下を打ち切る", AutomationSummary.Line(automation, Devices, [Scene]));
+        Assert.Equal("場面「おやすみ」: 灯り 入 明るさ70% 連続省略 · 条件成立で下を打ち切る", AutomationSummary.Line(automation, Devices, [Scene]));
     }
 
     private static AutomationDraft Draft(Action<TriggerDraft> trigger)

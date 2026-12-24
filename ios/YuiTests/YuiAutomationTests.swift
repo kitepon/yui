@@ -65,7 +65,7 @@ final class YuiAutomationTests: XCTestCase {
         draft.hysteresis = "0.3"
         let saved = await session.saveAutomation(nil, draft: ["trigger": try draft.dictionary()])
         XCTAssertFalse(saved)
-        XCTAssertEqual(session.error, ServerWords.ja["bad_request"]) // F12: the server sends a machine code, the app its words
+        XCTAssertEqual(session.error, ServerWords.known["bad_request"]) // F12: the server sends a machine code, the app its words
         XCTAssertEqual(session.home?.automations?.first?.trigger.hysteresis, 0)
         XCTAssertEqual(draft.hysteresis, "0.3")
     }

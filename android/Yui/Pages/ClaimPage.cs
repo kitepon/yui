@@ -14,21 +14,21 @@ public sealed class ClaimPage : ContentPage
 		var progress = new ActivityIndicator { IsVisible = false };
 		var status = new Label { TextColor = Theme.Danger };
 		var form = new VerticalStackLayout { Spacing = 10 };
-		var google = Theme.Primary("Googleで確かめる");
+		var google = Theme.Primary(AppStrings.T("claim.withGoogle"));
 		google.Clicked += async (_, _) => await Claim(form, progress, status, async () =>
 		{
 			var (token, nonce) = await GoogleToken.GetAsync(Ui.Activity);
 			await Account.Current.Api.ClaimGoogleAsync(token, nonce);
 		});
-		var mail = Theme.Secondary("メールとパスワードで確かめる");
+		var mail = Theme.Secondary(AppStrings.T("claim.withEmail"));
 		mail.Clicked += async (_, _) => await Claim(form, progress, status, () => Account.Current.Api.ClaimPasswordAsync(email.Text?.Trim() ?? "", password.Text ?? ""));
-		var later = Theme.Secondary("あとで（新しく始める）");
+		var later = Theme.Secondary(AppStrings.T("claim.skip"));
 		later.Clicked += async (_, _) => await Ui.RunInlineAsync(form, progress, status, Enter);
 		foreach (var view in new View[]
 		{
-			Ui.Title("前の結のデータを引き継ぐ"),
-			Ui.Note("以前、GoogleかAppleかメールで結にログインしていた方は、そのログインを一度だけ確かめて、家のデータをこのアカウントに移せます。移したあと、前のログインは結のサーバーから消えます。Appleでログインしていた方は、iPhoneやMacの結から引き継げます。"),
-			google, Theme.Field("メールアドレス", email), Theme.Field("パスワード", password), mail, later, progress, status,
+			Ui.Title(AppStrings.T("claim.titleAndroid")),
+			Ui.Note(AppStrings.T("claim.bodyAndroid")),
+			google, Theme.Field(AppStrings.T("login.email"), email), Theme.Field(AppStrings.T("login.password"), password), mail, later, progress, status,
 		}) form.Children.Add(view);
 		Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Children = { form } } };
 	}
@@ -44,7 +44,7 @@ public sealed class ClaimPage : ContentPage
 	{
 		try { await call(); }
 		catch (LoginBillingException e) when (e.Code == "cancelled") { return; }
-		await DisplayAlertAsync("引き継ぎました", "前の家のデータが、このアカウントに移りました。", "OK");
+		await DisplayAlertAsync(AppStrings.T("claim.doneTitle"), AppStrings.T("claim.doneBody"), "OK");
 		await Enter();
 	});
 }

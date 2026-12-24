@@ -29,19 +29,19 @@ struct SceneEditorView: View {
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                             .tracking(3)
                             .foregroundStyle(YuiTheme.accent)
-                        Text(scene == nil ? "場面を作る" : "場面を編集")
+                        Text(scene == nil ? L("scenes.create") : L("scenes.edit"))
                             .font(.system(size: 28, weight: .semibold, design: .rounded))
                             .foregroundStyle(YuiTheme.fg)
                     }
                     Spacer()
-                    Button("閉じる") { dismiss() }.foregroundStyle(YuiTheme.accent)
+                    Button(L("common.close")) { dismiss() }.foregroundStyle(YuiTheme.accent)
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
-                    TextField("場面の名前", text: $name)
+                    TextField(L("scenes.nameLabel"), text: $name)
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(YuiTheme.fg)
-                    TextField("ひとこと説明", text: $hint)
+                    TextField(L("scenes.descLabel"), text: $hint)
                         .font(.system(size: 13))
                         .foregroundStyle(YuiTheme.fg)
                 }
@@ -49,14 +49,14 @@ struct SceneEditorView: View {
                 .background(YuiTheme.surface, in: RoundedRectangle(cornerRadius: 21))
 
                 VStack(alignment: .leading, spacing: 13) {
-                    Text("機器の操作")
+                    Text(L("scenes.actionsTitle"))
                         .font(.system(size: 20, weight: .semibold, design: .rounded))
                         .foregroundStyle(YuiTheme.fg)
 
                     ForEach($steps) { $step in
                         VStack(alignment: .trailing, spacing: 6) {
                             Button(role: .destructive) { steps.removeAll { $0.id == step.id } } label: {
-                                Label("操作を削除", systemImage: "trash")
+                                Label(L("scenes.removeAction"), systemImage: "trash")
                                     .font(.system(size: 12))
                                     .foregroundStyle(YuiTheme.warning)
                             }
@@ -66,7 +66,7 @@ struct SceneEditorView: View {
                     Button {
                         if let device = devices.first { steps.append(DeviceActionDraft(device: device)) }
                     } label: {
-                        Label("操作を追加", systemImage: "plus")
+                        Label(L("scenes.addAction"), systemImage: "plus")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(YuiTheme.accent)
                             .frame(maxWidth: .infinity, minHeight: 48)
@@ -74,7 +74,7 @@ struct SceneEditorView: View {
                     }
                     .disabled(devices.isEmpty)
                     if devices.isEmpty {
-                        Text("機器を接続すると場面を作れます")
+                        Text(L("scenes.connectFirst"))
                             .font(.system(size: 12))
                             .foregroundStyle(YuiTheme.muted)
                     }
@@ -86,7 +86,7 @@ struct SceneEditorView: View {
                         if await session.saveScene(scene, name: name, hint: hint, steps: payload) { dismiss() }
                     }
                 } label: {
-                    Text("場面を保存")
+                    Text(L("scenes.save"))
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(YuiTheme.bg)
                         .frame(maxWidth: .infinity, minHeight: 55)
@@ -96,7 +96,7 @@ struct SceneEditorView: View {
 
                 if scene != nil {
                     Button(role: .destructive) { confirmRemove = true } label: {
-                        Label("この場面を削除", systemImage: "trash")
+                        Label(L("scenes.delete"), systemImage: "trash")
                             .font(.system(size: 13))
                             .foregroundStyle(YuiTheme.warning)
                             .frame(maxWidth: .infinity, minHeight: 45)
@@ -107,8 +107,8 @@ struct SceneEditorView: View {
             .padding(.top, 14)
         }
         .background(YuiTheme.bg.ignoresSafeArea())
-        .confirmationDialog("場面を削除しますか", isPresented: $confirmRemove) {
-            Button("削除", role: .destructive) {
+        .confirmationDialog(L("scenes.deleteConfirm"), isPresented: $confirmRemove) {
+            Button(L("common.delete"), role: .destructive) {
                 guard let scene else { return }
                 Task { if await session.removeScene(scene) { dismiss() } }
             }

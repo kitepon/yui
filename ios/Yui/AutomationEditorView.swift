@@ -36,7 +36,8 @@ struct AutomationTriggerDraft {
 
     var hysteresisValue: Double? {
         let text = hysteresis.trimmingCharacters(in: .whitespacesAndNewlines)
-            .applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? hysteresis
+            .applyingTransform(.fullwidthToHalfwidth, reverse: false)?
+            .replacingOccurrences(of: ",", with: ".") ?? hysteresis // the decimal pad types the region's separator
         guard text.range(of: #"^(?:[0-9]+(?:\.[0-9]?)?|\.[0-9])$"#, options: .regularExpression) != nil,
               let value = Double(text), (0...100).contains(value) else { return nil }
         return value
@@ -57,7 +58,7 @@ struct AutomationTriggerDraft {
             return ["type": "scene", "sceneId": sceneId]
         default:
             guard let hysteresisValue else {
-                throw YuiError.message("戻り幅は0〜100、小数点第一位までで入力してください")
+                throw YuiError.message(L("auto.errHysteresis"))
             }
             var result: [String: Any] = ["type": "sensor", "deviceId": deviceId, "metric": metric, "op": op, "value": value,
                                          "hysteresis": hysteresisValue]
@@ -107,19 +108,19 @@ struct AutomationEditorView: View {
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                             .tracking(3)
                             .foregroundStyle(YuiTheme.accent)
-                        Text(automation == nil ? "自動化を作る" : "自動化を編集")
+                        Text(automation == nil ? L("auto.createTitle") : L("auto.editTitle"))
                             .font(.system(size: 28, weight: .semibold, design: .rounded))
                             .foregroundStyle(YuiTheme.fg)
                     }
                     Spacer()
-                    Button("閉じる") { dismiss() }.foregroundStyle(YuiTheme.accent)
+                    Button(L("common.close")) { dismiss() }.foregroundStyle(YuiTheme.accent)
                 }
 
                 VStack(alignment: .leading, spacing: 14) {
-                    TextField("名前 · 暑い日は冷房", text: $name)
+                    TextField(L("auto.namePlaceholder"), text: $name)
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(YuiTheme.fg)
-                    Toggle("有効にする", isOn: $enabled)
+                    Toggle(L("auto.enabled"), isOn: $enabled)
                         .tint(YuiTheme.accent)
                         .foregroundStyle(YuiTheme.fg)
                 }
@@ -129,7 +130,7 @@ struct AutomationEditorView: View {
                 triggerSection
                 actionSection
 
-                Toggle("条件成立で下の判定を打ち切る", isOn: $stopOnMatch)
+                Toggle(L("auto.stopBelow"), isOn: $stopOnMatch)
                     .font(.system(size: 13))
                     .tint(YuiTheme.accent)
                     .foregroundStyle(YuiTheme.fg)
@@ -140,7 +141,7 @@ struct AutomationEditorView: View {
                     Text(message).font(.system(size: 12)).foregroundStyle(YuiTheme.warning)
                 }
                 Button { Task { await save() } } label: {
-                    Text("オートメーションを保存")
+                    Text(L("auto.save"))
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(YuiTheme.bg)
                         .frame(maxWidth: .infinity, minHeight: 55)
@@ -150,7 +151,7 @@ struct AutomationEditorView: View {
 
                 if automation != nil {
                     Button(role: .destructive) { confirmRemove = true } label: {
-                        Label("このオートメーションを削除", systemImage: "trash")
+                        Label(L("auto.delete"), systemImage: "trash")
                             .font(.system(size: 13))
                             .foregroundStyle(YuiTheme.warning)
                             .frame(maxWidth: .infinity, minHeight: 45)
@@ -161,8 +162,8 @@ struct AutomationEditorView: View {
             .padding(.top, 14)
         }
         .background(YuiTheme.bg.ignoresSafeArea())
-        .confirmationDialog("オートメーションを削除しますか", isPresented: $confirmRemove) {
-            Button("削除", role: .destructive) {
+        .confirmationDialog(L("auto.deleteConfirm"), isPresented: $confirmRemove) {
+            Button(L("common.delete"), role: .destructive) {
                 guard let automation else { return }
                 Task { if await session.automationAction(automation, op: "automation-remove") { dismiss() } }
             }
@@ -171,11 +172,11 @@ struct AutomationEditorView: View {
 
     private var triggerSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("開始する条件")
+            Text(L("auto.triggerTitle"))
                 .font(.system(size: 20, weight: .semibold, design: .rounded))
                 .foregroundStyle(YuiTheme.fg)
             HStack(spacing: 6) {
-                ForEach([("time", "時刻"), ("device", "機器"), ("sensor", "センサー"), ("scene", "場面")], id: \.0) { item in
+                ForEach([("time", L("auto.triggerTime")), ("device", L("auto.triggerDevice")), ("sensor", L("auto.triggerSensor")), ("scene", L("auto.triggerScene"))], id: \.0) { item in
                     Button(item.1) {
                         trigger.type = item.0
                         if item.0 == "device" && !devices.contains(where: { $0.id == trigger.deviceId }) {
@@ -184,7 +185,7 @@ struct AutomationEditorView: View {
                         if item.0 == "sensor" { trigger.deviceId = sensors.first?.id ?? "" }
                         if item.0 == "scene" { trigger.sceneId = scenes.first?.id ?? "" }
                     }
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
                     .foregroundStyle(trigger.type == item.0 ? YuiTheme.bg : YuiTheme.muted)
                     .frame(maxWidth: .infinity, minHeight: 42)
                     .background(trigger.type == item.0 ? YuiTheme.accent : YuiTheme.surfaceRaised,
@@ -199,27 +200,27 @@ struct AutomationEditorView: View {
 
     @ViewBuilder private var triggerFields: some View {
         if trigger.type == "time" {
-            Picker("繰り返し", selection: $trigger.repeatType) {
-                Text("毎日").tag("daily")
-                Text("何時間おき").tag("interval")
-                Text("曜日").tag("weekly")
+            Picker(L("auto.repeat"), selection: $trigger.repeatType) {
+                Text(L("auto.repeatDaily")).tag("daily")
+                Text(L("auto.repeatInterval")).tag("interval")
+                Text(L("auto.repeatWeekdays")).tag("weekly")
             }
             .tint(YuiTheme.accent)
             if trigger.repeatType == "interval" {
-                Stepper("\(trigger.everyHours) 時間おき", value: $trigger.everyHours, in: 1...24)
+                Stepper(L("auto.everyHours", ["hours": "\(trigger.everyHours)"]), value: $trigger.everyHours, in: 1...24)
                     .foregroundStyle(YuiTheme.fg)
             } else {
-                Stepper("\(String(format: "%02d:%02d", trigger.hour, trigger.minute)) · 時", value: $trigger.hour, in: 0...23)
+                Stepper("\(String(format: "%02d:%02d", trigger.hour, trigger.minute)) · \(L("auto.hour"))", value: $trigger.hour, in: 0...23)
                     .foregroundStyle(YuiTheme.fg)
-                Stepper("分 · \(trigger.minute)", value: $trigger.minute, in: 0...59)
+                Stepper("\(L("auto.minute")) · \(trigger.minute)", value: $trigger.minute, in: 0...59)
                     .foregroundStyle(YuiTheme.fg)
                 if trigger.repeatType == "weekly" {
                     HStack(spacing: 5) {
                         ForEach(0..<7) { day in
-                            Button(["日", "月", "火", "水", "木", "金", "土"][day]) {
+                            Button(AutomationTrigger.weekdays[day]) {
                                 if trigger.days.contains(day) { trigger.days.remove(day) } else { trigger.days.insert(day) }
                             }
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
                             .foregroundStyle(trigger.days.contains(day) ? YuiTheme.bg : YuiTheme.muted)
                             .frame(maxWidth: .infinity, minHeight: 38)
                             .background(trigger.days.contains(day) ? YuiTheme.accent : YuiTheme.bg,
@@ -229,53 +230,53 @@ struct AutomationEditorView: View {
                 }
             }
         } else if trigger.type == "device" {
-            Picker("機器", selection: $trigger.deviceId) {
+            Picker(L("auto.triggerDevice"), selection: $trigger.deviceId) {
                 ForEach(devices) { device in Text(device.name).tag(device.id) }
             }.tint(YuiTheme.accent)
-            Toggle("入ったとき", isOn: $trigger.deviceOn).tint(YuiTheme.accent).foregroundStyle(YuiTheme.fg)
+            Toggle(L("auto.whenTurnedOn"), isOn: $trigger.deviceOn).tint(YuiTheme.accent).foregroundStyle(YuiTheme.fg)
         } else if trigger.type == "scene" {
-            Picker("場面", selection: $trigger.sceneId) {
+            Picker(L("auto.triggerScene"), selection: $trigger.sceneId) {
                 ForEach(scenes) { scene in Text(scene.name).tag(scene.id) }
             }.tint(YuiTheme.accent)
         } else {
-            Picker("センサー", selection: $trigger.deviceId) {
+            Picker(L("auto.triggerSensor"), selection: $trigger.deviceId) {
                 ForEach(sensors) { device in Text(device.name).tag(device.id) }
             }
             .tint(YuiTheme.accent)
             .onChange(of: trigger.deviceId) { _, _ in
                 if !metrics.contains(trigger.metric) { trigger.metric = metrics.first ?? "temperature" }
             }
-            Picker("値", selection: $trigger.metric) {
+            Picker(L("metric.value"), selection: $trigger.metric) {
                 ForEach(metrics, id: \.self) { metric in Text(metricLabel(metric)).tag(metric) }
             }
             .tint(YuiTheme.accent)
-            Picker("条件", selection: $trigger.op) {
-                Text("以上").tag("gte")
-                Text("以下").tag("lte")
-                Text("範囲内").tag("between")
+            Picker(L("auto.condition"), selection: $trigger.op) {
+                Text(L("auto.opGte")).tag("gte")
+                Text(L("auto.opLte")).tag("lte")
+                Text(L("auto.opRange")).tag("between")
             }
             .tint(YuiTheme.accent)
-            TextField(trigger.op == "between" ? "下限" : "しきい値", value: $trigger.value, format: .number)
+            TextField(trigger.op == "between" ? L("auto.min") : L("auto.threshold"), value: $trigger.value, format: .number)
                 .keyboardType(.decimalPad)
                 .foregroundStyle(YuiTheme.fg)
                 .padding(12)
                 .background(YuiTheme.bg, in: RoundedRectangle(cornerRadius: 10))
             if trigger.op == "between" {
-                TextField("上限", value: $trigger.valueMax, format: .number)
+                TextField(L("auto.max"), value: $trigger.valueMax, format: .number)
                     .keyboardType(.decimalPad)
                     .foregroundStyle(YuiTheme.fg)
                     .padding(12)
                     .background(YuiTheme.bg, in: RoundedRectangle(cornerRadius: 10))
-                Text("範囲条件は、現在の設定を読み返せる機器だけを操作します。")
+                Text(L("auto.rangeNote"))
                     .font(.system(size: 11))
                     .foregroundStyle(YuiTheme.muted)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("戻り幅")
+                Text(L("auto.hysteresis"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(YuiTheme.fg)
                 HStack(spacing: 10) {
-                    TextField("例：0.2", text: $trigger.hysteresis)
+                    TextField(L("auto.hysteresisPlaceholder"), text: $trigger.hysteresis)
                         .keyboardType(.decimalPad)
                         .textFieldStyle(.plain)
                         .foregroundStyle(YuiTheme.fg)
@@ -285,17 +286,17 @@ struct AutomationEditorView: View {
                         .overlay(RoundedRectangle(cornerRadius: 10)
                             .stroke(hysteresisFocused ? YuiTheme.accent : YuiTheme.muted.opacity(0.5), lineWidth: 1))
                         .focused($hysteresisFocused)
-                        .accessibilityLabel("センサー条件の戻り幅")
+                        .accessibilityLabel(L("auto.hysteresisTitle"))
                         .accessibilityIdentifier("automation-hysteresis")
                     Text(["temperature": "℃", "outdoorTemp": "℃", "humidity": "%", "lux": "lx"][trigger.metric] ?? "")
                         .foregroundStyle(YuiTheme.muted)
                 }
-                Text("0〜100、小数点第一位まで。0で無効です。")
+                Text(L("auto.hysteresisHelp"))
                     .font(.system(size: 11))
                     .foregroundStyle(YuiTheme.muted)
                 Text(trigger.op == "between"
-                     ? "成立したあとは、下限と上限を戻り幅のぶん広げた範囲から外れるまで条件を保ちます。"
-                     : "成立したあとは、境目から戻り幅を超えて戻るまで条件を保ちます。")
+                     ? L("auto.hysteresisRangeHelp")
+                     : L("auto.hysteresisEdgeHelp"))
                     .font(.system(size: 11))
                     .foregroundStyle(YuiTheme.muted)
             }
@@ -304,13 +305,13 @@ struct AutomationEditorView: View {
 
     private var actionSection: some View {
         VStack(alignment: .leading, spacing: 13) {
-            Text("動かす機器")
+            Text(L("auto.actionsTitle"))
                 .font(.system(size: 20, weight: .semibold, design: .rounded))
                 .foregroundStyle(YuiTheme.fg)
             ForEach($actions) { $action in
                 VStack(alignment: .trailing, spacing: 6) {
                     Button(role: .destructive) { actions.removeAll { $0.id == action.id } } label: {
-                        Label("操作を削除", systemImage: "trash")
+                        Label(L("scenes.removeAction"), systemImage: "trash")
                             .font(.system(size: 12))
                             .foregroundStyle(YuiTheme.warning)
                     }
@@ -320,7 +321,7 @@ struct AutomationEditorView: View {
             Button {
                 if let device = actionDevices.first { actions.append(DeviceActionDraft(device: device)) }
             } label: {
-                Label("機器を足す", systemImage: "plus")
+                Label(L("auto.addDevice"), systemImage: "plus")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(YuiTheme.accent)
                     .frame(maxWidth: .infinity, minHeight: 48)
@@ -341,20 +342,20 @@ struct AutomationEditorView: View {
     }
 
     private func metricLabel(_ metric: String) -> String {
-        ["temperature": "気温", "humidity": "湿度", "lux": "照度", "outdoorTemp": "外気温"][metric] ?? metric
+        ["temperature": L("metric.temperature"), "humidity": L("metric.humidity"), "lux": L("metric.illuminance"), "outdoorTemp": L("metric.outdoorTemp")][metric] ?? metric
     }
 
     private func save() async {
         message = nil
-        if actions.isEmpty { message = "機器の操作を一つ以上追加してください"; return }
+        if actions.isEmpty { message = L("auto.errNeedAction"); return }
         if trigger.type == "time" && trigger.repeatType == "weekly" && trigger.days.isEmpty {
-            message = "曜日を選んでください"; return
+            message = L("auto.errNeedWeekday"); return
         }
         if trigger.type == "sensor" && trigger.op == "between" && trigger.value > trigger.valueMax {
-            message = "下限は上限以下にしてください"; return
+            message = L("auto.errMinLeMax"); return
         }
         if actions.contains(where: { action in !actionDevices.contains(where: { $0.id == action.deviceId }) }) {
-            message = "条件で使える機器を選んでください"; return
+            message = L("auto.errRangeDevice"); return
         }
         let savedTrigger: [String: Any]
         do {
@@ -365,7 +366,7 @@ struct AutomationEditorView: View {
             return
         }
         let draft: [String: Any] = [
-            "name": name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "オートメーション" : name.trimmingCharacters(in: .whitespacesAndNewlines),
+            "name": name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? L("auto.title") : name.trimmingCharacters(in: .whitespacesAndNewlines),
             "enabled": enabled,
             "stopOnMatch": stopOnMatch,
             "trigger": savedTrigger,

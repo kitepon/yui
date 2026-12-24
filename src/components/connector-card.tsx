@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Check, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
+import { useAppLocale } from "@/lib/i18n/app-locale";
 import { Button } from "./ui/button";
 
 export type ConnectorSyncPhase =
@@ -17,7 +18,7 @@ export function ConnectorCard({
   deviceCount,
   error,
   phase,
-  busyLabel = "同期中…",
+  busyLabel,
   onSync,
   children,
 }: {
@@ -33,7 +34,9 @@ export function ConnectorCard({
   onSync: () => void;
   children?: ReactNode;
 }) {
+  const { t } = useAppLocale();
   const busy = phase?.type === "syncing";
+  const resolvedBusy = busyLabel ?? t("settings.syncing");
   return (
     <section className="rounded-lg border border-border bg-surface p-4" aria-busy={busy}>
       <div className="flex items-start justify-between gap-3">
@@ -44,27 +47,27 @@ export function ConnectorCard({
         {connected ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-ok/15 px-2 py-1 text-[11px] text-ok">
             <Check className="size-3" />
-            {deviceCount}台
+            {t("common.countConnected", { count: deviceCount })}
           </span>
         ) : (
-          <span className="rounded-full bg-surface-2 px-2 py-1 text-[11px] text-muted">未接続</span>
+          <span className="rounded-full bg-surface-2 px-2 py-1 text-[11px] text-muted">{t("settings.notConnected")}</span>
         )}
       </div>
       <p className="mt-2 text-sm text-muted">{desc}</p>
       {helpTo ? (
         <Link to={helpTo} className="mt-2 inline-flex min-h-11 items-center text-sm text-primary">
-          取得手順を見る
+          {t("settings.howToGetToken")}
         </Link>
       ) : null}
       {children}
       {phase?.type === "completed" ? (
-        <p className="mt-3 flex items-center gap-1 text-sm text-ok" role="status"><Check className="size-4" />同期が完了しました</p>
+        <p className="mt-3 flex items-center gap-1 text-sm text-ok" role="status"><Check className="size-4" />{t("settings.syncDone")}</p>
       ) : phase?.type === "failed" ? (
         <p className="mt-3 text-sm text-danger" role="alert">{phase.message}</p>
       ) : !busy && error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
       <Button className="mt-4 w-full" variant="outline" onClick={onSync} disabled={busy}>
         {busy ? <LoaderCircle className="size-4 animate-spin" /> : null}
-        {busy ? busyLabel : "同期する"}
+        {busy ? resolvedBusy : t("settings.sync")}
       </Button>
     </section>
   );

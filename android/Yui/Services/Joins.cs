@@ -1,3 +1,4 @@
+using Yui.Core;
 using Kitepon.LoginBilling;
 
 namespace Yui.Services;
@@ -33,7 +34,7 @@ public static class Joins
 	{
 		if (!IsAnswerable(text))
 		{
-			status.Text = "結の参加用のQRやコードを読み取ってください。";
+			status.Text = AppStrings.T("join.errUnreadable");
 			return;
 		}
 
@@ -46,30 +47,30 @@ public static class Joins
 
 		if (account.Local.KeptSignIn() is null)
 		{
-			var pick = await page.DisplayActionSheetAsync("ログインに使うアカウント", "やめる", null, "Apple", "Google");
-			if (pick is not ("Apple" or "Google")) { status.Text = "ログインを取り消しました。"; return; }
+			var pick = await page.DisplayActionSheetAsync(AppStrings.T("join.chooseLoginAccount"), AppStrings.T("common.stopAction"), null, "Apple", "Google");
+			if (pick is not ("Apple" or "Google")) { status.Text = AppStrings.T("join.loginCancelled"); return; }
 			await account.SignInAsync(Ui.Activity, pick.ToLowerInvariant());
 		}
 		var answered = await account.Local.AnswerAsync(Ui.Activity, text, async (string? role) =>
 			await MainThread.InvokeOnMainThreadAsync(() => page.DisplayAlertAsync(
-				role == "parent" ? "管理を引き継ぐ" : "端末を参加させる",
-				role == "parent" ? "この端末の管理端末としての役目を、相手の端末に渡します。" : "この端末のホームに、相手の端末を参加させます。心当たりのある端末だけ許可してください。",
-				"許可する", "やめる")));
+				role == "parent" ? AppStrings.T("join.takeOverTitle") : AppStrings.T("join.confirmAdmitTitle"),
+				role == "parent" ? AppStrings.T("join.confirmTakeOverBody") : AppStrings.T("join.confirmAdmitBody"),
+				AppStrings.T("common.allow"), AppStrings.T("common.stopAction"))));
 		switch (answered.Answered)
 		{
 			case LocalAnswered.Taken:
-				status.Text = "相手の端末が受け取りました。";
+				status.Text = AppStrings.T("join.admitDone");
 				break;
 			case LocalAnswered.NoPurchase:
-				status.Text = "この端末に購読がないと相手の端末に伝えました。";
+				status.Text = AppStrings.T("join.noSubTold");
 				break;
 			case LocalAnswered.Declined:
-				status.Text = "追加を取り消しました。";
+				status.Text = AppStrings.T("join.admitCancelled");
 				break;
 			case LocalAnswered.ReturnLink:
 				await Clipboard.SetTextAsync(answered.ReturnLink);
-				var cause = LocalWords.Ja(answered.Cause ?? "");
-				status.Text = (cause is null ? "" : cause + "\n") + "返信リンクをコピーしました。参加したい端末で開いてください。";
+				var cause = Ui.LibraryWords(answered.Cause ?? "");
+				status.Text = (cause is null ? "" : cause + "\n") + AppStrings.T("join.replyLinkCopied");
 				break;
 		}
 	}
