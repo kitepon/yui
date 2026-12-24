@@ -119,7 +119,6 @@ struct ScenesView: View {
                                 Text("\(automation.trigger.summary(devices: session.home?.devices ?? [], scenes: scenes)) · \(automation.actions.map { $0.summary(devices: session.home?.devices ?? []) }.formatted(AppStrings.list))\(automation.stopOnMatch == true ? L("auto.stopBelowBadge") : "")")
                                     .font(.system(size: 11))
                                     .foregroundStyle(YuiTheme.muted)
-                                    .lineLimit(3)
                             }
                             Spacer(minLength: 0)
                             Toggle(automation.name, isOn: Binding(
