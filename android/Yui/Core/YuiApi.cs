@@ -114,7 +114,7 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
         for (var attempt = 0; ; attempt++)
         {
             var header = await Task.Run(() => { lock (signLock) return signer.Header(method.Method, url.ToString(), bytes); }, ct).ConfigureAwait(false)
-                ?? throw new YuiApiException(401, "この端末にはログインの鍵がありません");
+                ?? throw new YuiApiException(401, AppStrings.T("error.noKey"));
             using var request = new HttpRequestMessage(method, url);
             request.Headers.TryAddWithoutValidation("Login-Billing-Key", header);
             request.Headers.TryAddWithoutValidation("Accept", "application/json");
@@ -136,7 +136,7 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
                 continue;
             }
             var code = ErrorCode(text);
-            throw new YuiApiException((int)response.StatusCode, Japanese(code, (int)response.StatusCode), code);
+            throw new YuiApiException((int)response.StatusCode, Words(code, (int)response.StatusCode), code);
         }
     }
 
@@ -167,30 +167,30 @@ public sealed class YuiApi(HttpClient http, IRequestSigner signer, Uri origin)
         catch (JsonException) { return null; }
     }
 
-    /// <summary>The server sends machine codes only; every one becomes plain Japanese here. An unknown code falls back to the status text, never to the server's words.</summary>
-    public static string Japanese(string? code, int status) => code switch
+    /// <summary>The server sends machine codes only; every one becomes a catalog sentence here. An unknown code falls back to the status text, never to the server's words.</summary>
+    public static string Words(string? code, int status) => AppStrings.T(code switch
     {
-        "unauthorized" => "この端末のログインを確認できませんでした。もう一度始めてください。",
-        "time_off" => "この端末の時計がずれています。日時の設定を確かめてください。",
-        "claim_proof_invalid" => "前のログインを確認できませんでした。もう一度お試しください。",
-        "claim_window_closed" => "引き継ぎの受け付け期間は終了しました。",
-        "no_legacy_home" => "このアカウントに以前の結のデータは見つかりませんでした。",
-        "entry_has_home" => "この端末にはすでに家があるため、引き継げません。",
-        "claim_verifier_unavailable" => "引き継ぎの確認サービスに接続できません。しばらくしてからもう一度お試しください。",
-        "bad_date" => "日付が正しくありません。",
-        "date_too_far_ahead" => "日付が先すぎます。もっと近い日付にしてください。",
-        "too_many_codes" => "コードの作成が多すぎます。少し待ってからもう一度お試しください。",
-        "bad_request" => "入力内容を確かめて、もう一度お試しください。",
-        "read_only" => "この家の契約期限が切れているため、いまは見ることだけできます。",
-        "server_error" => "結のサーバーで問題が起きました。しばらくしてからもう一度お試しください。",
+        "unauthorized" => "error.unauthorized",
+        "time_off" => "error.timeOff",
+        "claim_proof_invalid" => "error.claimInvalid",
+        "claim_window_closed" => "error.claimEnded",
+        "no_legacy_home" => "error.claimNotFound",
+        "entry_has_home" => "error.claimAlreadyStarted",
+        "claim_verifier_unavailable" => "error.claimUnavailable",
+        "bad_date" => "error.paidDateInvalid",
+        "date_too_far_ahead" => "error.paidDateTooFar",
+        "too_many_codes" => "error.rateLimited",
+        "bad_request" => "error.badRequest",
+        "read_only" => "error.readOnly",
+        "server_error" => "error.server",
         _ => status switch
         {
-            401 => "この端末のログインを確認できませんでした。もう一度始めてください。",
-            403 => "この操作は許可されていません。",
-            404 => "見つかりませんでした。",
-            429 => "操作が多すぎます。少し待ってからもう一度お試しください。",
-            >= 500 => "結のサーバーで問題が起きました。しばらくしてからもう一度お試しください。",
-            _ => "うまくいきませんでした。もう一度お試しください。",
+            401 => "error.unauthorized",
+            403 => "error.forbidden",
+            404 => "error.notFound",
+            429 => "error.rateLimited",
+            >= 500 => "error.server",
+            _ => "error.generic",
         },
-    };
+    });
 }

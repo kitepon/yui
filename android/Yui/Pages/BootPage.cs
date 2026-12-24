@@ -1,3 +1,4 @@
+using Yui.Core;
 using Yui.Services;
 
 namespace Yui.Pages;
@@ -6,7 +7,7 @@ namespace Yui.Pages;
 public sealed class BootPage : ContentPage
 {
 	private readonly Label message = new() { HorizontalTextAlignment = TextAlignment.Center };
-	private readonly Button retry = new() { Text = "もう一度", IsVisible = false };
+	private readonly Button retry = new() { Text = AppStrings.T("common.retry"), IsVisible = false };
 
 	public BootPage()
 	{
@@ -22,7 +23,7 @@ public sealed class BootPage : ContentPage
 
 	private async Task CheckAsync()
 	{
-		message.Text = "確認しています…";
+		message.Text = AppStrings.T("common.checking");
 		retry.IsVisible = false;
 		try
 		{

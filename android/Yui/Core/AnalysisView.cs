@@ -10,26 +10,26 @@ public static class AnalysisView
 {
     public static readonly string[] Units = ["celsius", "percent", "lux", "on"];
     private static readonly string[] Preferred = ["室温", "外気温", "湿度", "水温"];
-    private static readonly Dictionary<string, string> Outcomes = new() { ["sent"] = "送った", ["failed"] = "送れなかった", ["skipped"] = "動かさなかった", ["left"] = "条件を外れた" };
+    private static readonly Dictionary<string, string> Outcomes = new() { ["sent"] = "analysis.outcomeSent", ["failed"] = "analysis.outcomeFailed", ["skipped"] = "analysis.outcomeSkipped", ["left"] = "analysis.outcomeCleared" };
     private static readonly Dictionary<string, string> Reasons = new()
     {
-        ["skip_continuous"] = "連続では動かさない",
-        ["claimed_by"] = "上のオートメーションが機器を取った",
-        ["already_applied"] = "いまの設定と同じ",
-        ["unreadable"] = "設定を読み返せない",
-        ["group_locked"] = "グループが操作を止めている",
+        ["skip_continuous"] = "analysis.skipConsecutive",
+        ["claimed_by"] = "analysis.skipHigherPriority",
+        ["already_applied"] = "analysis.skipSameSetting",
+        ["unreadable"] = "analysis.skipUnreadable",
+        ["group_locked"] = "analysis.skipGroupLocked",
     };
 
     public static DateTimeOffset? ParseTime(string? ts) =>
         DateTimeOffset.TryParse(ts, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t) ? t : null;
 
     /// <summary>"10月11日 21:31" in the device's time zone.</summary>
-    public static string ShortTime(DateTimeOffset t) => t.ToLocalTime().ToString("M月d日 H:mm", CultureInfo.InvariantCulture);
+    public static string ShortTime(DateTimeOffset t) => AppStrings.DayTime(t);
 
     public static string? ReasonText(AnalysisEvent e)
     {
-        if (e.Reason != "stopped_by") return e.Reason is { } r ? Reasons.GetValueOrDefault(r, r) : e.Detail;
-        const string unreadable = "打ち切りの詳細を読み取れません";
+        if (e.Reason != "stopped_by") return e.Reason is { } r ? Reasons.TryGetValue(r, out var key) ? AppStrings.T(key) : r : e.Detail;
+        var unreadable = AppStrings.T("analysis.skipStoppedDetailErr");
         if (e.Detail is null) return unreadable;
         string name;
         string? rawUntil;
@@ -45,18 +45,18 @@ public static class AnalysisView
         var continuation = "";
         if (rawUntil is not null)
         {
-            if (ParseTime(rawUntil) is not { } until || ParseTime(e.Ts) is not { } start) return "打ち切りの継続時刻を読み取れません";
-            if ((until - start).TotalSeconds >= 60) continuation = "。" + ShortTime(until) + " まで";
+            if (ParseTime(rawUntil) is not { } until || ParseTime(e.Ts) is not { } start) return AppStrings.T("analysis.skipStoppedTimeErr");
+            if ((until - start).TotalSeconds >= 60) continuation = AppStrings.ClauseBreak + AppStrings.T("analysis.skipStoppedUntil", ("time", ShortTime(until))).TrimStart();
         }
-        return $"{name} が下の判定を打ち切った（条件は満たしていた{continuation}）";
+        return AppStrings.T("analysis.skipStoppedDetail", ("name", name), ("continuation", continuation));
     }
 
     public static string EventTitle(AnalysisEvent e) =>
-        string.Join(" · ", new[] { Outcomes.GetValueOrDefault(e.Outcome, e.Outcome), e.AutomationName, e.DeviceName }.Where(s => s is not null));
+        string.Join(" · ", new[] { Outcomes.TryGetValue(e.Outcome, out var key) ? AppStrings.T(key) : e.Outcome, e.AutomationName, e.DeviceName }.Where(s => s is not null));
 
     public static string UnitTitle(string unit) => unit switch
     {
-        "celsius" => "温度", "percent" => "湿度・割合", "lux" => "照度", "on" => "機器の入切", _ => "記録",
+        "celsius" => AppStrings.T("analysis.unitTemp"), "percent" => AppStrings.T("analysis.unitRatio"), "lux" => AppStrings.T("analysis.unitLux"), "on" => AppStrings.T("analysis.devicePower"), _ => AppStrings.T("analysis.unitRecord"),
     };
 
     public static string ValueLabel(string unit, double v) => unit switch
@@ -64,7 +64,7 @@ public static class AnalysisView
         "celsius" => v.ToString("0.0", CultureInfo.InvariantCulture) + "°",
         "percent" => v.ToString("0", CultureInfo.InvariantCulture) + "%",
         "lux" => v.ToString("0", CultureInfo.InvariantCulture) + " lx",
-        "on" => v >= 0.5 ? "入" : "切",
+        "on" => v >= 0.5 ? AppStrings.T("common.on") : AppStrings.T("common.off"),
         _ => v.ToString("0.0", CultureInfo.InvariantCulture),
     };
 

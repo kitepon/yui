@@ -6,19 +6,28 @@ namespace Yui.Services;
 
 public static class Ui
 {
-	public const string NotParent = "管理端末の「接続」タブから、このQRまたはコードを読み取ってください。";
+	public static string NotParent => AppStrings.T("join.errNotAdmin");
+
+	/// <summary>The library's own causes: its Japanese words in Japanese, the catalog elsewhere; null for a code it has no words for.</summary>
+	public static string? LibraryWords(string code) => AppStrings.Locale == "ja" ? LocalWords.Ja(code) : code switch
+	{
+		"local_network_denied" => AppStrings.T("join.errLanDenied"),
+		"not_answering" => AppStrings.T("join.errNotAnswering"),
+		"unreachable_same_wifi" => AppStrings.T("join.errNotSameLan"),
+		_ => null,
+	};
 
 	public static string Describe(Exception e) => e switch
 	{
 		YuiApiException y => y.Message,
-		LoginBillingException { Code: "other_account" } => "管理端末と同じ Apple または Google アカウントで、もう一度お試しください。",
+		LoginBillingException { Code: "other_account" } => AppStrings.T("join.errOtherAccount"),
 		LoginBillingException { Code: "signer_not_parent" } => NotParent,
-		LoginBillingException { Code: "billing_unavailable" } => "Google Play に接続できません。通信と Google Play の設定を確認してください。",
-		LoginBillingException { Code: "purchase_failed" } => "Google Play の購入画面を開けませんでした。もう一度お試しください。",
-		LoginBillingException { Code: "unreachable" } => "結のサーバーに接続できません。通信を確かめてください",
-		LoginBillingException l => LocalWords.Ja(l.Code) ?? "うまくいきませんでした。通信を確かめて、もう一度お試しください。それでも直らないときは、サポートに連絡してください。",
-		HttpRequestException => "結のサーバーに接続できません。通信を確かめてください",
-		_ => "うまくいきませんでした。もう一度お試しください。",
+		LoginBillingException { Code: "billing_unavailable" } => AppStrings.T("error.playConnectFailed"),
+		LoginBillingException { Code: "purchase_failed" } => AppStrings.T("error.playPurchaseSheetFailed"),
+		LoginBillingException { Code: "unreachable" } => AppStrings.T("error.network"),
+		LoginBillingException l => LibraryWords(l.Code) ?? AppStrings.T("error.contactSupport"),
+		HttpRequestException => AppStrings.T("error.network"),
+		_ => AppStrings.T("error.generic"),
 	};
 
 	/// <summary>Runs a screen action. 401 means the key or the entry is gone: back to the start. Any other known failure is shown as it is.</summary>
@@ -28,7 +37,7 @@ public static class Ui
 		catch (YuiApiException e) when (e.Status == 401 && e.Code != "time_off") { Restart(); }
 		catch (Exception e) when (e is YuiApiException or LoginBillingException or HttpRequestException)
 		{
-			await page.DisplayAlertAsync("できませんでした", Describe(e), "OK");
+			await page.DisplayAlertAsync(AppStrings.T("common.failedTitle"), Describe(e), "OK");
 		}
 	}
 
