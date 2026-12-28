@@ -13,6 +13,9 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    # Protected per-caller auth-mediation socket group (SEC-323: host .env sets YUI_AUTH_CALLER_GID=1199).
+    group_add:
+      - "${YUI_AUTH_CALLER_GID:-1001}"
     # LAN 直結のコネクタと、ホスト側で動かす自作ブリッジへ届かせるため。
     extra_hosts:
       - "host.docker.internal:host-gateway"
