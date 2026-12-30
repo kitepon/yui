@@ -233,7 +233,8 @@ function tuyaPath(args: Record<string, unknown>, uid: string): string {
   const user = encodeURIComponent(uid);
   const cursor = (name: string) => (args.cursor ? `&${name}=${encodeURIComponent(String(args.cursor))}` : "");
   switch (args.kind) {
-    case "status_batch": return `/v1.0/iot-03/devices/status?device_ids=${encodeURIComponent((args.ids as string[]).join(","))}`;
+    // Raw commas: Tuya checks the signature against the decoded query and answers 1004 for "%2C".
+    case "status_batch": return `/v1.0/iot-03/devices/status?device_ids=${(args.ids as string[]).map(encodeURIComponent).join(",")}`;
     case "status": return `/v1.0/iot-03/devices/${id}/status`;
     case "device": return `/v1.0/iot-03/devices/${id}`;
     case "user_devices": return `/v1.0/users/${user}/devices`;

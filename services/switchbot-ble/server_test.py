@@ -11,6 +11,7 @@ import socket
 import stat
 import tempfile
 import threading
+import types
 import unittest
 from http.client import HTTPConnection
 from unittest.mock import patch
@@ -113,7 +114,7 @@ class RunPressTest(unittest.TestCase):
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
-            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o660)
             with (
                 patch.object(server, "press", fake_press),
                 patch("asyncio.run", side_effect=AssertionError("asyncio.run を呼んではいけない")),
@@ -129,6 +130,70 @@ class RunPressTest(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=5)
+
+    def _get(self, method: str, url: str, **patched: object) -> tuple[int, dict]:
+        path = os.path.join(tempfile.mkdtemp(), "ble.sock")
+        httpd = server.serve_unix(path)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with patch.multiple(server, **patched):
+                conn = UnixHTTPConnection(path)
+                conn.request(method, url, body=json.dumps({"mac": "d382f7434eb5"}) if method == "POST" else None)
+                res = conn.getresponse()
+                body = json.loads(res.read().decode())
+                conn.close()
+                return res.status, body
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join(timeout=5)
+
+    def test_health_is_what_bluez_answers_even_during_a_press(self) -> None:
+        async def fine() -> None:
+            return None
+
+        async def refused() -> None:
+            raise ConnectionRefusedError(111, "Connection refused")
+
+        with server.press_lock:
+            self.assertEqual(self._get("GET", "/health", check_bluez=fine), (200, {"ok": True}))
+        status, body = self._get("GET", "/health", check_bluez=refused)
+        self.assertEqual(status, 502)
+        self.assertIn("起こし直して", body["error"])
+
+    def test_unconfirmed_press_is_unknown(self) -> None:
+        async def lost(mac: str) -> None:
+            raise server.Unconfirmed("ボットが応答しませんでした")
+
+        status, body = self._get("POST", "/press", press=lost)
+        self.assertEqual((status, body["code"]), (502, "unknown"))
+
+    def test_only_a_press_that_was_written_is_unconfirmed(self) -> None:
+        class Client:
+            fail_connect = False
+
+            def __init__(self, *_a: object, **_k: object) -> None: ...
+            async def connect(self) -> None:
+                if self.fail_connect:
+                    raise RuntimeError("no connection")
+            async def start_notify(self, *_a: object) -> None: ...
+            async def write_gatt_char(self, *_a: object, **_k: object) -> None:
+                raise EOFError
+            async def disconnect(self) -> None: ...
+
+        class Scanner:
+            @staticmethod
+            async def find_device_by_address(*_a: object, **_k: object) -> object:
+                return object()
+
+        bleak = types.SimpleNamespace(BleakClient=Client, BleakScanner=Scanner)
+        with patch.dict("sys.modules", {"bleak": bleak}):
+            with self.assertRaises(server.Unconfirmed):
+                server.run_press("d382f7434eb5")
+            Client.fail_connect = True
+            with self.assertRaisesRegex(RuntimeError, "no connection"):
+                server.run_press("d382f7434eb5")
 
     def test_handler_source_has_no_asyncio_run(self) -> None:
         self.assertNotIn("asyncio.run", inspect.getsource(server.Handler.do_POST))

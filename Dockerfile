@@ -15,7 +15,9 @@ COPY scripts/hosted-metrics.mjs /app/scripts/hosted-metrics.mjs
 COPY src/lib/home/lan-udp.ts /app/src/lib/home/lan-udp.ts
 COPY src/lib/home/tuya-lan-forward.ts /app/src/lib/home/tuya-lan-forward.ts
 
-RUN useradd --system --uid 1001 --create-home yui \
+# The group id is part of the contract with switchbot-ble (docs/switchbot-ble-contract.md).
+RUN groupadd --system --gid 999 yui \
+  && useradd --system --uid 1001 --gid 999 --create-home yui \
   && mkdir -p /data \
   && chown yui:yui /data
 
