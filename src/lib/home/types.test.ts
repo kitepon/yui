@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   acStatusLine,
@@ -25,6 +26,14 @@ test("気温の別名は extra をラベルにする", () => {
   assert.equal(sensorTempLabel(undefined), "気温");
 });
 
+function words(locale: string) {
+  const messages = JSON.parse(readFileSync(new URL(`../../../i18n/app-messages/${locale}.json`, import.meta.url), "utf8")) as Record<string, string>;
+  return (key: string, params: Record<string, string | number> = {}) => {
+    assert.ok(messages[key], key);
+    return messages[key].replace(/\{(\w+)\}/g, (_, name) => String(params[name]));
+  };
+}
+
 test("エアコンカードは停止中でも室温・湿度・外気温を出す", () => {
   const ac: Device = {
     id: "daikin:m",
@@ -43,9 +52,10 @@ test("エアコンカードは停止中でも室温・湿度・外気温を出�
     humidity: 70,
     outdoorTemp: 20.5,
   };
-  assert.equal(acStatusLine(ac), "停止 · 室温23° · 70% · 外20.5°");
-  assert.equal(acStatusLine({ ...ac, on: true, fanSpeed: "auto", fanSwing: "off" }), "冷房 26° · 自動 · 固定 · 室温23° · 70% · 外20.5°");
-  assert.equal(acStatusLine({ ...ac, temperature: undefined, humidity: undefined, outdoorTemp: undefined }), "停止");
+  assert.equal(acStatusLine(ac, words("ja")), "停止 · 室温23° · 70% · 外20.5°");
+  assert.equal(acStatusLine({ ...ac, on: true, fanSpeed: "auto", fanSwing: "off" }, words("ja")), "冷房 26° · 自動 · 固定 · 室温23° · 70% · 外20.5°");
+  assert.equal(acStatusLine({ ...ac, temperature: undefined, humidity: undefined, outdoorTemp: undefined }, words("ja")), "停止");
+  assert.equal(acStatusLine({ ...ac, on: true, fanSpeed: "quiet", fanSwing: "vertical" }, words("en")), "Cool 26° · Quiet · Vertical · Room 23° · 70% · Out 20.5°");
 });
 
 test("ダイキンの外気温はエアコンが持つ値だけ出す", () => {

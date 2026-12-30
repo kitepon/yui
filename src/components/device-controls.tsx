@@ -1,7 +1,9 @@
 import {
+  AC_MODE_KEY,
   AC_MODE_LABEL,
   DRY_HUMIDITY_CHOICES,
   FAN_SPEED_LABEL,
+  FAN_SWING_KEY,
   FAN_SWING_LABEL,
   FAN_SWINGS,
   HUMIDIFY_HUMIDITY_CHOICES,
@@ -17,22 +19,6 @@ import {
 } from "@/lib/home/device-patch";
 import { useAppLocale } from "@/lib/i18n/app-locale";
 import { Button } from "./ui/button";
-
-const AC_MODE_KEY: Record<string, string> = {
-  cool: "device.modeCool",
-  heat: "device.modeHeat",
-  dry: "device.modeDry",
-  humidify: "device.modeHumidify",
-  fan: "device.modeFan",
-  auto: "common.auto",
-};
-const FAN_SWING_KEY: Record<string, string> = {
-  auto: "common.auto",
-  off: "device.dirFixed",
-  vertical: "device.dirVertical",
-  horizontal: "device.dirHorizontal",
-  both: "device.dirBoth",
-};
 
 export function DeviceControls({
   device,

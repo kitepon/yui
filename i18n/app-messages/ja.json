@@ -2,7 +2,7 @@
   "app.displayName": "結",
   "app.brandHeader": "結  /  YUI",
   "app.title": "結 Yui",
-  "app.tagline": "家の機器を一枚にまとめる。Nature Remo、SwitchBot、Smart Life、ダイキンをつなぐホームアプリ。",
+  "app.tagline": "家の機器を一枚にまとめる。Nature Remo、SwitchBot、Smart Lifeをつなぐホームアプリ。",
   "app.version": "バージョン {version}",
   "ios.localNetworkUsage": "同じネットワークにある別の端末と、参加の確認をするために使います。",
   "ios.cameraUsage": "別の端末を追加するとき、相手の端末に出ているQRコードを読み取るために使います。",

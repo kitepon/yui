@@ -13,7 +13,7 @@ export function PrivacyPage({ locale = DEFAULT_LOCALE }: { locale?: LocaleId }) 
   return (
     <LegalPage title={t.privacy} locale={locale} basePath="/privacy">
       <p className="text-xs text-muted">
-        制定日：2026年11月20日／改定日：2026年12月18日（サインイン不要の利用開始・端末鍵方式、ストア課金への統一およびアプリ内タブ表記に合わせました）
+        制定日：2026年11月20日／改定日：2026年12月30日（接続する会社の一覧を、実際の接続先に合わせました）
       </p>
 
       <section className="space-y-2">
@@ -64,7 +64,7 @@ export function PrivacyPage({ locale = DEFAULT_LOCALE }: { locale?: LocaleId }) 
             Cloudflare, Inc.（米国）：Web・API の配信と攻撃対策、Apple Web サインイン戻りページ（login-billing.kitepon.dev/apple-return）の静的配信、暗号化したバックアップ（1世代）の保管
           </li>
           <li>
-            Amazon（Alexa 連携時）、SwitchBot、Nature Remo、Tuya（Smart Life）、ダイキン：利用者が登録した家電を操作するため、利用者が登録した鍵で接続します。情報は各社のポリシーに従って扱われます。
+            Amazon（Alexa 連携時）、SwitchBot、Nature Remo、Tuya（Smart Life）：利用者が登録した家電を操作するため、利用者が登録した鍵で接続します。情報は各社のポリシーに従って扱われます。
           </li>
         </ul>
         <p>

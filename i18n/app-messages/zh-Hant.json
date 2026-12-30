@@ -2,7 +2,7 @@
   "app.displayName": "Yui",
   "app.brandHeader": "YUI",
   "app.title": "Yui",
-  "app.tagline": "在單一畫面中掌控家中所有裝置。支援連結 Nature Remo、SwitchBot、Smart Life 與 Daikin。",
+  "app.tagline": "在單一畫面中掌控家中所有裝置。支援連結 Nature Remo、SwitchBot 與 Smart Life。",
   "app.version": "版本 {version}",
   "ios.localNetworkUsage": "用於與同一個區域網路上的另一部裝置確認配對。",
   "ios.cameraUsage": "用於將裝置加入家庭時，掃描另一部裝置上顯示的 QR 條碼。",

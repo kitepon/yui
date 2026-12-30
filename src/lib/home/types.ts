@@ -235,18 +235,41 @@ export const FAN_SWING_LABEL: Record<FanSwing, string> = {
   both: "両方",
 };
 
+/** Message keys of the labels above, for translated screens. */
+export const AC_MODE_KEY: Record<AcMode, string> = {
+  cool: "device.modeCool",
+  heat: "device.modeHeat",
+  dry: "device.modeDry",
+  humidify: "device.modeHumidify",
+  fan: "device.modeFan",
+  auto: "common.auto",
+};
+export const FAN_SWING_KEY: Record<FanSwing, string> = {
+  auto: "common.auto",
+  off: "device.dirFixed",
+  vertical: "device.dirVertical",
+  horizontal: "device.dirHorizontal",
+  both: "device.dirBoth",
+};
+
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
+function fanSpeedText(speed: FanSpeed, t: Translate) {
+  return speed === "auto" ? t("common.auto") : speed === "quiet" ? t("device.quiet") : speed;
+}
+
 /** エアコンカード1行。室温・湿度・外気温は運転中も停止中も、値が返った項目だけ出す。 */
-export function acStatusLine(device: Device): string {
+export function acStatusLine(device: Device, t: Translate): string {
   const bits = device.on
     ? [
-        `${device.mode ? AC_MODE_LABEL[device.mode] : "—"} ${device.targetTemp ?? "—"}°`,
-        ...(device.fanSpeed ? [FAN_SPEED_LABEL[device.fanSpeed]] : []),
-        ...(device.fanSwing ? [FAN_SWING_LABEL[device.fanSwing]] : []),
+        `${device.mode ? t(AC_MODE_KEY[device.mode]) : "—"} ${device.targetTemp ?? "—"}°`,
+        ...(device.fanSpeed ? [fanSpeedText(device.fanSpeed, t)] : []),
+        ...(device.fanSwing ? [t(FAN_SWING_KEY[device.fanSwing])] : []),
       ]
-    : ["停止"];
-  if (device.temperature != null) bits.push(`室温${device.temperature}°`);
+    : [t("device.stopped")];
+  if (device.temperature != null) bits.push(t("device.roomTemp", { temp: device.temperature }));
   if (device.humidity != null) bits.push(`${device.humidity}%`);
-  if (device.outdoorTemp != null) bits.push(`外${device.outdoorTemp}°`);
+  if (device.outdoorTemp != null) bits.push(t("device.outdoorTempShort", { temp: device.outdoorTemp }));
   return bits.join(" · ");
 }
 

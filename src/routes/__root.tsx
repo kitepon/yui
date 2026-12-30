@@ -17,7 +17,7 @@ import appCss from "../styles.css?url";
 
 const APP_NAME = "結 Yui";
 const APP_DESCRIPTION =
-  "家の機器を一枚にまとめる。Nature Remo、SwitchBot、Smart Life、ダイキンをつなぐホームアプリ。";
+  "家の機器を一枚にまとめる。Nature Remo、SwitchBot、Smart Lifeをつなぐホームアプリ。";
 const host = import.meta.env.VITE_PUBLIC_HOSTNAME;
 const publicUrl = host ? `https://${host}` : undefined;
 const ogImage = publicUrl ? `${publicUrl}/images/living.jpg` : undefined;
