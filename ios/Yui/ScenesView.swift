@@ -56,6 +56,7 @@ struct ScenesView: View {
                                     .foregroundStyle(YuiTheme.accent)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 59)
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .disabled(session.busy)
