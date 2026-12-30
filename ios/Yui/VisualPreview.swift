@@ -73,13 +73,13 @@ extension SessionStore {
             let date = end.addingTimeInterval(Double(index - 1439) * 60)
             return AnalysisPoint(ts: AnalysisDate.formatter.string(from: date), value: 22 + sin(Double(index) / 80) * 2)
         }
-        let labels = ["室温", "外気温", "湿度", "水温"]
+        let labels = ["室温", "湿度", "水温"]
         let series = (0..<25).map { index in
             AnalysisSeries(
                 id: "preview-\(index)", deviceId: index == 24 ? "preview-ac" : "preview-sensor-\(index)",
                 metric: index == 24 ? "on" : "temperature",
-                label: index < 4 ? "\(L("device.roomLiving")) \(labels[index])" : "\(L("metric.value")) \(index)",
-                unit: index == 24 ? "on" : index == 2 ? "percent" : "celsius",
+                label: index < labels.count ? "\(L("device.roomLiving")) \(labels[index])" : "\(L("metric.value")) \(index)",
+                unit: index == 24 ? "on" : index == 1 ? "percent" : "celsius",
                 points: points.map { AnalysisPoint(ts: $0.ts, value: index == 24 ? ($0.value > 22 ? 1 : 0) : $0.value + Double(index) * 0.1) }
             )
         }
