@@ -39,7 +39,7 @@ services:
     volumes:
       - yui-data:/data
       - tuya-relay:/relay
-      # SwitchBot BLE bridge socket (owner-only, same uid 1001); no token (SEC-242).
+      # SwitchBot BLE bridge socket (only group yui may open it); no token (SEC-242).
       - ble-relay:/ble
       # The folder of the module's caller socket for this app (host: .../auth-mediation/callers/yuihome). Unset: an empty folder.
       - ${YUI_AUTH_CALLER_DIR:-/var/empty}:/auth:ro
@@ -59,13 +59,22 @@ services:
     image: yuihome-switchbot-ble:local
     container_name: yuihome-switchbot-ble
     restart: unless-stopped
-    user: "1001"
+    # Each line is needed or accepted in docs/switchbot-ble-contract.md: dbus-daemon drops a uid without a host account,
+    # and Docker's AppArmor profile denies every D-Bus message.
+    user: "65534:999"
+    network_mode: none
+    read_only: true
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+      - apparmor=unconfined
     volumes:
-      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+      - type: bind
+        source: /run/dbus/system_bus_socket
+        target: /run/dbus/system_bus_socket
+        bind:
+          create_host_path: false
       - ble-relay:/ble
     environment:
       TZ: ${TZ:-Asia/Tokyo}
@@ -73,8 +82,6 @@ services:
     depends_on:
       tuya-relay-init:
         condition: service_completed_successfully
-    networks:
-      - yui
 
   # Smart Life の名乗り（UDP 6666 / 6667）をホストの LAN で直接受ける。
   # ルーター再起動でアドレスやリンクが変わると、このプロセスが口を開き直す。
@@ -103,13 +110,13 @@ services:
       tuya-relay-init:
         condition: service_completed_successfully
 
-  # 共有ソケットの置き場を yui の持ち物にする。古い volume は root の持ち物で作られている。
+  # 共有ソケットの置き場を、そこへソケットを作る容器の持ち物にする。古い volume は root の持ち物で作られている。
   tuya-relay-init:
     image: yuihome:local
     container_name: yuihome-tuya-relay-init
     restart: "no"
     user: "0"
-    command: ["chown", "yui:yui", "/relay", "/ble"]
+    command: ["sh", "-c", "chown yui:yui /relay && chown nobody:yui /ble"]
     cap_drop:
       - ALL
     cap_add:

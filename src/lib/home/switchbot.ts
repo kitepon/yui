@@ -1,7 +1,7 @@
 import { request as httpRequest } from "node:http";
 import { switchbotKindFromType } from "./ha-catalog.ts";
 import type { DevicePatch } from "./device-patch.ts";
-import { readVendor, vendorFailure, type VendorAnswer, type VendorPort, type VendorRead } from "./vendor-port.ts";
+import { readVendor, VendorError, vendorFailure, vendorMessage, type VendorAnswer, type VendorPort, type VendorRead } from "./vendor-port.ts";
 import { isMomentaryBot, type AcMode, type Device, type FanSpeed } from "./types.ts";
 
 const BLE_NOT_CONFIGURED = "SwitchBot 直結（YUI_SWITCHBOT_BLE_URL）が未設定です。";
@@ -229,17 +229,21 @@ function blePost(socketPath: string, body: string): Promise<{ status: number; te
 async function switchbotBlePress(device: Device) {
   const base = switchbotBleUrl();
   if (!base) throw new Error(BLE_NOT_CONFIGURED);
-  // The bridge listens only on an owner-only Unix socket shared with this app; no token (SEC-242, keys inside).
+  // The bridge listens only on a Unix socket that this app's group may open; no token (SEC-242).
   if (!base.startsWith("unix:")) throw new Error(`SwitchBot 直結（YUI_SWITCHBOT_BLE_URL）は unix:<ソケット> で指定します。`);
   const mac = switchbotNativeMac(device.nativeId);
-  const res = await blePost(base.slice("unix:".length), JSON.stringify({ mac }));
+  const unknown = () => new VendorError("unknown", vendorMessage("", "unknown"));
+  const res = await blePost(base.slice("unix:".length), JSON.stringify({ mac })).catch((err: NodeJS.ErrnoException) => {
+    throw err.syscall === "connect" ? err : unknown();
+  });
   const text = res.text;
-  let json: { ok?: boolean; error?: string } = {};
+  let json: { ok?: boolean; error?: string; code?: string } = {};
   try {
-    json = JSON.parse(text) as { ok?: boolean; error?: string };
+    json = JSON.parse(text) as typeof json;
   } catch {
     json = { error: text.slice(0, 200) };
   }
+  if (json.code === "unknown") throw unknown();
   if (res.status < 200 || res.status > 299 || json.ok === false) {
     throw new Error(`${device.name} を押せませんでした${json.error ? `（${json.error}）` : ""}`);
   }

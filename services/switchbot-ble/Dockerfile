@@ -10,7 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && python -m pip uninstall --yes pip
 RUN python verify_trust_store.py
 COPY server.py .
-RUN useradd --system --uid 1001 yui
-USER yui
+# nobody has an account on every host, which dbus-daemon needs; 999 is the group of the Yui image (docs/switchbot-ble-contract.md).
+USER 65534:999
 ENV SWITCHBOT_BLE_SOCKET=/ble/switchbot-ble.sock
 CMD ["python", "server.py"]

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 import re
@@ -21,7 +22,14 @@ MAC_RE = re.compile(r"[^0-9A-Fa-f]")
 T = TypeVar("T")
 
 
+class Unconfirmed(RuntimeError):
+    """The press was handed to the Bot, but no answer came: it may have moved."""
+
+
 def error_text(exc: BaseException) -> str:
+    if isinstance(exc, (ConnectionRefusedError, FileNotFoundError)):
+        # A single mounted socket file keeps pointing at the old one after the host's D-Bus restarts.
+        return "ホストの D-Bus につながりません。switchbot-ble の容器を起こし直してください"
     text = str(exc).strip()
     return text if text else type(exc).__name__
 
@@ -82,6 +90,7 @@ async def press(mac: str) -> None:
     client = BleakClient(device, timeout=8)
     await client.connect()
     result: bytes | None = None
+    written = False
     try:
         loop = asyncio.get_running_loop()
         done: asyncio.Future[bytes] = loop.create_future()
@@ -91,17 +100,16 @@ async def press(mac: str) -> None:
                 done.set_result(bytes(data))
 
         await client.start_notify(READ_CHAR, on_notify)
+        written = True
         await client.write_gatt_char(WRITE_CHAR, PRESS, response=False)
-        try:
-            result = await asyncio.wait_for(asyncio.shield(done), timeout=5)
-        except TimeoutError as exc:
-            raise RuntimeError("ボットが応答しませんでした") from exc
+        result = await asyncio.wait_for(asyncio.shield(done), timeout=5)
+    except BaseException as exc:
+        if written:
+            raise Unconfirmed("ボットが応答しませんでした") from exc
+        raise
     finally:
-        try:
+        with contextlib.suppress(Exception):
             await client.disconnect()
-        except Exception:
-            if result is None:
-                raise
     if result == b"\x07":
         raise RuntimeError("ボットにパスワードが必要です")
     if result == b"\t":
@@ -119,6 +127,41 @@ def run_press(mac: str) -> None:
         raise RuntimeError("BLE ループが未起動です")
     with press_lock:
         ble_loop.run(asyncio.wait_for(press(mac), timeout=22))
+
+
+async def check_bluez() -> None:
+    """A new call on its own connection: bleak answers from its cache even after bluetoothd has died."""
+    from dbus_fast import BusType, Message, MessageFlag, MessageType
+    from dbus_fast.aio import MessageBus
+
+    bus = MessageBus(bus_type=BusType.SYSTEM)
+    try:
+        await bus.connect()
+        reply = await bus.call(
+            Message(
+                destination="org.bluez",
+                path="/",
+                interface="org.freedesktop.DBus.ObjectManager",
+                member="GetManagedObjects",
+                flags=MessageFlag.NO_AUTOSTART,
+            )
+        )
+        if reply is None or reply.message_type is not MessageType.METHOD_RETURN:
+            raise RuntimeError(f"BlueZ が答えません（{reply.error_name if reply else 'no reply'}）")
+        adapters = [i["org.bluez.Adapter1"] for i in reply.body[0].values() if "org.bluez.Adapter1" in i]
+        if not any(a["Powered"].value for a in adapters if "Powered" in a):
+            raise RuntimeError("電源の入った Bluetooth アダプタがありません")
+    finally:
+        # Connections are limited per uid, so none may be left open.
+        with contextlib.suppress(Exception):
+            bus.disconnect()
+
+
+def run_health() -> None:
+    """Does not take press_lock: a press may hold it for 22 s."""
+    if ble_loop is None:
+        raise RuntimeError("BLE ループが未起動です")
+    ble_loop.run(asyncio.wait_for(check_bluez(), timeout=3))
 
 
 MAX_PRESS_BODY_BYTES = 4096
@@ -143,6 +186,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path.rstrip("/") == "/health":
+            try:
+                run_health()
+            except Exception as exc:
+                self._send(502, {"ok": False, "error": error_text(exc)})
+                return
             self._send(200, {"ok": True})
             return
         self._send(404, {"ok": False, "error": "not found"})
@@ -163,6 +211,9 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length).decode() or "{}")
             mac = str(payload.get("mac") or "")
             run_press(mac)
+        except Unconfirmed as exc:
+            self._send(502, {"ok": False, "code": "unknown", "error": error_text(exc)})
+            return
         except Exception as exc:
             self._send(502, {"ok": False, "error": error_text(exc)})
             return
@@ -174,12 +225,12 @@ class UnixHTTPServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer)
 
 
 def serve_unix(path: str) -> UnixHTTPServer:
-    """Only processes that can open this owner-only socket (the app, same uid, shared volume) can press (SEC-242)."""
+    """Only the Yui containers (group yui, shared volume) can open this socket and press (SEC-242)."""
     try:
         os.unlink(path)
     except FileNotFoundError:
         pass
-    old = os.umask(0o177)
+    old = os.umask(0o117)
     try:
         return UnixHTTPServer(path, Handler)
     finally:

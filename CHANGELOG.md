@@ -2,6 +2,10 @@
 
 ## 2026-12-30
 
+- Smart Life の機器2台以上をクラウドからまとめて読む処理が、署名の誤りでいつも失敗し、1台ずつ読み直していたのを直した。
+- SwitchBot のボットを Bluetooth で押せなくなっていたのを直した。2026-12-03 の権限の変更（SEC-140）から、ホストの D-Bus に断られていた。中継はホストの nobody として動き、ネットワークを持たない（[docs/switchbot-ble-contract.md](docs/switchbot-ble-contract.md)）。
+- 配備の確認は、中継が Bluetooth のアダプタまで届く時だけ通る。以前は届かなくても通っていた。
+- ボットへ渡したが返事が無かった操作は、失敗ではなく「届いたか不明」と記録する。
 - 公式版で、SwitchBot・Nature Remo・Smart Life の鍵を、認証モジュールだけが開けて使う形にできるようにした。結が持つのは封をした塊だけになる。替える家は `YUI_SEAL_VENDOR_KEYS` で選ぶ（[docs/vendor-key-contract.md](docs/vendor-key-contract.md)）。self-hosted 版の保存の形は変わらない。
 - 予備を包む鍵を新しい項目 `yui-backup` へ移せるようにした（移行 0017、`YUI_ROTATE_HOME_KEY=1`）。
 - 届いたか確かめられなかった操作を「失敗」と分け、分析に別の結果として記録する。自動では送り直さない。iPhone・iPad・Mac のアプリの分析画面は、次の版から「届いたか不明」と出し、失敗と同じに線を引く。

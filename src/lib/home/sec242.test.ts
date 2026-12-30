@@ -49,13 +49,16 @@ test("SEC-242: switchbotBlePress reaches the bridge only over its Unix socket an
   const { join } = await import("node:path");
   const sock = join(mkdtempSync(join(tmpdir(), "yui-ble-")), "ble.sock");
   const seen: { auth?: string; path?: string; body: string }[] = [];
+  let answer: "cut" | { ok: boolean; code?: string; error?: string } = { ok: true };
   const server = createServer((req, res) => {
     let body = "";
     req.on("data", (c) => (body += c));
     req.on("end", () => {
       seen.push({ auth: req.headers.authorization, path: req.url, body });
       res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ ok: true }));
+      if (answer === "cut") return void req.socket.destroy();
+      res.statusCode = answer.ok ? 200 : 502;
+      res.end(JSON.stringify(answer));
     });
   });
   await new Promise<void>((r) => server.listen(sock, r));
@@ -79,6 +82,16 @@ test("SEC-242: switchbotBlePress reaches the bridge only over its Unix socket an
     assert.equal(seen[0].path, "/press");
     assert.equal(seen[0].auth, undefined);
     assert.deepEqual(JSON.parse(seen[0].body), { mac: "AA:BB:CC:DD:EE:FF" });
+    // Handed over but not confirmed: unknown, never "failed". Refused before the press: failed.
+    const unknown = { code: "unknown" };
+    answer = { ok: false, code: "unknown", error: "x" };
+    await assert.rejects(switchbotControl(port, bot, { on: true }), unknown);
+    answer = "cut";
+    await assert.rejects(switchbotControl(port, bot, { on: true }), unknown);
+    answer = { ok: false, error: "見つかりません" };
+    await assert.rejects(switchbotControl(port, bot, { on: true }), /押せませんでした（見つかりません）/);
+    process.env.YUI_SWITCHBOT_BLE_URL = `unix:${sock}.none`;
+    await assert.rejects(switchbotControl(port, bot, { on: true }), { code: "ENOENT" });
     process.env.YUI_SWITCHBOT_BLE_URL = "http://switchbot-ble:18862";
     await assert.rejects(switchbotControl(port, bot, { on: true }), /unix:/);
   } finally {
