@@ -35,6 +35,8 @@ export interface HomeSnapshot {
   pairPin: string;
   host?: string;
   credentialFlags?: Record<keyof Credentials, boolean>;
+  /** 保存済みの Smart Life の地域。credentials は空で返るので、別に返る。 */
+  tuyaRegion?: string;
   /** オーデリックのブリッジが設定されているか。自宅の image だけ true。 */
   odelicBridge?: boolean;
   /** ダイキン直結の宛先が設定されているか。自宅の image だけ true。 */
