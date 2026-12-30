@@ -180,7 +180,7 @@ export function unpackCredentials(stored: string): SecretFields {
   if (!isSealed(stored)) return normalizeCredentials(decryptJson<Partial<SecretFields>>(secretsKeyFromEnv(), stored));
   const { format, tuyaRegion, tuyaLocal, ...sealed } = JSON.parse(stored) as { format: number; tuyaRegion: string; tuyaLocal: SecretFields["tuyaLocal"] } & NonNullable<SecretFields["sealed"]>;
   if (format !== 2) throw new Error(`unknown credentials format ${format}`);
-  return { ...EMPTY, tuyaRegion, tuyaLocal, sealed };
+  return normalizeCredentials({ tuyaRegion, tuyaLocal, sealed });
 }
 
 export function packCredentials(credentials: SecretFields): string {
@@ -188,9 +188,14 @@ export function packCredentials(credentials: SecretFields): string {
   return sealed ? JSON.stringify({ format: 2, ...sealed, tuyaRegion, tuyaLocal }) : encryptJson(secretsKeyFromEnv(), credentials);
 }
 
-/** 保存済みの行に無い項目（後から増えた tuyaLocal など）を埋める。 */
+/** Tuya has no data center in Japan. App versions up to 1.1 offered it, so it still arrives and may be stored. */
+const NO_SUCH_REGION = "jp";
+
+/** 保存済みの行に無い項目（後から増えた tuyaLocal など）を埋める。実在しない地域は「自動」と読む。 */
 export function normalizeCredentials(stored: Partial<SecretFields> | undefined): SecretFields {
-  return { ...EMPTY, ...stored, tuyaLocal: stored?.tuyaLocal ?? {} };
+  const next = { ...EMPTY, ...stored, tuyaLocal: stored?.tuyaLocal ?? {} };
+  if (next.tuyaRegion === NO_SUCH_REGION) next.tuyaRegion = "auto";
+  return next;
 }
 
 /** 空でない項目だけ上書きする。`tuyaLocal` は同期だけが書くので、画面から来ても取り込まない。 */
@@ -198,7 +203,9 @@ export function mergeIncomingCredentials(stored: SecretFields, incoming: Partial
   const next = normalizeCredentials(stored);
   for (const key of KEYS) {
     const value = incoming[key]?.trim() ?? "";
-    if (value) next[key] = value;
+    // A region that works stays: "auto" would stop cloud control until the next sync.
+    if (key === "tuyaRegion" && value === NO_SUCH_REGION) next[key] ||= "auto";
+    else if (value) next[key] = value;
   }
   return next;
 }

@@ -114,7 +114,6 @@ const REMO = "https://api.nature.global/1";
 export const TUYA_REGIONS = [
   { id: "us", label: "Western America (tuyaus)", host: "https://openapi.tuyaus.com" },
   { id: "eu", label: "Central Europe (tuyaeu)", host: "https://openapi.tuyaeu.com" },
-  { id: "jp", label: "Japan (tuyajp)", host: "https://openapi.tuyajp.com" },
   { id: "we", label: "Western Europe", host: "https://openapi-weaz.tuyaeu.com" },
   { id: "in", label: "India (tuyain)", host: "https://openapi.tuyain.com" },
   { id: "cn", label: "China (tuyacn)", host: "https://openapi.tuyacn.com" },
