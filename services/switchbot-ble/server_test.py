@@ -96,7 +96,7 @@ class RunPressTest(unittest.TestCase):
     def test_press_runs_on_shared_loop(self) -> None:
         seen: list[int] = []
 
-        async def fake_press(mac: str) -> None:
+        async def fake_press(mac: str, reach: float) -> None:
             seen.append(id(asyncio.get_running_loop()))
             self.assertEqual(mac, "aa:bb")
 
@@ -106,7 +106,7 @@ class RunPressTest(unittest.TestCase):
         self.assertEqual(seen, [id(self.loop.loop), id(self.loop.loop)])
 
     def test_http_press_does_not_use_asyncio_run(self) -> None:
-        async def fake_press(mac: str) -> None:
+        async def fake_press(mac: str, reach: float) -> None:
             return None
 
         path = os.path.join(tempfile.mkdtemp(), "ble.sock")
@@ -150,24 +150,29 @@ class RunPressTest(unittest.TestCase):
             thread.join(timeout=5)
 
     def test_health_is_what_bluez_answers_even_during_a_press(self) -> None:
-        async def fine() -> None:
-            return None
+        async def fine() -> str:
+            return "hci0"
 
-        async def refused() -> None:
+        async def refused() -> str:
             raise ConnectionRefusedError(111, "Connection refused")
 
         with server.press_lock:
-            self.assertEqual(self._get("GET", "/health", check_bluez=fine), (200, {"ok": True}))
-        status, body = self._get("GET", "/health", check_bluez=refused)
+            self.assertEqual(self._get("GET", "/health", free_adapter=fine), (200, {"ok": True}))
+        status, body = self._get("GET", "/health", free_adapter=refused)
         self.assertEqual(status, 502)
         self.assertIn("起こし直して", body["error"])
 
     def test_unconfirmed_press_is_unknown(self) -> None:
-        async def lost(mac: str) -> None:
+        async def lost(mac: str, reach: float) -> None:
             raise server.Unconfirmed("ボットが応答しませんでした")
 
         status, body = self._get("POST", "/press", press=lost)
         self.assertEqual((status, body["code"]), (502, "unknown"))
+
+    def test_a_press_gives_up_while_another_one_runs(self) -> None:
+        with patch.object(server, "REACH_SECONDS", 0.02), server.press_lock:
+            with self.assertRaisesRegex(RuntimeError, "途中です"):
+                server.run_press("d382f7434eb5")
 
     def test_only_a_press_that_was_written_is_unconfirmed(self) -> None:
         class Client:
@@ -187,8 +192,11 @@ class RunPressTest(unittest.TestCase):
             async def find_device_by_address(*_a: object, **_k: object) -> object:
                 return object()
 
+        async def adapter() -> str:
+            return "hci1"
+
         bleak = types.SimpleNamespace(BleakClient=Client, BleakScanner=Scanner)
-        with patch.dict("sys.modules", {"bleak": bleak}):
+        with patch.dict("sys.modules", {"bleak": bleak}), patch.object(server, "free_adapter", adapter):
             with self.assertRaises(server.Unconfirmed):
                 server.run_press("d382f7434eb5")
             Client.fail_connect = True

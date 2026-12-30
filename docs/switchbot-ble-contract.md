@@ -24,10 +24,20 @@ Limits: rootless Docker, user-namespace remapping, and hosts that enforce SELinu
 ## Data flow
 Yui -> `/press` -> one press at a time -> D-Bus -> `bluetoothd` -> Bot -> answer byte -> 200 or 502.
 
+## Limits
+| Step | Limit | Why |
+|---|---|---|
+| waiting for the press before it, scan and connection together | 40 s (waiting and scan 20 s each at most) | measured 2026-12-30: scan up to 15.5 s, connection up to 13.1 s; 10 s and 8 s cut half of the attempts |
+| subscribing, answer of the Bot | 5 s each | |
+| Yui's request | 55 s | longer than the bridge, so that Yui never gives up on a press that is still going to happen |
+
+The bridge presses with a powered adapter that no other program is scanning on, if there is one: next to the Odelic bridge's scan a connection took 6.5 s instead of 2.1 s (median).
+
 ## States
 | State | Event | Next |
 |---|---|---|
 | bus reachable | press | 200, or 502 with the Bot's reason |
+| a press is running | another press | waits up to 20 s, then 502 "still pressing another one"; nothing was sent |
 | bus reachable | press written, no answer (5 s, or a disconnect) | 502 with `code: "unknown"`: recorded as unknown, never repeated automatically |
 | bus connection closed or refused | press | 502; the next press connects anew |
 | `bluetoothd` restarted, bus connection still open | press | the same connection is used; its objects refresh from BlueZ's signals |
