@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "Registrera ett utvecklarkonto med e-post och logga in (separat från Smart Life-appen)",
   "help.tuyaSec2": "2. Molnprojekt",
   "help.tuyaStep2a": "Ställ in utvecklingsmetoden på Smart Home",
-  "help.tuyaStep2b": "Anpassa datacenter till din appregion (för konton i Japan, prova Western America och därefter Central Europe eller Japan)",
+  "help.tuyaStep2b": "Anpassa datacenter till din appregion (för konton i Japan, prova Western America och därefter Central Europe)",
   "help.tuyaStep2c": "Auktorisera Smart Home Basic Service under API-behörigheter efter att projektet skapats",
   "help.tuyaSec3": "3. Access ID och Access Secret",
   "help.tuyaStep3a": "Öppna Översikt i ditt projekt",

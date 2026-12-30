@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "Register a developer account by email and sign in (separate from the Smart Life app)",
   "help.tuyaSec2": "2. Cloud project",
   "help.tuyaStep2a": "Set Development Method to Smart Home",
-  "help.tuyaStep2b": "Match Data Center to your app region (for Japan accounts, try Western America, then Central Europe or Japan)",
+  "help.tuyaStep2b": "Match Data Center to your app region (for Japan accounts, try Western America, then Central Europe)",
   "help.tuyaStep2c": "After creation, authorize Smart Home Basic Service in API permissions",
   "help.tuyaSec3": "3. Access ID and Secret",
   "help.tuyaStep3a": "Open Overview in your project",

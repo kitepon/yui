@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "Créez un compte développeur par courriel et ouvrez une session (distincte de l'application Smart Life)",
   "help.tuyaSec2": "2. Projet infonuagique",
   "help.tuyaStep2a": "Définissez la méthode de développement à Smart Home",
-  "help.tuyaStep2b": "Faites correspondre le centre de données à la région de votre application (pour les comptes du Japon, essayez Western America, puis Central Europe ou Japan)",
+  "help.tuyaStep2b": "Faites correspondre le centre de données à la région de votre application (pour les comptes du Japon, essayez Western America, puis Central Europe)",
   "help.tuyaStep2c": "Après la création, autorisez Smart Home Basic Service dans les autorisations d'API",
   "help.tuyaSec3": "3. Access ID et Secret",
   "help.tuyaStep3a": "Ouvrez Vue d'ensemble dans votre projet",

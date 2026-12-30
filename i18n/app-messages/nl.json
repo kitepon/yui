@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "Registreer een ontwikkelaarsaccount per e-mail en log in (los van de Smart Life-app)",
   "help.tuyaSec2": "2. Cloudproject",
   "help.tuyaStep2a": "Stel de ontwikkelmethode in op Smart Home",
-  "help.tuyaStep2b": "Stem het datacenter af op je app-regio (probeer voor Japanse accounts Western America, en daarna Central Europe of Japan)",
+  "help.tuyaStep2b": "Stem het datacenter af op je app-regio (probeer voor Japanse accounts Western America, en daarna Central Europe)",
   "help.tuyaStep2c": "Autoriseer na het aanmaken Smart Home Basic Service bij API-machtigingen",
   "help.tuyaSec3": "3. Access ID en Access Secret",
   "help.tuyaStep3a": "Open het overzicht van je project",

@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "ईमेल से डेवलपर खाता पंजीकृत करें और साइन इन करें (Smart Life ऐप से अलग)",
   "help.tuyaSec2": "2. क्लाउड प्रोजेक्ट",
   "help.tuyaStep2a": "डेवलपमेंट मेथड को Smart Home पर सेट करें",
-  "help.tuyaStep2b": "डेटा सेंटर को अपने ऐप क्षेत्र से मिलाएँ (Japan खातों के लिए पहले Western America, फिर Central Europe या Japan आज़माएँ)",
+  "help.tuyaStep2b": "डेटा सेंटर को अपने ऐप क्षेत्र से मिलाएँ (Japan खातों के लिए पहले Western America, फिर Central Europe आज़माएँ)",
   "help.tuyaStep2c": "बनने के बाद, API अनुमतियों में Smart Home Basic Service को अधिकृत करें",
   "help.tuyaSec3": "3. Access ID और सीक्रेट",
   "help.tuyaStep3a": "अपने प्रोजेक्ट में ओवरव्यू खोलें",

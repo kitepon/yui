@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "Registrirajte račun za razvojne programere putem e-pošte i prijavite se (zasebno od aplikacije Smart Life)",
   "help.tuyaSec2": "2. Projekt u oblaku",
   "help.tuyaStep2a": "Postavite metodu razvoja na Smart Home",
-  "help.tuyaStep2b": "Prilagodite podatkovni centar regiji aplikacije (za račune iz Japana isprobajte Western America, zatim Central Europe ili Japan)",
+  "help.tuyaStep2b": "Prilagodite podatkovni centar regiji aplikacije (za račune iz Japana isprobajte Western America, zatim Central Europe)",
   "help.tuyaStep2c": "Nakon izrade autorizirajte Smart Home Basic Service u dopuštenjima za API",
   "help.tuyaSec3": "3. Access ID i tajni ključ",
   "help.tuyaStep3a": "Otvorite pregled u svom projektu",

@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "Зарегистрируйте аккаунт разработчика по электронной почте и войдите (отдельно от приложения Smart Life)",
   "help.tuyaSec2": "2. Облачный проект",
   "help.tuyaStep2a": "Укажите метод разработки Smart Home",
-  "help.tuyaStep2b": "Выберите центр обработки данных для региона вашего приложения (для японских аккаунтов попробуйте Western America, затем Central Europe или Japan)",
+  "help.tuyaStep2b": "Выберите центр обработки данных для региона вашего приложения (для японских аккаунтов попробуйте Western America, затем Central Europe)",
   "help.tuyaStep2c": "После создания разрешите Smart Home Basic Service в правах API",
   "help.tuyaSec3": "3. Access ID и секретный ключ",
   "help.tuyaStep3a": "Откройте раздел обзора в вашем проекте",

@@ -2,7 +2,7 @@
 
 ## 2026-12-30
 
-- Web の Smart Life の地域から、実在しない「Japan」を外した。Tuya に日本のデータセンターは無く、`openapi.tuyajp.com` は名前が引けない。公開済みのアプリが「Japan」を送ってきた時と、保存済みの「Japan」は「自動」として扱い、使えている地域は上書きしない。
+- Web・iPhone・iPad・Mac・Android の Smart Life の地域と、つなぎ方の説明（43言語）から、実在しない「Japan」を外した。Tuya に日本のデータセンターは無く、`openapi.tuyajp.com` は名前が引けない。公開済みのアプリが「Japan」を送ってきた時と、保存済みの「Japan」は「自動」として扱い、使えている地域は上書きしない。
 - Smart Life の機器2台以上をクラウドからまとめて読む処理が、署名の誤りでいつも失敗し、1台ずつ読み直していたのを直した。
 - SwitchBot のボットを Bluetooth で押せなくなっていたのを直した。2026-12-03 の権限の変更（SEC-140）から、ホストの D-Bus に断られていた。中継はホストの nobody として動き、ネットワークを持たない（[docs/switchbot-ble-contract.md](docs/switchbot-ble-contract.md)）。
 - サーバーに Bluetooth アダプタが複数ある時は、全部で同時につなぎに行き、先につながったほうで押す。片方だけでは、ボットを見つけられないことがあった。

@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "メールで開発者登録し、ログインする（Smart Life アプリとは別登録です）",
   "help.tuyaSec2": "2. クラウドプロジェクト",
   "help.tuyaStep2a": "Development Method は Smart Home にする",
-  "help.tuyaStep2b": "Data Center はアプリの地域に合わせる（日本アカウントは Western America、次に Central Europe や Japan を試す）",
+  "help.tuyaStep2b": "Data Center はアプリの地域に合わせる（日本アカウントは Western America、次に Central Europe を試す）",
   "help.tuyaStep2c": "作成後、API 認可で Smart Home Basic Service を入れる",
   "help.tuyaSec3": "3. Access ID と Secret",
   "help.tuyaStep3a": "作ったプロジェクトの Overview を開く",

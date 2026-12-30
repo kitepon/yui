@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "Regisztráljon egy fejlesztői fiókot e-maillel, és jelentkezzen be (külön a Smart Life alkalmazástól)",
   "help.tuyaSec2": "2. Felhőprojekt",
   "help.tuyaStep2a": "Állítsa a fejlesztési módot Smart Home értékre",
-  "help.tuyaStep2b": "Igazítsa az adatközpontot az alkalmazás régiójához (Japan fiókoknál próbálja a Western America, majd a Central Europe vagy Japan lehetőséget)",
+  "help.tuyaStep2b": "Igazítsa az adatközpontot az alkalmazás régiójához (Japan fiókoknál próbálja a Western America, majd a Central Europe lehetőséget)",
   "help.tuyaStep2c": "Létrehozás után engedélyezze a Smart Home Basic Service szolgáltatást az API-engedélyekben",
   "help.tuyaSec3": "3. Access ID és titkos kulcs",
   "help.tuyaStep3a": "Nyissa meg az Áttekintés részt a projektjében",

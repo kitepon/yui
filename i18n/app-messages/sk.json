@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "Zaregistrujte vývojársky účet e-mailom a prihláste sa (oddelene od aplikácie Smart Life)",
   "help.tuyaSec2": "2. Cloudový projekt",
   "help.tuyaStep2a": "Nastavte metódu vývoja na Smart Home",
-  "help.tuyaStep2b": "Prispôsobte dátové centrum regiónu svojej aplikácie (pre japonské účty vyskúšajte Western America, potom Central Europe alebo Japan)",
+  "help.tuyaStep2b": "Prispôsobte dátové centrum regiónu svojej aplikácie (pre japonské účty vyskúšajte Western America, potom Central Europe)",
   "help.tuyaStep2c": "Po vytvorení autorizujte Smart Home Basic Service v povoleniach API",
   "help.tuyaSec3": "3. Access ID a tajný kľúč",
   "help.tuyaStep3a": "Otvorte prehľad vo svojom projekte",

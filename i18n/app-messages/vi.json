@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "Đăng ký tài khoản nhà phát triển bằng email và đăng nhập (tách biệt với ứng dụng Smart Life)",
   "help.tuyaSec2": "2. Dự án đám mây",
   "help.tuyaStep2a": "Đặt Phương thức phát triển thành Smart Home",
-  "help.tuyaStep2b": "Chọn Trung tâm dữ liệu khớp với khu vực ứng dụng của bạn (với tài khoản Japan, hãy thử Western America, rồi Central Europe hoặc Japan)",
+  "help.tuyaStep2b": "Chọn Trung tâm dữ liệu khớp với khu vực ứng dụng của bạn (với tài khoản Japan, hãy thử Western America, rồi Central Europe)",
   "help.tuyaStep2c": "Sau khi tạo, cấp quyền Smart Home Basic Service trong phần quyền API",
   "help.tuyaSec3": "3. Access ID và Access Secret",
   "help.tuyaStep3a": "Mở phần Tổng quan trong dự án của bạn",

@@ -28,7 +28,7 @@ Keep these brand/product/protocol terms intact across all non-Japanese locales (
 - `Nature Remo`, `SwitchBot`, `Smart Life`, `Tuya`, `Daikin`, `Odelic`
 - `Alexa`, `Amazon`, `Apple`, `Google`, `App Store`, `Google Play`
 - `LAN`, `QR`, `UID`, `Access ID`, `Access Secret`, `Client ID`, `Smart Home`, `Smart Home Basic Service`
-- `Western America`, `Central Europe`, `Japan` (Tuya data center names)
+- `Western America`, `Central Europe` (Tuya data center names)
 - `iot.tuya.com`, `home.nature.global`
 
 ## 3. Deterministic Locale Resolution (All Platforms)
