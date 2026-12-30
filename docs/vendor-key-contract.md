@@ -64,16 +64,16 @@ flowchart LR
 | sign-in, reading the home, editing rooms, scenes and automations, paid date, account deletion, Alexa discovery | works, no vendor key is needed | none needed |
 | control from the app or Alexa | fails at once with a message; saved state unchanged; **never sent later** | the next tap |
 | scene, automation | the failed device is recorded, the others go on, as today | next tick or tap; a time trigger that passed is not repeated |
-| runner sensor read | last values stay; no sensor automation fires on a value that was not read again | next tick |
+| runner sensor read | last values stay, and conditions are judged on them, as today when a vendor is down | next tick |
 | sync | the card shows the error, devices stay | the user syncs again |
 | server start | needs `yui-home` for the backup copy, as today | Docker restarts it until the module is up |
 
 A command whose answer did not arrive in time may have been carried out. The message says that it could not be confirmed, and Yui does not send it again. The Remo client resends a signal after any failure today; it will do so only when the vendor answered that the signal does not exist.
 
 ## Switch and migration (hosted, one release)
-1. The new version reads both forms. At start, before requests are answered, it seals the old keys home by home, each home in one transaction. A home whose keys are sealed never goes back.
+1. The new version reads both forms. It seals nothing until told: `YUI_SEAL_VENDOR_KEYS` names one home id for the trial (the Owner's), then `all`. At start, before requests are answered, it seals the named homes, each in one transaction. A home whose keys are sealed never goes back.
 2. Check on the live service: a poll, one control, one scene, one automation, Alexa, the Owner's LAN devices.
 3. When no old form is left: replace the home key (`YUI_ROTATE_HOME_KEY` learns to rotate again) and push the backup. Any older copy of the old form can then no longer be opened by Yui. `VACUUM` and a WAL checkpoint clear the freed pages.
 4. Remove the code that reads the old form in the next release.
 
-Going back to the previous version is possible until step 1 has sealed a home. After that the way back is a fix in the new version, so step 1 runs only after the module side is live and a trial home has worked.
+Going back to the previous version is possible until step 1 has sealed a home. After that the way back is a fix in the new version, so `all` is set only after the trial home has passed step 2.
