@@ -29,6 +29,8 @@ DockerfileとCIは22.23.4を使う。[2026年10月のNode.js保安更新](https:
 | `APPLE_SIGNIN_TEAM_ID` / `APPLE_SIGNIN_KEY_ID` / `APPLE_SIGNIN_PRIVATE_KEY_BASE64` | 公式 hosted 版の引き継ぎ期間中のみ任意 | 旧アカウントの Apple ログイン取り消しトークン解除 |
 | `ALEXA_CLIENT_ID` / `ALEXA_CLIENT_SECRET` | 任意 | Echo から使う場合（[docs/alexa.md](../docs/alexa.md)） |
 | `YUI_BACKUP_URL` / `YUI_BACKUP_SECRET` | 任意 | 家データを外部へ定期退避する場合（`YUI_AUTH_SOCK` がある公式の配備では使わない。認証モジュールの項目 `yui-backup` が宛先と鍵を持ち、op `http` で送る） |
+| `YUI_OPS_BACKUP_SECRET` | 任意 | `/api/ops/backup` で予備を手で押す・戻すための合言葉。無い間、この口は 401 を返す |
+| `YUI_RESTORE_BACKUP` | 公式 hosted 版で一度だけ | データベースを失った後、`1` を付けて一度起こすと予備から戻す（下の「予備の復旧」） |
 | `YUI_AUTH_SOCK` / `YUI_AUTH_CALLER_DIR` | 任意 | BellTeam の認証仲介が家の鍵を解く場合だけ。ソケットの場所と、そのフォルダ（[docs/home-key-contract.md](../docs/home-key-contract.md)） |
 | `BETTER_AUTH_URL` | 必須 | 外から見た公開 URL（例 `https://yui.example.com`） |
 | `YUI_LAN_OWNER` | LAN 直結を使うなら必須 | この結の持ち主のメール。**この人だけ**が LAN 直結を使える |
@@ -197,6 +199,7 @@ in `op.env`; the file still lists the variable names. Otherwise the existing
 ## 予備の復旧
 
 `YUI_BACKUP_URL` を設定している場合だけ使える。今の家データを上書きするので、自動では走らない。
+`YUI_OPS_BACKUP_SECRET` を設定しておく。
 
 ```bash
 curl -fsS -X POST https://<自分のホスト>/api/ops/backup \
@@ -206,3 +209,11 @@ curl -fsS -X POST https://<自分のホスト>/api/ops/backup \
 ```
 
 `{"op":"backup"}` を送れば、その時点の中身を先に押せる。
+
+新しく作ったデータベースは、前の予備がある間は上書きしない（ログに `backup failed` と理由が出る）。
+前の予備から戻すなら `{"op":"restore"}`、要らないなら `{"op":"backup"}` を送る。その後は自動で押す。
+
+公式 hosted 版でデータベースを失った時は、家の鍵も一緒に失うので、そのままでは起動しない。
+`YUI_RESTORE_BACKUP=1` を付けて一度だけ起こすと、予備に入っている包まれた鍵を認証モジュールで解いて戻す。
+`[yui] backup restored` を見たら、この変数を必ず外す。付けたままだと、次に失った時に人が決める前に戻ってしまう。
+Alexa との連携は予備に無いので、つなぎ直しが要る。戻せない予備の時と空から始める時の手順は [docs/home-key-contract.md](../docs/home-key-contract.md)。

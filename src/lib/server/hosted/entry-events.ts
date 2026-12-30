@@ -20,7 +20,7 @@ export function deleteHomeOf(db: DatabaseSync, owner: string, now = Date.now()) 
   db.prepare("DELETE FROM alexa_auth_codes WHERE user_id = ?").run(owner);
   db.prepare("DELETE FROM link_codes WHERE entry_id = ?").run(owner);
   db.prepare("DELETE FROM lan_owner_entries WHERE entry = ?").run(owner);
-  if (gone) db.prepare("INSERT OR IGNORE INTO deleted_users (user_id, deleted_at) VALUES (?, ?)").run(owner, new Date(now).toISOString());
+  if (gone) db.prepare("INSERT INTO deleted_users (user_id, deleted_at) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET deleted_at = excluded.deleted_at").run(owner, new Date(now).toISOString());
   return gone > 0;
 }
 

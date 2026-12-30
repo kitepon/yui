@@ -32,6 +32,8 @@ services:
       YUI_AUTH_SOCK: ${YUI_AUTH_SOCK:-}
       # One start at the release only: replace the home key (docs/home-key-contract.md). Ignored once the key row exists.
       YUI_ROTATE_HOME_KEY: ${YUI_ROTATE_HOME_KEY:-}
+      # One start by hand after a lost database: restore the backup copy (deploy/README.md). Remove it afterwards.
+      YUI_RESTORE_BACKUP: ${YUI_RESTORE_BACKUP:-}
     volumes:
       - yui-data:/data
       - tuya-relay:/relay

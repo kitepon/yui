@@ -58,8 +58,8 @@ Removed with this change: Stripe (checkout, portal, webhook, customers, attempts
 | keyholes (entry id, public key and role per key) | library, stored by `SqliteKeyholeStore` | no account, e-mail or store id |
 | `homes` (+ `paid_until`, `last_used_at`), `alexa_tokens`, `link_codes`, history | Yui | keyed by owner key (entry id on hosted, user id on self-hosted) |
 | legacy Better Auth rows and the emptied billing tables | Yui, hosted only until the window ends plus the claim | none remains after the window (Mint: no legacy subject, e-mail or token); the freed pages are overwritten by `VACUUM`, and `secure_delete` is on for every connection |
-| tombstone (`deleted_users`: random id + date) | Yui | kept 2 days only, for a backup restore |
-| backup object (R2) | Yui | `home-backup.ts` stops dumping the emptied tables; the first object written after the window end is the evidence |
+| tombstone (`deleted_users`: random id + date) | Yui | kept 2 days only, for a backup restore: only a deletion made after the dump keeps an owner out |
+| backup object (R2) | Yui | homes, keyholes (public keys and `last_used_date`), LAN owner entries and tombstones, encrypted, with the wrapped home key ([home-key-contract.md](home-key-contract.md)). One generation, replaced hourly and after a home or device key is removed. Alexa links are not in it. `home-backup.ts` stops dumping the emptied tables; the first object written after the window end is the evidence |
 | store accounts, transactions, contracts | the stores and the device | never on the server |
 | `freeAccounts` hashes | the apps | the server cannot see them |
 

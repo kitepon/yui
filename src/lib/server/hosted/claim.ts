@@ -24,7 +24,7 @@ export function claimLegacyHome(db: DatabaseSync, entry: string, legacyUserId: s
     db.prepare("UPDATE homes SET owner_user_id = ? WHERE owner_user_id = ?").run(entry, legacyUserId);
     db.prepare("UPDATE alexa_tokens SET user_id = ? WHERE user_id = ?").run(entry, legacyUserId);
     db.prepare("UPDATE alexa_auth_codes SET user_id = ? WHERE user_id = ?").run(entry, legacyUserId);
-    db.prepare("INSERT OR IGNORE INTO deleted_users (user_id, deleted_at) VALUES (?, ?)").run(legacyUserId, new Date(now).toISOString());
+    db.prepare("INSERT INTO deleted_users (user_id, deleted_at) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET deleted_at = excluded.deleted_at").run(legacyUserId, new Date(now).toISOString());
     db.prepare('DELETE FROM "user" WHERE id = ?').run(legacyUserId);
     db.exec("COMMIT");
   } catch (err) {

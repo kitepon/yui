@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash, webcrypto } from "node:crypto";
 import { test } from "node:test";
+import { pushBackup } from "../home-backup.ts";
+import { initHomeSecrets, resetHomeSecretsForTests } from "../home-secrets.ts";
 import { handleEntryEvent } from "./entry-events.ts";
+import { fakeAuthModule } from "./fake-auth-module.ts";
 import { SqliteKeyholeStore } from "./keyhole-store.ts";
 import { addHome, testDb } from "./test-db.ts";
 
@@ -55,4 +58,30 @@ test("the real library with Yui's store: start, join, and the home of the joined
   assert.equal((await kh.verify(await b.request("GET", "/api/home"))).entry, ra.entry);
   const left = db.prepare("SELECT owner_user_id o FROM homes").all() as { o: string }[];
   assert.deepEqual(left.map((r) => r.o), [ra.entry]);
+});
+
+test("the real library: after a lost database, the owner's signed request opens the restored home", { skip: !modulePath }, async (t) => {
+  const auth = await fakeAuthModule();
+  t.after(() => {
+    auth.close();
+    delete process.env.YUI_AUTH_SOCK;
+    (globalThis as { __yuiSqlite__?: unknown }).__yuiSqlite__ = undefined;
+  });
+  process.env.YUI_AUTH_SOCK = auth.sock;
+  const lib = (await import(modulePath!)) as { createKeyholes(c: Record<string, unknown>): { verify(r: unknown): Promise<{ entry: string }>; handle(r: unknown): Promise<Response> } };
+  const open = (db: ReturnType<typeof testDb>) => lib.createKeyholes({ appId: APP, origin: ORIGIN, store: new SqliteKeyholeStore(db), onEvent: (e: never) => handleEntryEvent(db, e) });
+  const lost = testDb();
+  const env = { YUI_AUTH_SOCK: auth.sock };
+  await initHomeSecrets({ ...env, HOME_SECRETS_KEY: "ab".repeat(32), YUI_ROTATE_HOME_KEY: "1" } as never, undefined, lost);
+  const phone = await device();
+  const { entry } = await (await open(lost).handle(await phone.request("POST", "/api/keys/start", { role: "parent" }))).json() as { entry: string };
+  addHome(lost, entry);
+  (globalThis as { __yuiSqlite__?: unknown }).__yuiSqlite__ = lost;
+  await pushBackup();
+  resetHomeSecretsForTests();
+
+  const fresh = testDb();
+  assert.equal(await initHomeSecrets({ ...env, YUI_RESTORE_BACKUP: "1" } as never, undefined, fresh), "restored");
+  assert.equal((await open(fresh).verify(await phone.request("GET", "/api/home"))).entry, entry);
+  assert.equal((fresh.prepare("SELECT id FROM homes WHERE owner_user_id = ?").get(entry) as { id: string }).id, `h-${entry}`);
 });

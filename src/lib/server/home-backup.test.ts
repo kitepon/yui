@@ -99,7 +99,7 @@ test("削除済みアカウントは古いバックアップから復活しな�
   const snapshot = dumpHomeDb(db);
   db.prepare(`DELETE FROM "user" WHERE id = ?`).run("user-1");
   db.prepare("INSERT INTO deleted_users (user_id, deleted_at) VALUES (?, ?)")
-    .run("user-1", "2026-09-26");
+    .run("user-1", new Date().toISOString());
   applyHomeDump(snapshot, db);
   assert.equal(dumpHomeDb(db).user.length, 0);
   assert.equal(dumpHomeDb(db).homes.length, 0);
