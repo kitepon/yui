@@ -177,7 +177,7 @@ export const useHome = create<HomeState>()(
           tuyaLan: snap.tuyaLan ?? get().tuyaLan,
           credentials: Object.values(snap.credentials).some((v) => typeof v === "string" && v.trim())
             ? snap.credentials
-            : get().credentials,
+            : { ...get().credentials, tuyaRegion: snap.tuyaRegion ?? get().credentials.tuyaRegion },
           credentialFlags: snap.credentialFlags ?? get().credentialFlags,
           odelicBridge: snap.odelicBridge ?? get().odelicBridge,
           daikinDirect: snap.daikinDirect ?? get().daikinDirect,

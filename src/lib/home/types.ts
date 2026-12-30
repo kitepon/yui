@@ -144,7 +144,7 @@ export const EMPTY_CREDENTIALS: Credentials = {
   tuyaAccessId: "",
   tuyaSecret: "",
   tuyaUid: "",
-  tuyaRegion: "us",
+  tuyaRegion: "",
   tuyaLocal: {},
 };
 

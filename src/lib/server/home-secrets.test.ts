@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { EMPTY_CREDENTIALS } from "../home/types.ts";
 import {
   credentialFlags,
   decryptJson,
@@ -27,6 +28,11 @@ test("empty incoming credentials do not wipe stored tokens", () => {
   const stored = { ...empty, natureToken: "keep-me" };
   const next = mergeIncomingCredentials(stored, { ...empty });
   assert.equal(next.natureToken, "keep-me");
+});
+
+test("a screen that never touched the keys does not overwrite the stored Smart Life region", () => {
+  const next = mergeIncomingCredentials({ ...empty, tuyaRegion: "jp" }, { ...EMPTY_CREDENTIALS });
+  assert.equal(next.tuyaRegion, "jp");
 });
 
 test("public credentials are empty and flags mark saved secrets", () => {
