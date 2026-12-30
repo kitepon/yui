@@ -342,6 +342,7 @@
   "analysis.showMore": "మరిన్ని చూపించు ({count} మిగిలాయి)",
   "analysis.outcomeSent": "పంపబడింది",
   "analysis.outcomeFailed": "విఫలమైంది",
+  "analysis.outcomeUnknown": "నిర్ధారించబడలేదు",
   "analysis.outcomeSkipped": "దాటవేయబడింది",
   "analysis.outcomeCleared": "నిబంధన తొలగింది",
   "analysis.skipConsecutive": "వరుస నడక దాటవేయబడింది",

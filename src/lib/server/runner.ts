@@ -1,17 +1,20 @@
 import type { HomeSnapshot } from "@/lib/home/snapshot";
 import type { Automation, DeviceGroupPending } from "@/lib/home/types";
 import type { AnalysisSource } from "@/lib/home/analysis-series";
-import { remoSync } from "@/lib/home/remo";
+import { REMO_READS, remoFromAnswers } from "@/lib/home/remo";
 import { patchFromAction, skipHeldRepeat } from "@/lib/home/device-patch";
 import { collectMatchingAutomations, partitionContinuousActions, prioritizeAutomationActions, sensorCondition, stoppedAutomations } from "@/lib/home/automation-priority";
 import { clearGroupPendings, deferGroupActions, dueGroupPendings, partitionGroupLocked } from "@/lib/home/device-group";
-import { switchbotRefreshSensors } from "@/lib/home/switchbot";
-import { tuyaRefreshSensors } from "@/lib/home/tuya";
+import { switchbotSensorPoll } from "@/lib/home/switchbot";
+import { tuyaReadEach, tuyaSensorPoll } from "@/lib/home/tuya";
+import { readVendor } from "@/lib/home/vendor-port";
 import { startTuyaLanDiscovery, tuyaLanRefreshSensors } from "@/lib/home/tuya-lan";
 import { daikinConfigured, daikinSync, isRetiredDaikinOutdoorId } from "@/lib/home/daikin";
 import { heldSkipReason } from "@/lib/home/analysis-series";
 import { homeBelongsToLanOwner } from "./lan-owner";
 import { listAutomationHomeIds, loadHomeRecord, saveDeviceGroupStates, saveDeviceReadings, saveHomeRecord } from "./home-db";
+import { hasKey } from "./home-secrets";
+import { lanVaults, vendorPort } from "./vendor-keys";
 import { executeAction } from "./execute";
 import { startBackupRunner } from "./home-backup";
 import { gateEntitlement } from "./hosted/entitlement";
@@ -303,18 +306,6 @@ async function refreshSensorReadings(
   signal?: AbortSignal,
 ) {
   let cur = snap;
-  const cred = cur.credentials.natureToken;
-  if (cred.trim()) {
-    try {
-      const res = await remoSync(cred, signal);
-      cur = await saveDeviceReadings(homeId, cur.devices, cur.devices.map((d) => {
-          const live = res.devices.find((n) => n.id === d.id);
-          return live ? { ...d, ...live, name: d.name, room: d.room } : d;
-        }), { climate: res.climate });
-    } catch {
-      /* keep last */
-    }
-  }
   // LAN 直結は持ち主の家にだけ入れる。他人の家へ機器を配らない。
   const resolvedOwner = ownerUserId ?? (await loadHomeRecord(homeId))?.ownerUserId ?? "";
   if (daikinConfigured() && homeBelongsToLanOwner(resolvedOwner)) {
@@ -335,47 +326,54 @@ async function refreshSensorReadings(
       /* keep last */
     }
   }
-  const sbToken = cur.credentials.switchbotToken;
-  const sbSecret = cur.credentials.switchbotSecret;
-  if (
-    sbToken.trim() &&
-    sbSecret.trim() &&
-    cur.devices.some((d) => d.connector === "switchbot" && d.kind === "sensor")
-  ) {
+  // Smart Life の LAN 宛先を持つ機器は、読み取り失敗時もクラウドへ切り替えない。
+  // 届かない理由を LAN のエラーとして残し、LAN 宛先の無い機器だけクラウドで読む。
+  let viaLan = new Set<string>();
+  if (cur.devices.some((d) => d.connector === "smartlife")) {
+    const devices = cur.devices.map((d) => ({ ...d }));
+    const lan = await tuyaLanRefreshSensors(devices, cur.credentials.tuyaLocal, homeBelongsToLanOwner(resolvedOwner), lanVaults(homeId));
+    for (const err of lan.errors) console.error("[yui] smartlife lan", homeId, err.message);
+    cur = await saveDeviceReadings(homeId, cur.devices, devices);
+    viaLan = lan.attempted;
+  }
+
+  // クラウドの読取は、会社をまたいで 1 回の batch にまとめる（docs/vendor-key-contract.md）。読めなかった分は前の値が残る。
+  const credentials = cur.credentials;
+  const region = credentials.tuyaRegion.trim();
+  const before = cur.devices;
+  let devices = before.map((d) => ({ ...d }));
+  const remo = hasKey(credentials, "natureToken") ? REMO_READS : [];
+  const switchbot = hasKey(credentials, "switchbotToken") && hasKey(credentials, "switchbotSecret") ? switchbotSensorPoll(devices) : undefined;
+  const tuya = hasKey(credentials, "tuyaAccessId") && hasKey(credentials, "tuyaSecret") && region && region !== "auto"
+    ? tuyaSensorPoll(region, devices.filter((d) => !viaLan.has(d.id)))
+    : undefined;
+  const reads = [...remo, ...(switchbot?.reads ?? []), ...(tuya?.reads ?? [])];
+  if (!reads.length) return cur;
+  const port = vendorPort(homeId, credentials);
+  const answers = await readVendor(port, "poll", reads, signal);
+  const remoAnswers = answers.splice(0, remo.length);
+  switchbot?.apply(answers.splice(0, switchbot.reads.length));
+  const unread = tuya?.apply(answers) ?? [];
+  let climate: { climate?: HomeSnapshot["climate"] } = {};
+  if (remo.length) {
     try {
-      const devices = cur.devices.map((d) => ({ ...d }));
-      await switchbotRefreshSensors(sbToken, sbSecret, devices, signal);
-      cur = await saveDeviceReadings(homeId, cur.devices, devices);
+      const res = remoFromAnswers(homeId, remoAnswers);
+      climate = { climate: res.climate };
+      devices = devices.map((d) => {
+        const live = res.devices.find((n) => n.id === d.id);
+        return live ? { ...d, ...live, name: d.name, room: d.room } : d;
+      });
     } catch {
       /* keep last */
     }
   }
-  // Smart Life の LAN 宛先を持つ機器は、読み取り失敗時もクラウドへ切り替えない。
-  // 届かない理由を LAN のエラーとして残し、LAN 宛先の無い機器だけクラウドで読む。
-  if (cur.devices.some((d) => d.connector === "smartlife")) {
-    const devices = cur.devices.map((d) => ({ ...d }));
-    const lan = await tuyaLanRefreshSensors(devices, cur.credentials.tuyaLocal, homeBelongsToLanOwner(resolvedOwner));
-    for (const err of lan.errors) console.error("[yui] smartlife lan", homeId, err.message);
-    cur = await saveDeviceReadings(homeId, cur.devices, devices);
-    const tuya = cur.credentials;
-    const viaCloud = cur.devices.filter((d) => !lan.attempted.has(d.id));
-    if (
-      tuya.tuyaAccessId.trim() &&
-      tuya.tuyaSecret.trim() &&
-      tuya.tuyaRegion.trim() &&
-      tuya.tuyaRegion !== "auto" &&
-      viaCloud.some((d) => d.connector === "smartlife" && d.kind === "sensor")
-    ) {
-      try {
-        const copy = viaCloud.map((d) => ({ ...d }));
-        const cloud = await tuyaRefreshSensors(tuya.tuyaAccessId, tuya.tuyaSecret, tuya.tuyaRegion, copy, signal);
-        for (const err of cloud.errors) console.error("[yui] smartlife cloud", homeId, err.message);
-        const byId = new Map(copy.map((d) => [d.id, d]));
-        cur = await saveDeviceReadings(homeId, cur.devices, cur.devices.map((d) => byId.get(d.id) ?? d));
-      } catch (err) {
-        console.error("[yui] smartlife cloud", homeId, err instanceof Error ? err.message : err);
-      }
-    }
+  cur = await saveDeviceReadings(homeId, before, devices, climate);
+  if (unread.length) {
+    const base = cur.devices;
+    const errors = await tuyaReadEach(port, "poll", region, unread, signal);
+    for (const err of errors) console.error("[yui] smartlife cloud", homeId, err.message);
+    const byId = new Map(unread.map((d) => [d.id, d]));
+    cur = await saveDeviceReadings(homeId, base, base.map((d) => byId.get(d.id) ?? d));
   }
   return cur;
 }

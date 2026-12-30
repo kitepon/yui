@@ -1,10 +1,9 @@
 import { request as httpRequest } from "node:http";
-import { createHmac, randomUUID } from "node:crypto";
 import { switchbotKindFromType } from "./ha-catalog.ts";
 import type { DevicePatch } from "./device-patch.ts";
+import { readVendor, vendorFailure, type VendorAnswer, type VendorPort, type VendorRead } from "./vendor-port.ts";
 import { isMomentaryBot, type AcMode, type Device, type FanSpeed } from "./types.ts";
 
-const BASE = "https://api.switch-bot.com/v1.1";
 const BLE_NOT_CONFIGURED = "SwitchBot 直結（YUI_SWITCHBOT_BLE_URL）が未設定です。";
 
 export function switchbotBleUrl(): string {
@@ -24,40 +23,6 @@ export function switchbotNativeMac(nativeId: string): string {
   const hex = nativeId.replace(/[^0-9a-f]/gi, "");
   if (hex.length !== 12) throw new Error(`SwitchBot の MAC が読めません（${nativeId}）`);
   return (hex.match(/.{2}/g) ?? []).join(":").toUpperCase();
-}
-
-function headers(token: string, secret: string) {
-  const t = Date.now().toString();
-  const nonce = randomUUID();
-  const sign = createHmac("sha256", secret).update(token + t + nonce).digest("base64");
-  return {
-    Authorization: token,
-    sign,
-    t,
-    nonce,
-    "Content-Type": "application/json; charset=utf8",
-  };
-}
-
-async function sb<T>(token: string, secret: string, path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: { ...headers(token, secret), ...(init?.headers ?? {}) },
-  });
-  const json = (await res.json()) as { statusCode: number; message: string; body: T };
-  if (!res.ok || json.statusCode !== 100) {
-    throw new Error(switchbotErrorMessage(json.statusCode ?? res.status, json.message || res.statusText));
-  }
-  return json.body;
-}
-
-export function switchbotErrorMessage(statusCode: number, message: string) {
-  if (statusCode === 161) {
-    return "機器がオフラインです。ボットはハブ経由でないとクラウドから動かせません";
-  }
-  if (statusCode === 171) return "ハブがオフラインです";
-  if (statusCode === 160) return "その操作には対応していません";
-  return `SwitchBot ${statusCode}: ${message}`;
 }
 
 interface SbDevice {
@@ -186,52 +151,38 @@ export function switchbotToDevices(list: SbDevice[]): Device[] {
   });
 }
 
-/** 保存済みの Meter など、センサーの status だけ取り直す。一覧の全件同期はしない。 */
-export async function switchbotRefreshSensors(
-  token: string,
-  secret: string,
-  devices: Device[],
-  signal?: AbortSignal,
-) {
-  const sensors = devices.filter((d) => d.connector === "switchbot" && d.kind === "sensor");
-  if (!sensors.length) return devices;
-  await fillSwitchbotStatus(token, secret, sensors, signal);
-  return devices;
+/** 状態を持つ機器。赤外線の登録は status を持たない。 */
+function readable(devices: Device[]) {
+  return devices.filter((d) => d.connector === "switchbot" && !d.id.startsWith("switchbot-ir:"));
 }
 
-async function fillSwitchbotStatus(
-  token: string,
-  secret: string,
-  devices: Device[],
-  signal?: AbortSignal,
-) {
-  const pending = devices.filter((d) => !d.id.startsWith("switchbot-ir:"));
-  for (let i = 0; i < pending.length; i += 5) {
-    const chunk = pending.slice(i, i + 5);
-    await Promise.all(
-      chunk.map(async (d) => {
-        try {
-          const status = await sb<Record<string, unknown>>(
-            token,
-            secret,
-            `/devices/${d.nativeId}/status`,
-            signal ? { signal } : undefined,
-          );
-          Object.assign(d, applySwitchbotStatus(d, status));
-        } catch {
-          /* 状態が取れない機種もある。一覧の kind はそのまま。 */
-        }
-      }),
-    );
-  }
+function statusReads(devices: Device[]): VendorRead[] {
+  return devices.map((d) => ({ action: "switchbot.status", args: { id: d.nativeId } }));
 }
 
-export async function switchbotSync(token: string, secret: string) {
-  const body = await sb<{
+function applyAnswers(devices: Device[], answers: VendorAnswer[]) {
+  devices.forEach((d, i) => {
+    const answer = answers[i];
+    // 状態が取れない機種もある。一覧の kind はそのまま。
+    if (answer.ok) Object.assign(d, applySwitchbotStatus(d, (answer.data ?? {}) as Record<string, unknown>));
+  });
+}
+
+/** 保存済みの Meter など、センサーの status だけ取り直す読取。一覧の全件同期はしない。 */
+export function switchbotSensorPoll(devices: Device[]) {
+  const sensors = readable(devices).filter((d) => d.kind === "sensor");
+  return { reads: statusReads(sensors), apply: (answers: VendorAnswer[]) => applyAnswers(sensors, answers) };
+}
+
+export async function switchbotSync(port: VendorPort) {
+  const list = { action: "switchbot.devices", args: {} };
+  const [answer] = await readVendor(port, "sync", [list]);
+  if (!answer.ok) throw vendorFailure(list, answer);
+  const body = (answer.data ?? {}) as {
     deviceList?: SbDevice[];
     devices?: SbDevice[];
     infraredRemoteList?: SbDevice[];
-  }>(token, secret, "/devices");
+  };
   const physical = body.deviceList ?? body.devices ?? [];
   const ir = (body.infraredRemoteList ?? []).map((d) => ({
     ...d,
@@ -257,7 +208,8 @@ export async function switchbotSync(token: string, secret: string) {
     };
   });
   const devices = [...switchbotToDevices(physical), ...irDevices];
-  await fillSwitchbotStatus(token, secret, devices);
+  const withStatus = readable(devices);
+  applyAnswers(withStatus, await readVendor(port, "sync", statusReads(withStatus)));
   return devices;
 }
 
@@ -294,8 +246,7 @@ async function switchbotBlePress(device: Device) {
 }
 
 export async function switchbotControl(
-  token: string,
-  secret: string,
+  port: VendorPort,
   device: Device,
   cmd: DevicePatch,
 ) {
@@ -303,14 +254,11 @@ export async function switchbotControl(
     await switchbotBlePress(device);
     return;
   }
-  const body =
+  const { command, parameter } =
     device.kind === "ac"
       ? switchbotAcSetAll(device, cmd)
       : switchbotBasicCommand(device, cmd);
-  await sb(token, secret, `/devices/${device.nativeId}/commands`, {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
+  await port.command("switchbot.command", { id: device.nativeId, command, parameter });
 }
 
 export function switchbotBasicCommand(device: Device, cmd: DevicePatch) {

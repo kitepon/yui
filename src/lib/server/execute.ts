@@ -11,6 +11,8 @@ import type { HomeSnapshot } from "@/lib/home/snapshot";
 import type { AnalysisSource } from "@/lib/home/analysis-series";
 import { deviceStateChanges, loadHomeRecord, saveDeviceState, saveHomeRecord } from "./home-db";
 import { homeBelongsToLanOwner } from "./lan-owner";
+import { lanVaults, vendorPort } from "./vendor-keys";
+import { isUnknownResult } from "@/lib/home/vendor-port";
 import { isForbiddenAlexaUnlock } from "./alexa-lock-guard";
 import { newWaveId, patchDetail, recordEvent, recordOnSample, type DeviceLog } from "./analysis";
 
@@ -88,12 +90,12 @@ async function executeCurrentDevice(
         throw new Error(`${device.name} はこの家からは操作できません`);
       }
       if (device.connector === "nature") {
-        await remoControl(snap.credentials.natureToken, next, patch);
+        await remoControl(vendorPort(homeId, snap.credentials), next, patch);
       } else if (device.connector === "switchbot") {
-        await switchbotControl(snap.credentials.switchbotToken, snap.credentials.switchbotSecret, next, patch);
+        await switchbotControl(vendorPort(homeId, snap.credentials), next, patch);
       } else if (device.connector === "smartlife") {
         // 同じ LAN に居て鍵を持つ機器は LAN で送る。居ない機器だけクラウドへ。
-        const lan = tuyaLanTargetOf(device, snap.credentials.tuyaLocal);
+        const lan = tuyaLanTargetOf(device, snap.credentials.tuyaLocal, lanVaults(homeId));
         if (lan) {
           // Tuya LAN relay reaches operator LAN RFC1918:6668; enforce the same LAN-owner boundary (SEC-243).
           if (!homeBelongsToLanOwner(await ownerOf(homeId))) {
@@ -101,13 +103,7 @@ async function executeCurrentDevice(
           }
           Object.assign(next, await tuyaLanControl(lan, device, patch));
         } else {
-          await tuyaControl(
-            snap.credentials.tuyaAccessId,
-            snap.credentials.tuyaSecret,
-            snap.credentials.tuyaRegion,
-            next,
-            patch,
-          );
+          await tuyaControl(vendorPort(homeId, snap.credentials), snap.credentials.tuyaRegion, next, patch);
         }
       } else if (device.connector === "daikin") {
         await daikinControl(next, patch);
@@ -146,7 +142,7 @@ async function executeCurrentDevice(
         automationName: log.automationName,
         deviceId: device.id,
         deviceName: device.name,
-        outcome: "failed",
+        outcome: isUnknownResult(err) ? "unknown" : "failed",
         reason: failReason(err),
         detail: patchDetail(patch),
       });

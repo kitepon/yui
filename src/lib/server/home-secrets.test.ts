@@ -44,11 +44,10 @@ test("public credentials are empty and flags mark saved secrets", () => {
   assert.equal(credentialFlags({ ...empty, tuyaRegion: "us" }).tuyaRegion, false);
 });
 
-test("tuyaLocal は同期が 1 件以上渡したときだけ差し替わり、クライアントの空は無視する。古い行には空で埋まる", () => {
+test("tuyaLocal は画面から来ても取り込まない。古い行には空で埋まる", () => {
   const local = { eb70: { localKey: "0123456789abcdef", dps: { "1": "va_temperature" } } };
-  const stored = mergeIncomingCredentials(empty, { tuyaAccessId: "id", tuyaLocal: local });
-  assert.deepEqual(stored.tuyaLocal, local);
-  const afterClient = mergeIncomingCredentials(stored, { ...publicCredentials(), tuyaSecret: "s" });
+  const stored = { ...empty, tuyaAccessId: "id", tuyaLocal: local };
+  const afterClient = mergeIncomingCredentials(stored, { tuyaLocal: { eb70: { localKey: "forged", dps: {} } }, tuyaSecret: "s" });
   assert.deepEqual(afterClient.tuyaLocal, local);
   assert.equal(afterClient.tuyaSecret, "s");
   const legacy = normalizeCredentials({ natureToken: "n" });

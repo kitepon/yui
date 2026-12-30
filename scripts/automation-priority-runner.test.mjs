@@ -54,10 +54,12 @@ const fixtureUrl = `data:text/javascript,${encodeURIComponent(`
     operate(action.deviceId, {});
     return snap;
   }
+  export const REMO_READS = [];
   export function unexpected() { throw new Error('この試験では外部接続を行わない'); }
   export {
-    unexpected as remoSync, unexpected as switchbotRefreshSensors,
-    unexpected as tuyaRefreshSensors, unexpected as daikinSync,
+    unexpected as remoFromAnswers, unexpected as switchbotSensorPoll,
+    unexpected as tuyaSensorPoll, unexpected as tuyaReadEach, unexpected as daikinSync,
+    unexpected as vendorPort, unexpected as lanVaults,
     unexpected as isRetiredDaikinOutdoorId, unexpected as homeBelongsToLanOwner,
     unexpected as isLanOwner, unexpected as recordLanOwnerEntry,
     unexpected as startBackupRunner, unexpected as loadEntitlement,
@@ -74,6 +76,7 @@ const mocked = new Set(
     "home/run",
     "home/store",
     "server/lan-owner",
+    "server/vendor-keys",
     "server/home-db",
     "server/execute",
     "server/home-backup",
@@ -104,7 +107,7 @@ function reset() {
   state.events = [];
   state.snap = {
     climate: {},
-    credentials: { natureToken: "", switchbotToken: "", switchbotSecret: "", tuyaAccessId: "" },
+    credentials: { natureToken: "", switchbotToken: "", switchbotSecret: "", tuyaAccessId: "", tuyaRegion: "" },
     devices: [
       { id: "ac", name: "エアコン", connector: "daikin", kind: "ac", on: true, outdoorTemp: 20 },
       { id: "water", temperature: 25.2 },
@@ -283,7 +286,7 @@ function fanHome({ skipContinuous = false } = {}) {
   state.snap = {
     climate: {},
     lastScene: null,
-    credentials: { natureToken: "", switchbotToken: "", switchbotSecret: "", tuyaAccessId: "" },
+    credentials: { natureToken: "", switchbotToken: "", switchbotSecret: "", tuyaAccessId: "", tuyaRegion: "" },
     devices: [
       { id: "humid", name: "湿度計", kind: "sensor", humidity: 50 },
       { id: "fan-on", name: "換気扇オン", connector: "nature", kind: "ir" },

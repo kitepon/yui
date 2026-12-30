@@ -51,7 +51,28 @@ export type TuyaLanTarget = {
   version: TuyaLanVersion;
   /** 実機は常に 6668。テストで擬似機器を立てるときだけ変える。 */
   port?: number;
+  /** hosted: localKey は空で、フレームは認証モジュールが作り、読む。 */
+  vault?: LanVault;
 };
+
+type LanRequest = { seq: number; dps?: Record<string, unknown> };
+
+/** One device's sealed key. Yui moves finished frames and never sees the key. */
+export type LanVault = {
+  /** `dps` present = CONTROL, absent = DP_QUERY. */
+  frames(version: TuyaLanVersion, requests: LanRequest[]): Promise<Buffer[]>;
+  decode(version: TuyaLanVersion, frame: Buffer): Promise<Record<string, unknown>>;
+};
+
+function framesFor(target: TuyaLanTarget, requests: LanRequest[]): Promise<Buffer[]> | Buffer[] {
+  if (target.vault) return target.vault.frames(target.version, requests);
+  return requests.map(({ seq, dps }) => (dps ? buildControl(target, dps, seq) : buildDpQuery(target, seq)));
+}
+
+function readDps(target: TuyaLanTarget, frame: TuyaLanFrame): Promise<Record<string, unknown>> | Record<string, unknown> {
+  if (target.vault) return target.vault.decode(target.version, frame.raw);
+  return decodeDps(target.localKey, frame.data, target.version);
+}
 
 export function encryptPayload(localKey: string | Buffer, plain: Buffer): Buffer {
   const cipher = createCipheriv("aes-128-ecb", typeof localKey === "string" ? Buffer.from(localKey, "utf8") : localKey, null);
@@ -112,7 +133,7 @@ export function buildControl(target: TuyaLanTarget, dps: Record<string, unknown>
   return buildFrame(seq, CMD_CONTROL, Buffer.concat([VERSION_HEADER_33, encrypted]));
 }
 
-export type TuyaLanFrame = { seq: number; cmd: number; retcode: number; data: Buffer };
+export type TuyaLanFrame = { seq: number; cmd: number; retcode: number; data: Buffer; raw: Buffer };
 
 /** 先頭の 1 フレームを読む。足りなければ undefined、壊れていれば typed error。 */
 export function parseFrame(buf: Buffer): TuyaLanFrame | undefined {
@@ -129,6 +150,7 @@ export function parseFrame(buf: Buffer): TuyaLanFrame | undefined {
     cmd: buf.readUInt32BE(8),
     retcode: buf.readUInt32BE(16),
     data: buf.subarray(20, total - 8),
+    raw: buf.subarray(0, total),
   };
 }
 
@@ -185,13 +207,13 @@ async function exchange(target: TuyaLanTarget, frames: Buffer[], signal?: AbortS
 
 /** 機器の dps を読む。 */
 export async function queryDps(target: TuyaLanTarget, signal?: AbortSignal): Promise<Record<string, unknown>> {
-  const [frame] = await exchange(target, [buildDpQuery(target)], signal);
-  return decodeDps(target.localKey, frame.data, target.version);
+  const [frame] = await exchange(target, await framesFor(target, [{ seq: 1 }]), signal);
+  return readDps(target, frame);
 }
 
 /** 機器へ dps を送る。機器は受け取ると retcode 0 の CONTROL 応答を返す。 */
 export async function sendDps(target: TuyaLanTarget, dps: Record<string, unknown>): Promise<void> {
-  const [frame] = await exchange(target, [buildControl(target, dps)]);
+  const [frame] = await exchange(target, await framesFor(target, [{ seq: 1, dps }]));
   if (frame.retcode !== 0) {
     throw new Error(`Smart Life 直結: 機器が操作を受け付けませんでした（code ${frame.retcode}）`);
   }
@@ -333,22 +355,29 @@ export function recentTuyaLan(device: Pick<Device, "lan">, now = Date.now()): Tu
 
 /* ---------- 結の機器との接続 ---------- */
 
+/** Opens the way to a sealed local key (server/vendor-keys.ts). */
+export type LanVaults = (deviceId: string, sealed: string) => LanVault;
+
 /** LAN で読み書きできる機器か。鍵と dp 対応があり、名乗りを聞いており、版が 3.1 か 3.3 のとき。 */
 export function tuyaLanTargetOf(
   device: Pick<Device, "connector" | "nativeId" | "lan">,
   local: Record<string, TuyaLocalDevice> | undefined,
+  vaultOf?: LanVaults,
 ): (TuyaLanTarget & { dps: Record<string, string> }) | undefined {
   if (device.connector !== "smartlife") return undefined;
   const entry = local?.[device.nativeId];
   const where = lookupTuyaLan(device.nativeId) ?? recentTuyaLan(device);
   if (!entry || !where || !SUPPORTED_VERSIONS.has(where.version)) return undefined;
+  const vault = entry.sealed ? vaultOf?.(device.nativeId, entry.sealed) : undefined;
+  if (!vault && !entry.localKey) return undefined;
   return {
     deviceId: device.nativeId,
     host: where.host,
     port: where.port,
-    localKey: entry.localKey,
+    localKey: entry.localKey ?? "",
     version: where.version as TuyaLanVersion,
     dps: entry.dps,
+    ...(vault ? { vault } : {}),
   };
 }
 
@@ -444,6 +473,7 @@ export async function tuyaLanRefreshSensors(
   devices: Device[],
   local: Record<string, TuyaLocalDevice> | undefined,
   lanOwner: boolean,
+  vaultOf?: LanVaults,
 ): Promise<{ read: Set<string>; attempted: Set<string>; errors: Error[] }> {
   const read = new Set<string>();
   const attempted = new Set<string>();
@@ -460,7 +490,7 @@ export async function tuyaLanRefreshSensors(
         device.lan = { host: unsupported.host, version: unsupported.version, error: `version ${unsupported.version} は LAN で読めません（クラウドで読みます）` };
         return;
       }
-      const target = tuyaLanTargetOf(device, local);
+      const target = tuyaLanTargetOf(device, local, vaultOf);
       if (!target) {
         const where = lookupTuyaLan(device.nativeId);
         if (where) {
@@ -510,8 +540,8 @@ export async function tuyaLanControl(
     if (!Object.keys(dps).length) {
       throw new Error(`${device.name} に送れる操作がありません`);
     }
-    const [, confirmed] = await exchange(target, [buildControl(target, dps, 1), buildDpQuery(target, 2)]);
-    const actual = decodeDps(target.localKey, confirmed.data, target.version);
+    const [, confirmed] = await exchange(target, await framesFor(target, [{ seq: 1, dps }, { seq: 2 }]));
+    const actual = await readDps(target, confirmed);
     if (cmd.on !== undefined) {
       const switchCode = tuyaSwitchCode(Object.values(target.dps), device.kind);
       const switchId = Object.keys(target.dps).find((id) => target.dps[id] === switchCode);

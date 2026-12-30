@@ -342,6 +342,7 @@
   "analysis.showMore": "Zobrazit více (zbývá: {count})",
   "analysis.outcomeSent": "Odesláno",
   "analysis.outcomeFailed": "Selhalo",
+  "analysis.outcomeUnknown": "Nepotvrzeno",
   "analysis.outcomeSkipped": "Přeskočeno",
   "analysis.outcomeCleared": "Podmínka pominula",
   "analysis.skipConsecutive": "Přeskočeno po sobě jdoucí spuštění",

@@ -342,6 +342,7 @@
   "analysis.showMore": "আরও দেখান (আরও {count}টি বাকি)",
   "analysis.outcomeSent": "পাঠানো হয়েছে",
   "analysis.outcomeFailed": "ব্যর্থ",
+  "analysis.outcomeUnknown": "নিশ্চিত হয়নি",
   "analysis.outcomeSkipped": "এড়িয়ে যাওয়া হয়েছে",
   "analysis.outcomeCleared": "শর্ত সরে গেছে",
   "analysis.skipConsecutive": "পরপর চালানো এড়িয়ে যাওয়া হয়েছে",

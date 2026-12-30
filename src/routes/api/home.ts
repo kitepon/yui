@@ -13,6 +13,7 @@ import type { Brand, Device, Scene } from "@/lib/home/types";
 import { auth } from "@/lib/auth/server";
 import { clientHome, loadHome, readHomeMeta, replaceHome, saveDeviceReadings, saveHome } from "@/lib/server/home-db";
 import { tuyaLanDiscoveryStatus } from "@/lib/home/tuya-lan";
+import { saveSyncedTuya, saveTypedKeys, vendorPort } from "@/lib/server/vendor-keys";
 import { executeDevice, executeScene } from "@/lib/server/execute";
 import { fireDeviceOnServer, fireSceneOnServer, startControlRunner } from "@/lib/server/runner";
 import { newWaveId } from "@/lib/server/analysis";
@@ -153,10 +154,12 @@ export const Route = createFileRoute("/api/home")({
         const op = String(body.op ?? "");
 
         if (op === "credentials") {
-          const incoming = (body.credentials ?? {}) as Partial<typeof snap.credentials>;
-          const saved = await saveHome(userId, {
-            credentials: { ...snap.credentials, ...incoming },
-          });
+          try {
+            await saveTypedKeys(homeId, (body.credentials ?? {}) as Partial<typeof snap.credentials>);
+          } catch (err) {
+            return Response.json({ error: err instanceof Error ? err.message : "鍵を保存できませんでした" }, { status: 400 });
+          }
+          const saved = await saveHome(userId, {});
           return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
 
@@ -390,6 +393,10 @@ export const Route = createFileRoute("/api/home")({
           if (Array.isArray(next.devices) && next.devices.length > MAX_DEVICES_PER_HOME) {
             return Response.json({ error: `機器が多すぎます（上限 ${MAX_DEVICES_PER_HOME} 台）` }, { status: 400 });
           }
+          // The rest of the home is saved even if a key typed on the screen cannot be; the key's own save reports that.
+          if (next.credentials) {
+            await saveTypedKeys(homeId, next.credentials).catch((err) => console.error("[yui] pushed keys not saved", homeId, err instanceof Error ? err.message : err));
+          }
           const saved = await replaceHome(userId, next);
           return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
         }
@@ -403,7 +410,7 @@ export const Route = createFileRoute("/api/home")({
           }
           try {
             if (brand === "nature") {
-              const res = await remoSync(snap.credentials.natureToken);
+              const res = await remoSync(vendorPort(homeId, snap.credentials));
               const devices = [
                 ...snap.devices.filter((d) => d.connector !== "nature" && d.source === "live"),
                 ...res.devices,
@@ -424,10 +431,7 @@ export const Route = createFileRoute("/api/home")({
               return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
             }
             if (brand === "switchbot") {
-              const incoming = await switchbotSync(
-                snap.credentials.switchbotToken,
-                snap.credentials.switchbotSecret,
-              );
+              const incoming = await switchbotSync(vendorPort(homeId, snap.credentials));
               const devices = [
                 ...snap.devices.filter((d) => d.connector !== "switchbot" && d.source === "live"),
                 ...incoming,
@@ -447,19 +451,14 @@ export const Route = createFileRoute("/api/home")({
               return Response.json({ ...clientHome(saved, request.headers.get("host"), who.lanOwner), billing: entitlement });
             }
             if (brand === "smartlife") {
-              const res = await tuyaSync(
-                snap.credentials.tuyaAccessId,
-                snap.credentials.tuyaSecret,
-                snap.credentials.tuyaUid,
-                snap.credentials.tuyaRegion || "auto",
-              );
+              const res = await tuyaSync(vendorPort(homeId, snap.credentials), snap.credentials.tuyaRegion || "auto", who.lanOwner);
+              await saveSyncedTuya(homeId, res.region, res.local);
               const devices = [
                 ...snap.devices.filter((d) => d.connector !== "smartlife" && d.source === "live"),
                 ...res.devices,
               ];
               const saved = await saveHome(userId, {
                 devices,
-                credentials: { ...snap.credentials, tuyaRegion: res.region, tuyaLocal: res.local },
                 connectors: {
                   ...snap.connectors,
                   smartlife: {

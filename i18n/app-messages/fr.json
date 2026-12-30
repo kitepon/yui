@@ -342,6 +342,7 @@
   "analysis.showMore": "Afficher plus ({count} restants)",
   "analysis.outcomeSent": "Envoyé",
   "analysis.outcomeFailed": "Échec",
+  "analysis.outcomeUnknown": "Non confirmé",
   "analysis.outcomeSkipped": "Ignoré",
   "analysis.outcomeCleared": "Condition levée",
   "analysis.skipConsecutive": "Exécution consécutive ignorée",

@@ -342,6 +342,7 @@
   "analysis.showMore": "ਹੋਰ ਦਿਖਾਓ ({count} ਬਾਕੀ)",
   "analysis.outcomeSent": "ਭੇਜਿਆ ਗਿਆ",
   "analysis.outcomeFailed": "ਅਸਫਲ",
+  "analysis.outcomeUnknown": "ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋਈ",
   "analysis.outcomeSkipped": "ਛੱਡਿਆ ਗਿਆ",
   "analysis.outcomeCleared": "ਸ਼ਰਤ ਹਟ ਗਈ",
   "analysis.skipConsecutive": "ਲਗਾਤਾਰ ਚੱਲਣ ਨੂੰ ਛੱਡਿਆ ਗਿਆ",

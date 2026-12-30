@@ -342,6 +342,7 @@
   "analysis.showMore": "Tampilkan lebih banyak (tersisa {count})",
   "analysis.outcomeSent": "Terkirim",
   "analysis.outcomeFailed": "Gagal",
+  "analysis.outcomeUnknown": "Belum dipastikan",
   "analysis.outcomeSkipped": "Dilewati",
   "analysis.outcomeCleared": "Kondisi berakhir",
   "analysis.skipConsecutive": "Melewati eksekusi berturut-turut",

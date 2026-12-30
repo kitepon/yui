@@ -342,6 +342,7 @@
   "analysis.showMore": "மேலும் காட்டு ({count} மீதமுள்ளன)",
   "analysis.outcomeSent": "அனுப்பப்பட்டது",
   "analysis.outcomeFailed": "தோல்வி",
+  "analysis.outcomeUnknown": "உறுதிப்படுத்தப்படவில்லை",
   "analysis.outcomeSkipped": "தவிர்க்கப்பட்டது",
   "analysis.outcomeCleared": "நிபந்தனை நீங்கியது",
   "analysis.skipConsecutive": "தொடர் இயக்கம் தவிர்க்கப்பட்டது",

@@ -83,7 +83,9 @@ export function recentDeviceLan(device: Pick<Device, "lan">, now = Date.now()): 
 
 /** 同期で受け取った Smart Life 機器の LAN 用の鍵と dp 対応。credentials と一緒に暗号化して保存する。 */
 export interface TuyaLocalDevice {
-  localKey: string;
+  localKey?: string;
+  /** hosted: 鍵は認証モジュールが封をしたまま持つ。開くのもモジュールだけ。 */
+  sealed?: string;
   /** dp 番号 → コード（例: "1" → "va_temperature"）。 */
   dps: Record<string, string>;
 }
@@ -136,6 +138,16 @@ export interface Credentials {
   tuyaRegion: string;
   /** 機器 ID → LAN 用の鍵と dp 対応。同期だけが書き、クライアントへは出さない。 */
   tuyaLocal: Record<string, TuyaLocalDevice>;
+  /** hosted: 上の鍵の代わりに、認証モジュールが封をした値。その時、鍵の項目は空。 */
+  sealed?: SealedKeys;
+}
+
+export interface SealedKeys {
+  switchbot?: string;
+  remo?: string;
+  tuya?: string;
+  /** 封の中に入っている項目の名前。 */
+  saved: string[];
 }
 
 export const EMPTY_CREDENTIALS: Credentials = {

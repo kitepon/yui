@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { announcementMatchesSender } from "./lan-udp.ts";
 import { buildFrame, lookupTuyaLan, rememberSeen } from "./tuya-lan.ts";
 import { switchbotControl } from "./switchbot.ts";
-import type { Device } from "./types.ts";
+import { directPort } from "./vendor-port.ts";
+import { EMPTY_CREDENTIALS, type Device } from "./types.ts";
 
 test("SEC-242: Tuya UDP announcement rejects spoofed sender IP and refuses protocol downgrade", () => {
   const prevRelay = process.env.YUI_TUYA_LAN_RELAY;
@@ -72,13 +73,14 @@ test("SEC-242: switchbotBlePress reaches the bridge only over its Unix socket an
   };
   try {
     process.env.YUI_SWITCHBOT_BLE_URL = `unix:${sock}`;
-    await switchbotControl("", "", bot, { on: true });
+    const port = directPort("h", EMPTY_CREDENTIALS);
+    await switchbotControl(port, bot, { on: true });
     assert.equal(seen.length, 1);
     assert.equal(seen[0].path, "/press");
     assert.equal(seen[0].auth, undefined);
     assert.deepEqual(JSON.parse(seen[0].body), { mac: "AA:BB:CC:DD:EE:FF" });
     process.env.YUI_SWITCHBOT_BLE_URL = "http://switchbot-ble:18862";
-    await assert.rejects(switchbotControl("", "", bot, { on: true }), /unix:/);
+    await assert.rejects(switchbotControl(port, bot, { on: true }), /unix:/);
   } finally {
     server.close();
     if (prevUrl === undefined) delete process.env.YUI_SWITCHBOT_BLE_URL;

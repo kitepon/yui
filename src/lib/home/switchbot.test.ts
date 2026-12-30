@@ -5,12 +5,12 @@ import {
   switchbotAcSetAll,
   switchbotBasicCommand,
   switchbotBleConfigured,
-  switchbotErrorMessage,
   switchbotIrKind,
   switchbotNativeMac,
   switchbotToDevices,
   switchbotUsesBle,
 } from "./switchbot.ts";
+import { switchbotErrorMessage } from "./vendor-port.ts";
 import type { Device } from "./types.ts";
 
 test("物理機器の deviceType を結の kind へ写す", () => {

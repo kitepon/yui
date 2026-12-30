@@ -342,6 +342,7 @@
   "analysis.showMore": "Továbbiak megjelenítése ({count} maradt)",
   "analysis.outcomeSent": "Elküldve",
   "analysis.outcomeFailed": "Sikertelen",
+  "analysis.outcomeUnknown": "Nincs megerősítve",
   "analysis.outcomeSkipped": "Kihagyva",
   "analysis.outcomeCleared": "Feltétel megszűnt",
   "analysis.skipConsecutive": "Egymás utáni futás kihagyva",

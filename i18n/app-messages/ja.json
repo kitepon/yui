@@ -342,6 +342,7 @@
   "analysis.showMore": "さらに表示（残り {count} 件）",
   "analysis.outcomeSent": "送った",
   "analysis.outcomeFailed": "送れなかった",
+  "analysis.outcomeUnknown": "届いたか不明",
   "analysis.outcomeSkipped": "動かさなかった",
   "analysis.outcomeCleared": "条件を外れた",
   "analysis.skipConsecutive": "連続では動かさない",

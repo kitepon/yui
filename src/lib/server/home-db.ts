@@ -8,15 +8,8 @@ import { normalizeDeviceGroups, pruneGroupStates, stampGroupOperation, type Devi
 import { applyOverrides } from "@/lib/home/overrides";
 import { daikinConfigured, isRetiredDaikinOutdoorId } from "@/lib/home/daikin";
 import { tuyaLanDiscoveryStatus } from "@/lib/home/tuya-lan";
-import {
-  credentialFlags,
-  decryptJson,
-  encryptJson,
-  mergeIncomingCredentials,
-  normalizeCredentials,
-  publicCredentials,
-  secretsKeyFromEnv,
-} from "./home-secrets";
+import { credentialFlags, packCredentials, publicCredentials, unpackCredentials } from "./home-secrets";
+import { newCredentials } from "./vendor-keys";
 import { getSqlite } from "./sqlite";
 import { HOME_REFRESH_SECONDS } from "@/lib/home/control-tick";
 
@@ -53,11 +46,8 @@ function bodyOf(snap: HomeSnapshot) {
 }
 
 function decodeRow(row: HomeRow): { id: string; ownerUserId: string; snap: HomeSnapshot } {
-  const key = secretsKeyFromEnv();
   const body = JSON.parse(row.body_json) as Partial<HomeSnapshot>;
-  const credentials = normalizeCredentials(
-    decryptJson<Partial<HomeSnapshot["credentials"]>>(key, row.credentials_enc),
-  );
+  const credentials = unpackCredentials(row.credentials_enc);
   const base = emptySnapshot();
   return {
     id: row.id,
@@ -92,8 +82,8 @@ function withOverrides(snap: HomeSnapshot): HomeSnapshot {
   };
 }
 
+/** The vendor keys are written only for a new row. Later they change only through vendor-keys.ts, so a slow save never puts an older key back. */
 function persistRow(id: string, ownerUserId: string, snap: HomeSnapshot) {
-  const key = secretsKeyFromEnv();
   const now = new Date().toISOString();
   const has = snap.automations.some((a) => a.enabled) ? 1 : 0;
   getSqlite()
@@ -102,7 +92,6 @@ function persistRow(id: string, ownerUserId: string, snap: HomeSnapshot) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          pair_pin = excluded.pair_pin,
-         credentials_enc = excluded.credentials_enc,
          body_json = excluded.body_json,
          has_enabled_automation = excluded.has_enabled_automation,
          updated_at = excluded.updated_at`,
@@ -111,7 +100,7 @@ function persistRow(id: string, ownerUserId: string, snap: HomeSnapshot) {
       id,
       ownerUserId,
       snap.pairPin,
-      encryptJson(key, snap.credentials),
+      packCredentials(snap.credentials),
       JSON.stringify(bodyOf(snap)),
       has,
       now,
@@ -146,8 +135,9 @@ export async function ensureHome(ownerUserId: string): Promise<{ id: string; sna
   const imported = await maybeImportLegacy(ownerUserId);
   if (imported) return imported;
 
-  const snap = { ...emptySnapshot(), pairPin: newPin() };
   const id = randomUUID();
+  const empty = emptySnapshot();
+  const snap = { ...empty, credentials: newCredentials(id, empty.credentials), pairPin: newPin() };
   persistRow(id, ownerUserId, snap);
   return { id, snap };
 }
@@ -180,14 +170,11 @@ export async function loadHome(ownerUserId: string): Promise<{ id: string; snap:
   return ensureHome(ownerUserId);
 }
 
-export async function saveHome(ownerUserId: string, patch: Partial<HomeSnapshot>): Promise<HomeSnapshot> {
+export async function saveHome(ownerUserId: string, patch: Partial<Omit<HomeSnapshot, "credentials">>): Promise<HomeSnapshot> {
   const cur = await ensureHome(ownerUserId);
   const next: HomeSnapshot = {
     ...cur.snap,
     ...patch,
-    credentials: patch.credentials
-      ? mergeIncomingCredentials(cur.snap.credentials, patch.credentials)
-      : cur.snap.credentials,
     savedAt: new Date().toISOString(),
   };
   const saved = withOverrides(next);
@@ -225,7 +212,7 @@ export async function replaceHome(ownerUserId: string, next: HomeSnapshot): Prom
   const snap: HomeSnapshot = {
     ...next,
     devices: keepServerDeviceIdentity(cur.snap.devices, next.devices),
-    credentials: mergeIncomingCredentials(cur.snap.credentials, next.credentials),
+    credentials: cur.snap.credentials,
     pairPin: cur.snap.pairPin,
     lastRanAutomationId: next.lastRanAutomationId ?? cur.snap.lastRanAutomationId ?? null,
     // グループを知らない古い画面は項目ごと送ってこない。そのときは消さない。
@@ -255,15 +242,12 @@ export async function loadHomeRecord(homeId: string) {
   return readHomeRecord(homeId);
 }
 
-export async function saveHomeRecord(homeId: string, patch: Partial<HomeSnapshot>): Promise<HomeSnapshot> {
+export async function saveHomeRecord(homeId: string, patch: Partial<Omit<HomeSnapshot, "credentials">>): Promise<HomeSnapshot> {
   const cur = readHomeRecord(homeId);
   if (!cur) throw new Error("家が無い");
   const next: HomeSnapshot = {
     ...cur.snap,
     ...patch,
-    credentials: patch.credentials
-      ? mergeIncomingCredentials(cur.snap.credentials, patch.credentials)
-      : cur.snap.credentials,
     savedAt: new Date().toISOString(),
   };
   const saved = withOverrides(next);

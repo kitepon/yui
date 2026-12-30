@@ -1,168 +1,7 @@
-import { createHash, createHmac, randomUUID } from "node:crypto";
 import { tuyaKindFromCategory } from "./ha-catalog.ts";
 import type { DevicePatch } from "./device-patch.ts";
 import type { AcMode, Device, FanSpeed, TuyaLocalDevice } from "./types";
-
-export const TUYA_REGIONS = [
-  { id: "us", label: "Western America (tuyaus)", host: "https://openapi.tuyaus.com" },
-  { id: "eu", label: "Central Europe (tuyaeu)", host: "https://openapi.tuyaeu.com" },
-  { id: "jp", label: "Japan (tuyajp)", host: "https://openapi.tuyajp.com" },
-  { id: "we", label: "Western Europe", host: "https://openapi-weaz.tuyaeu.com" },
-  { id: "in", label: "India (tuyain)", host: "https://openapi.tuyain.com" },
-  { id: "cn", label: "China (tuyacn)", host: "https://openapi.tuyacn.com" },
-] as const;
-
-export type TuyaRegionId = (typeof TUYA_REGIONS)[number]["id"];
-
-type TuyaEnvelope<T> = {
-  success: boolean;
-  code?: number;
-  msg?: string;
-  result: T;
-};
-
-function explainTuya(code?: number, msg?: string) {
-  const text = (msg || "").trim();
-  if (code === 1004 || /sign/i.test(text)) {
-    return "署名エラーです。Access Secret が違うか、データセンターが合っていません。";
-  }
-  if (code === 1010 || /token/i.test(text)) {
-    return "トークンの取得に失敗しました。Access ID / Secret を確認してください。";
-  }
-  if (code === 1106 || /permission/i.test(text)) {
-    return "権限がありません。プロジェクトで Smart Life アカウントを QR 連携し、そのユーザーの UID を使ってください。";
-  }
-  if (code === 2008 || /not exist/i.test(text) || /user/i.test(text)) {
-    return "UID が見つかりません。連携した Smart Life ユーザーの UID をコピーしてください。";
-  }
-  if (/data center|datacenter|region/i.test(text)) {
-    return "データセンターが違います。接続タブでリージョンを切り替えてください。";
-  }
-  return text ? `Tuya: ${text}${code != null ? ` (${code})` : ""}` : "Tuya の同期に失敗しました";
-}
-
-function sign(
-  secret: string,
-  clientId: string,
-  t: string,
-  nonce: string,
-  method: string,
-  path: string,
-  accessToken = "",
-  body = "",
-) {
-  const contentHash = createHash("sha256").update(body).digest("hex");
-  const stringToSign = [method, contentHash, "", path].join("\n");
-  const source = clientId + accessToken + t + nonce + stringToSign;
-  return createHmac("sha256", secret).update(source).digest("hex").toUpperCase();
-}
-
-async function tuyaGet<T>(
-  host: string,
-  accessId: string,
-  secret: string,
-  path: string,
-  accessToken = "",
-  signal?: AbortSignal,
-): Promise<T> {
-  const t = Date.now().toString();
-  const nonce = randomUUID();
-  const sig = sign(secret, accessId, t, nonce, "GET", path, accessToken);
-  const res = await fetch(`${host}${path}`, {
-    signal,
-    headers: {
-      client_id: accessId,
-      sign: sig,
-      t,
-      nonce,
-      sign_method: "HMAC-SHA256",
-      ...(accessToken ? { access_token: accessToken } : {}),
-    },
-  });
-  let json: TuyaEnvelope<T>;
-  try {
-    json = (await res.json()) as TuyaEnvelope<T>;
-  } catch {
-    throw new Error(`Tuya: HTTP ${res.status}`);
-  }
-  if (!json.success) {
-    const err = new Error(explainTuya(json.code, json.msg)) as Error & { tuyaCode?: number };
-    err.tuyaCode = json.code;
-    throw err;
-  }
-  return json.result;
-}
-
-async function tuyaPost<T>(
-  host: string,
-  accessId: string,
-  secret: string,
-  path: string,
-  accessToken: string,
-  payload: unknown,
-  signal?: AbortSignal,
-): Promise<T> {
-  const t = Date.now().toString();
-  const nonce = randomUUID();
-  const body = JSON.stringify(payload);
-  const sig = sign(secret, accessId, t, nonce, "POST", path, accessToken, body);
-  const res = await fetch(`${host}${path}`, {
-    method: "POST",
-    signal,
-    headers: {
-      client_id: accessId,
-      sign: sig,
-      t,
-      nonce,
-      sign_method: "HMAC-SHA256",
-      access_token: accessToken,
-      "Content-Type": "application/json",
-    },
-    body,
-  });
-  let json: TuyaEnvelope<T>;
-  try {
-    json = (await res.json()) as TuyaEnvelope<T>;
-  } catch {
-    throw new Error(`Tuya: HTTP ${res.status}`);
-  }
-  if (!json.success) {
-    const err = new Error(explainTuya(json.code, json.msg)) as Error & { tuyaCode?: number };
-    err.tuyaCode = json.code;
-    throw err;
-  }
-  return json.result;
-}
-
-// Phase-3 F9: cache Tuya access token per (host, accessId, secret) in memory until expiry.
-const tokenCache = new Map<string, { token: string; expiresAt: number }>();
-
-function tokenCacheKey(host: string, accessId: string, secret: string): string {
-  return `${host}\0${accessId}\0${createHash("sha256").update(secret).digest("hex").slice(0, 16)}`;
-}
-
-async function getToken(host: string, accessId: string, secret: string, signal?: AbortSignal) {
-  const key = tokenCacheKey(host, accessId, secret);
-  const cached = tokenCache.get(key);
-  if (cached && Date.now() < cached.expiresAt) {
-    return { access_token: cached.token };
-  }
-  const res = await tuyaGet<{ access_token: string; expire_time?: number }>(
-    host,
-    accessId,
-    secret,
-    "/v1.0/token?grant_type=1",
-    "",
-    signal,
-  );
-  const ttlMs = Math.max(60_000, ((res.expire_time ?? 7200) - 60) * 1000);
-  tokenCache.set(key, { token: res.access_token, expiresAt: Date.now() + ttlMs });
-  return { access_token: res.access_token };
-}
-
-function invalidateToken(host: string, accessId: string, secret: string) {
-  tokenCache.delete(tokenCacheKey(host, accessId, secret));
-}
+import { readVendor, TUYA_REGIONS, vendorFailure, type VendorAnswer, type VendorPort, type VendorRead } from "./vendor-port.ts";
 
 type RawDevice = {
   id?: string;
@@ -179,18 +18,23 @@ type RawDevice = {
   /** LAN 直結の鍵。機器一覧 API が返す。再ペアリングまで変わらない。 */
   local_key?: string;
   localKey?: string;
+  /** hosted: the authentication module gives the key back only sealed. */
+  sealedLocal?: string;
 };
+
+type LocalKey = Pick<TuyaLocalDevice, "localKey" | "sealed">;
 
 function rawId(d: RawDevice) {
   return String(d.id || d.devId || d.device_id || d.deviceId || "");
 }
 
 /** 一覧の応答から機器 ID → Local Key を拾う。16 文字でないものは鍵として使えないので拾わない。 */
-export function collectLocalKeys(raw: RawDevice[], into: Map<string, string>) {
+export function collectLocalKeys(raw: RawDevice[], into: Map<string, LocalKey>) {
   for (const d of raw) {
     const id = rawId(d);
     const key = d.local_key ?? d.localKey;
-    if (id && typeof key === "string" && Buffer.byteLength(key, "utf8") === 16) into.set(id, key);
+    if (id && d.sealedLocal) into.set(id, { sealed: d.sealedLocal });
+    else if (id && typeof key === "string" && Buffer.byteLength(key, "utf8") === 16) into.set(id, { localKey: key });
   }
 }
 
@@ -596,194 +440,132 @@ function tuyaSensorsOf(devices: Device[]) {
   return devices.filter((d) => d.kind === "sensor");
 }
 
+function tuyaRead(region: string, kind: string, args: Record<string, unknown> = {}): VendorRead {
+  return { action: "tuya.read", args: { kind, region, ...args } };
+}
+
 /**
- * センサーの status をクラウドから読み直す。読めなかった機器は古い値のまま残るので、
- * その失敗（quota 切れ・権限・通信）は握りつぶさず返す。呼ぶ側が記録する。
+ * 保存済みリージョンでセンサーの status だけ取り直す読取。一覧の全件同期はしない。
+ * 20 台ずつまとめて読む。apply は、まとめて読めなかった機器を返す。呼ぶ側が tuyaReadEach で 1 台ずつ読み直す。
  */
-async function refreshTuyaSensorStatus(
-  host: string,
-  accessId: string,
-  secret: string,
-  token: string,
-  devices: Device[],
-  signal?: AbortSignal,
-): Promise<Error[]> {
-  const errors: Error[] = [];
-  const pending = tuyaSensorsOf(devices);
-  // Phase-3 F9: batch sensor status up to 20 devices per request, falling back per device on batch error.
-  for (let i = 0; i < pending.length; i += 20) {
-    const chunk = pending.slice(i, i + 20);
-    const ids = chunk.map((d) => d.nativeId).filter(Boolean).join(",");
-    try {
-      const batch = await tuyaGet<Array<{ id?: string; status?: unknown }>>(
-        host,
-        accessId,
-        secret,
-        `/v1.0/iot-03/devices/status?device_ids=${encodeURIComponent(ids)}`,
-        token,
-        signal,
-      );
-      if (Array.isArray(batch)) {
-        const byId = new Map(batch.map((item) => [item.id, asStatusList(item.status)]));
+export function tuyaSensorPoll(region: string, devices: Device[]) {
+  const sensors = tuyaSensorsOf(devices).filter((d) => d.connector === "smartlife" && d.nativeId);
+  const chunks: Device[][] = [];
+  for (let i = 0; i < sensors.length; i += 20) chunks.push(sensors.slice(i, i + 20));
+  return {
+    reads: chunks.map((chunk) => tuyaRead(region, "status_batch", { ids: chunk.map((d) => d.nativeId) })),
+    apply(answers: VendorAnswer[]): Device[] {
+      return chunks.flatMap((chunk, i) => {
+        const answer = answers[i];
+        if (!answer.ok || !Array.isArray(answer.data)) return chunk;
+        const byId = new Map((answer.data as Array<{ id?: string; status?: unknown }>).map((item) => [item.id, asStatusList(item.status)]));
         for (const d of chunk) {
           const status = byId.get(d.nativeId);
           if (status?.length) applyReadings(d, status);
         }
-        continue;
-      }
-    } catch {
-      /* fallback to per-device status */
-    }
-    for (let j = 0; j < chunk.length; j += 5) {
-      const sub = chunk.slice(j, j + 5);
-      await Promise.all(
-        sub.map(async (d) => {
-          try {
-            const raw = await tuyaGet<unknown>(
-              host,
-              accessId,
-              secret,
-              `/v1.0/iot-03/devices/${d.nativeId}/status`,
-              token,
-              signal,
-            );
-            const status = asStatusList(raw);
-            if (status.length) applyReadings(d, status);
-          } catch (err) {
-            const e = err instanceof Error ? err : new Error(String(err));
-            errors.push(new Error(`${d.name}: ${e.message}`));
-          }
-        }),
-      );
-    }
-  }
-  return errors;
+        return [];
+      });
+    },
+  };
 }
 
-/** 保存済みリージョンでセンサーの status だけ取り直す。一覧の全件同期はしない。 */
-export async function tuyaRefreshSensors(
-  accessId: string,
-  secret: string,
-  region: string,
-  devices: Device[],
-  signal?: AbortSignal,
-): Promise<{ errors: Error[] }> {
-  const dc = TUYA_REGIONS.find((r) => r.id === region);
-  if (!dc || !accessId.trim() || !secret.trim()) return { errors: [] };
-  const sensors = tuyaSensorsOf(devices.filter((d) => d.connector === "smartlife"));
-  if (!sensors.length) return { errors: [] };
-  const token = await getToken(dc.host, accessId, secret, signal);
-  const errors = await refreshTuyaSensorStatus(dc.host, accessId, secret, token.access_token, sensors, signal);
-  return { errors };
+/** 1 台ずつ読む。読めなかった機器は古い値のまま残るので、その失敗（quota 切れ・権限・通信）は握りつぶさず返す。 */
+export async function tuyaReadEach(port: VendorPort, purpose: "poll" | "sync", region: string, devices: Device[], signal?: AbortSignal): Promise<Error[]> {
+  const reads = devices.map((d) => tuyaRead(region, "status", { id: d.nativeId }));
+  const answers = reads.length ? await readVendor(port, purpose, reads, signal) : [];
+  return answers.flatMap((answer, i) => {
+    if (!answer.ok) return [new Error(`${devices[i].name}: ${vendorFailure(reads[i], answer).message}`)];
+    const status = asStatusList(answer.data);
+    if (status.length) applyReadings(devices[i], status);
+    return [];
+  });
 }
 
-async function tryGet(host: string, accessId: string, secret: string, path: string, token: string) {
-  try {
-    return await tuyaGet<unknown>(host, accessId, secret, path, token);
-  } catch {
-    return null;
-  }
-}
+/** 読めた一覧から次に読むものを足していく。 */
+type Step = { read: VendorRead; then: (data: unknown) => Step[] };
 
-async function listForUid(
-  host: string,
-  accessId: string,
-  secret: string,
-  token: string,
-  uid: string,
-) {
-  const encoded = encodeURIComponent(uid);
+async function listDevices(port: VendorPort, region: string, localKeys: boolean) {
   const bag = new Map<string, Device>();
-  const keys = new Map<string, string>();
-  const take = (result: unknown, roomHint?: string) => {
-    const raw = asDeviceList(result);
-    collectLocalKeys(raw, keys);
-    mergeDevices(bag, mapTuyaDevices(raw, roomHint));
+  const keys = new Map<string, LocalKey>();
+  const list = (kind: string, args: Record<string, unknown> = {}, roomHint?: string, more: (data: unknown, raw: RawDevice[]) => Step[] = () => []): Step => ({
+    read: tuyaRead(region, kind, { ...args, ...(localKeys ? { localKeys } : {}) }),
+    then(data) {
+      const raw = asDeviceList(data);
+      if (localKeys) collectLocalKeys(raw, keys);
+      mergeDevices(bag, mapTuyaDevices(raw, roomHint));
+      return more(data, raw);
+    },
+  });
+  const v13 = (page: number, cursor?: string): Step =>
+    list("v13_devices", cursor ? { cursor } : {}, undefined, (data) => {
+      const rec = (data ?? {}) as { last_row_key?: string; has_more?: boolean };
+      return page < 8 && rec.has_more && rec.last_row_key && rec.last_row_key !== cursor ? [v13(page + 1, rec.last_row_key)] : [];
+    });
+  // v2.0 の一覧は最大 20 台ずつ。返す鍵と状態のフィールド名も旧 API と異なる。
+  const pagedIds = new Set<string>();
+  const v2 = (cursor?: string): Step =>
+    list("v2_devices", cursor ? { cursor } : {}, undefined, (_data, raw) => {
+      const next = raw.length < 20 ? "" : rawId(raw[raw.length - 1]);
+      if (!next || pagedIds.has(next)) return [];
+      pagedIds.add(next);
+      return [v2(next)];
+    });
+  const rooms = (home: string): Step => ({
+    read: tuyaRead(region, "rooms", { id: home }),
+    then: (data) =>
+      asRooms(data).flatMap((room) => {
+        const roomId = room.room_id ?? room.roomId;
+        return roomId == null ? [] : [list("room_devices", { id: home, room: String(roomId) }, room.name)];
+      }),
+  });
+  const homes: Step = {
+    read: tuyaRead(region, "homes"),
+    then: (data) =>
+      asHomes(data).flatMap((home) => {
+        const homeId = home.home_id ?? home.homeId;
+        return homeId == null ? [] : [list("home_devices", { id: String(homeId) }), rooms(String(homeId))];
+      }),
   };
 
-  const paths = [
-    `/v1.0/users/${encoded}/devices`,
-    `/v1.0/iot-01/associated-users/actions/devices?uid=${encoded}`,
-    "/v1.0/iot-03/devices?page_no=1&page_size=100",
-    "/v1.3/iot-03/devices?page_size=100",
-  ];
-  for (const path of paths) {
-    const result = await tryGet(host, accessId, secret, path, token);
-    if (result) take(result);
+  let steps = [list("user_devices"), list("associated_devices"), list("iot03_devices"), v13(1), v2(), homes];
+  let read = false;
+  let failed: Error | undefined;
+  while (steps.length) {
+    const now = steps;
+    const answers = await readVendor(port, "sync", now.map((step) => step.read));
+    steps = answers.flatMap((answer, i) => {
+      if (answer.ok) {
+        read = true;
+        return now[i].then(answer.data);
+      }
+      failed ??= vendorFailure(now[i].read, answer);
+      return [];
+    });
   }
-
-  let lastKey = "";
-  for (let page = 0; page < 8; page++) {
-    const q = lastKey
-      ? `/v1.3/iot-03/devices?page_size=100&last_row_key=${encodeURIComponent(lastKey)}`
-      : "/v1.3/iot-03/devices?page_size=100";
-    const result = await tryGet(host, accessId, secret, q, token);
-    if (!result) break;
-    take(result);
-    const rec = result as { last_row_key?: string; has_more?: boolean };
-    if (!rec.has_more || !rec.last_row_key || rec.last_row_key === lastKey) break;
-    lastKey = rec.last_row_key;
-  }
-
-  // v2.0 の一覧は最大 20 台ずつ。返す鍵と状態のフィールド名も旧 API と異なる。
-  let lastId = "";
-  const pagedIds = new Set<string>();
-  for (;;) {
-    const q = `/v2.0/cloud/thing/device?page_size=20${lastId ? `&last_id=${encodeURIComponent(lastId)}` : ""}`;
-    const result = await tryGet(host, accessId, secret, q, token);
-    if (!result) break;
-    const list = asDeviceList(result);
-    take(result);
-    if (list.length < 20) break;
-    const nextId = rawId(list[list.length - 1]);
-    if (!nextId || pagedIds.has(nextId)) break;
-    pagedIds.add(nextId);
-    lastId = nextId;
-  }
-
-  const homesRaw = await tryGet(host, accessId, secret, `/v1.0/users/${encoded}/homes`, token);
-  const homes = asHomes(homesRaw);
-  for (const home of homes) {
-    const homeId = home.home_id ?? home.homeId;
-    if (homeId == null) continue;
-    const homeDevices = await tryGet(host, accessId, secret, `/v1.0/homes/${homeId}/devices`, token);
-    if (homeDevices) take(homeDevices);
-
-    const roomsRaw = await tryGet(host, accessId, secret, `/v1.0/homes/${homeId}/rooms`, token);
-    for (const room of asRooms(roomsRaw)) {
-      const roomId = room.room_id ?? room.roomId;
-      if (roomId == null) continue;
-      const roomDevices = await tryGet(
-        host,
-        accessId,
-        secret,
-        `/v1.0/homes/${homeId}/rooms/${roomId}/devices`,
-        token,
-      );
-      if (roomDevices) take(roomDevices, room.name);
-    }
-  }
+  // 一覧の口はアカウントの種類によって使えないものがある。全部だめだった時だけ、理由を出して終える。
+  if (!read && failed) throw failed;
 
   const devices = [...bag.values()];
-  await refreshTuyaSensorStatus(host, accessId, secret, token, devices);
+  const poll = tuyaSensorPoll(region, devices);
+  if (poll.reads.length) await tuyaReadEach(port, "sync", region, poll.apply(await readVendor(port, "sync", poll.reads)));
 
   // LAN 直結に要る dp 番号 → コードは specifications だけが返す。鍵のある機器だけ引く。
   const local: Record<string, TuyaLocalDevice> = {};
-  for (const d of devices) {
-    const localKey = keys.get(d.nativeId);
-    if (!localKey) continue;
-    const spec = await tryGet(host, accessId, secret, `/v1.1/devices/${d.nativeId}/specifications`, token);
-    const dps = dpMapFromSpecification(spec);
-    if (Object.keys(dps).length) local[d.nativeId] = { localKey, dps };
-  }
+  const keyed = devices.filter((d) => keys.has(d.nativeId));
+  const specs = keyed.length ? await readVendor(port, "sync", keyed.map((d) => tuyaRead(region, "specifications", { id: d.nativeId }))) : [];
+  keyed.forEach((d, i) => {
+    const answer = specs[i];
+    const dps = dpMapFromSpecification(answer.ok ? answer.data : null);
+    if (Object.keys(dps).length) local[d.nativeId] = { ...keys.get(d.nativeId), dps };
+  });
   return { devices, local };
 }
 
+/** `localKeys`: LAN の持ち主の家だけ。ほかの家は LAN 直結を使えないので、機器の鍵を受け取らない。 */
 export async function tuyaSync(
-  accessId: string,
-  secret: string,
-  uid: string,
+  port: VendorPort,
   region: string = "auto",
+  localKeys = false,
 ): Promise<{
   devices: Device[];
   /** LAN 直結の鍵と dp 対応。credentials.tuyaLocal へ保存する。 */
@@ -799,8 +581,7 @@ export async function tuyaSync(
   let lastError: Error = new Error("Tuya の同期に失敗しました");
   for (const dc of order) {
     try {
-      const token = await getToken(dc.host, accessId, secret);
-      const { devices, local } = await listForUid(dc.host, accessId, secret, token.access_token, uid);
+      const { devices, local } = await listDevices(port, dc.id, localKeys);
       if (!devices.length) {
         throw new Error(
           `接続はできましたが機器が0台です（${dc.label}）。プロジェクトの Devices → Link Tuya App Account で Smart Life を連携し、UID がそのユーザーか確認してください。`,
@@ -829,59 +610,21 @@ export function assertTuyaOnline(info: unknown, name: string) {
 
 /** Smart Life（Tuya）の操作。機器が実際に持つ DP だけを送る。 */
 export async function tuyaControl(
-  accessId: string,
-  secret: string,
+  port: VendorPort,
   region: string,
   device: Device,
   cmd: DevicePatch,
 ) {
-  const dc = TUYA_REGIONS.find((r) => r.id === region);
-  if (!dc) {
+  if (!TUYA_REGIONS.some((r) => r.id === region)) {
     throw new Error("Smart Life のデータセンターが未確定です。接続タブで一度同期してください。");
   }
-  const runControl = async (accessToken: string) => {
-    // Phase-3 F9: fetch device info and status in parallel instead of serially.
-    const [info, rawStatus] = await Promise.all([
-      tuyaGet<unknown>(
-        dc.host,
-        accessId,
-        secret,
-        `/v1.0/iot-03/devices/${device.nativeId}`,
-        accessToken,
-      ).catch(() => null),
-      tuyaGet<unknown>(
-        dc.host,
-        accessId,
-        secret,
-        `/v1.0/iot-03/devices/${device.nativeId}/status`,
-        accessToken,
-      ),
-    ]);
-    assertTuyaOnline(info, device.name);
-    const status = asStatusList(rawStatus);
-    const commands = tuyaCommandsFromPatch(status, device, cmd);
-    if (!commands.length) {
-      throw new Error(`${device.name} に送れる操作がありません`);
-    }
-    await tuyaPost(
-      dc.host,
-      accessId,
-      secret,
-      `/v1.0/iot-03/devices/${device.nativeId}/commands`,
-      accessToken,
-      { commands },
-    );
-  };
-  const token = await getToken(dc.host, accessId, secret);
-  try {
-    await runControl(token.access_token);
-  } catch (err) {
-    if ((err as { tuyaCode?: number })?.tuyaCode === 1010) {
-      invalidateToken(dc.host, accessId, secret);
-      const fresh = await getToken(dc.host, accessId, secret);
-      await runControl(fresh.access_token);
-      return;
-    }
-    throw err;
+  const reads = [tuyaRead(region, "device", { id: device.nativeId }), tuyaRead(region, "status", { id: device.nativeId })];
+  const [info, status] = await readVendor(port, "poll", reads);
+  assertTuyaOnline(info.ok ? info.data : null, device.name);
+  if (!status.ok) throw vendorFailure(reads[1], status);
+  const commands = tuyaCommandsFromPatch(asStatusList(status.data), device, cmd);
+  if (!commands.length) {
+    throw new Error(`${device.name} に送れる操作がありません`);
   }
+  await port.command("tuya.command", { id: device.nativeId, region, commands });
 }

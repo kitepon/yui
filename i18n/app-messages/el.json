@@ -342,6 +342,7 @@
   "analysis.showMore": "Εμφάνιση περισσότερων ({count} απομένουν)",
   "analysis.outcomeSent": "Εστάλη",
   "analysis.outcomeFailed": "Απέτυχε",
+  "analysis.outcomeUnknown": "Μη επιβεβαιωμένο",
   "analysis.outcomeSkipped": "Παραλείφθηκε",
   "analysis.outcomeCleared": "Η συνθήκη έληξε",
   "analysis.skipConsecutive": "Παραλείφθηκε η διαδοχική εκτέλεση",

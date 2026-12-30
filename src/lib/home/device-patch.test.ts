@@ -195,3 +195,9 @@ test("migrateAutomation は風量・風向・湿度を落とさない", () => {
   assert.equal(auto?.actions[0]?.fanSwing, "vertical");
   assert.equal(auto?.actions[0]?.targetHumidity, 50);
 });
+
+test("押すボットは、条件が続くあいだ押し直さない", () => {
+  const bot = { id: "switchbot:bot", kind: "bot", connector: "switchbot", source: "live", on: false } as Device;
+  assert.equal(skipHeldRepeat(bot, { on: true }), true);
+  assert.equal(skipHeldRepeat({ ...bot, botMode: "switch" }, { on: true }), false);
+});

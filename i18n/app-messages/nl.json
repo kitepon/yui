@@ -342,6 +342,7 @@
   "analysis.showMore": "Meer tonen (nog {count})",
   "analysis.outcomeSent": "Verzonden",
   "analysis.outcomeFailed": "Mislukt",
+  "analysis.outcomeUnknown": "Niet bevestigd",
   "analysis.outcomeSkipped": "Overgeslagen",
   "analysis.outcomeCleared": "Voorwaarde opgeheven",
   "analysis.skipConsecutive": "Opeenvolgende uitvoering overgeslagen",

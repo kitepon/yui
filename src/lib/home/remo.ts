@@ -1,42 +1,19 @@
-import { createHash } from "node:crypto";
 import { AC_MODE_LABEL, type AcMode, type Climate, type Device, type FanSpeed, type FanSwing } from "./types.ts";
 import type { DevicePatch } from "./device-patch.ts";
+import { readVendor, VendorError, vendorFailure, type VendorAnswer, type VendorPort } from "./vendor-port.ts";
 
-const BASE = "https://api.nature.global/1";
 const SIGNAL_CACHE_TTL_MS = 10 * 60_000;
-// Phase-3 F11: cache Remo appliance IR signal lists per token+appliance to avoid
+// Phase-3 F11: cache Remo appliance IR signal lists per home+appliance to avoid
 // refetching /appliances on every IR send (1 HTTP call instead of 2).
 const signalCache = new Map<string, { signals: Array<{ id: string; name: string }>; expiresAt: number }>();
 
-function signalCacheKey(token: string, applianceId: string): string {
-  return `${createHash("sha256").update(token).digest("hex").slice(0, 16)}:${applianceId}`;
-}
-
-function cacheApplianceSignals(token: string, appliances: RemoAppliance[]) {
+function cacheApplianceSignals(home: string, appliances: RemoAppliance[]) {
   const expiresAt = Date.now() + SIGNAL_CACHE_TTL_MS;
   for (const a of appliances) {
     if (a.signals?.length) {
-      signalCache.set(signalCacheKey(token, a.id), { signals: a.signals, expiresAt });
+      signalCache.set(`${home}:${a.id}`, { signals: a.signals, expiresAt });
     }
   }
-}
-
-async function remo<T>(token: string, path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(init?.headers ?? {}),
-    },
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Nature Remo ${res.status}: ${text.slice(0, 180)}`);
-  }
-  if (res.status === 204) return undefined as T;
-  const ct = res.headers.get("content-type") ?? "";
-  if (!ct.includes("json")) return undefined as T;
-  return (await res.json()) as T;
 }
 
 interface RemoDevice {
@@ -241,63 +218,61 @@ export function sensorsToDevices(devices: RemoDevice[]): Device[] {
   }));
 }
 
-export async function remoSync(token: string, signal?: AbortSignal) {
-  const init = signal ? { signal } : undefined;
-  const [devices, appliances] = await Promise.all([
-    remo<RemoDevice[]>(token, "/devices", init),
-    remo<RemoAppliance[]>(token, "/appliances", init),
-  ]);
-  cacheApplianceSignals(token, appliances);
+export const REMO_READS = [
+  { action: "remo.devices", args: {} },
+  { action: "remo.appliances", args: {} },
+];
+
+/** The answers to REMO_READS as the home's devices and room reading. Both are needed: one alone would drop the other's devices. */
+export function remoFromAnswers(home: string, answers: VendorAnswer[]) {
+  const [devices, appliances] = answers.map((answer, i) => {
+    if (!answer.ok) throw vendorFailure(REMO_READS[i], answer);
+    return answer.data;
+  }) as [RemoDevice[], RemoAppliance[]];
+  cacheApplianceSignals(home, appliances);
   return {
     devices: [...sensorsToDevices(devices), ...appliancesToDevices(appliances)],
     climate: climateFromRemo(devices),
   };
 }
 
-export async function remoControl(token: string, device: Device, cmd: DevicePatch) {
+export async function remoSync(port: VendorPort) {
+  return remoFromAnswers(port.home, await readVendor(port, "sync", REMO_READS));
+}
+
+export async function remoControl(port: VendorPort, device: Device, cmd: DevicePatch) {
   if (device.kind === "ac") {
-    const body = new URLSearchParams();
-    if (cmd.on === false) body.set("button", "power-off");
+    const form: Record<string, string> = { button: "" };
+    if (cmd.on === false) form.button = "power-off";
     else {
-      body.set("button", "");
       if (cmd.mode) {
         const raw = unmapMode(cmd.mode);
         if (!raw || (device.acModes && !device.acModes[cmd.mode])) {
           throw new Error(`${device.name} は「${AC_MODE_LABEL[cmd.mode]}」に対応していません`);
         }
-        body.set("operation_mode", raw);
+        form.operation_mode = raw;
       }
       if (cmd.targetTemp != null) {
         const mode = cmd.mode ?? device.mode;
         if (device.acModes && mode) {
           const temp = pickAcTemp(device.acModes[mode], cmd.targetTemp);
-          if (temp != null) body.set("temperature", temp);
+          if (temp != null) form.temperature = temp;
         } else {
-          body.set("temperature", String(cmd.targetTemp));
+          form.temperature = String(cmd.targetTemp);
         }
       }
-      if (cmd.fanSpeed) body.set("air_volume", fanSpeedToRemoVol(cmd.fanSpeed));
-      if (cmd.fanSwing) body.set("air_direction", fanSwingToRemoDir(cmd.fanSwing));
+      if (cmd.fanSpeed) form.air_volume = fanSpeedToRemoVol(cmd.fanSpeed);
+      if (cmd.fanSwing) form.air_direction = fanSwingToRemoDir(cmd.fanSwing);
     }
-    await remo(token, `/appliances/${device.nativeId}/aircon_settings`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
-    });
+    await port.command("remo.aircon", { id: device.nativeId, ...form });
     return;
   }
   if (device.kind === "light") {
-    const body = new URLSearchParams();
-    body.set("button", cmd.on === false ? "off" : "on");
-    await remo(token, `/appliances/${device.nativeId}/light`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
-    });
+    await port.command("remo.light", { id: device.nativeId, button: cmd.on === false ? "off" : "on" });
     return;
   }
   if (device.kind === "ir") {
-    await remoSendSignal(token, device, cmd.on);
+    await remoSendSignal(port, device, cmd.on);
     return;
   }
   throw new Error(`${device.name} は Nature Remo 経由では操作できません`);
@@ -314,7 +289,7 @@ export function pickRemoSignal(
 }
 
 /** 赤外線機器は登録済みの信号を送る。 */
-async function remoSendSignal(token: string, device: Device, on?: boolean) {
+async function remoSendSignal(port: VendorPort, device: Device, on?: boolean) {
   const sendFrom = async (signals: Array<{ id: string; name: string }>) => {
     if (!signals.length) {
       throw new Error(`${device.name} に登録された赤外線信号がありません`);
@@ -325,21 +300,25 @@ async function remoSendSignal(token: string, device: Device, on?: boolean) {
         `${device.name} のどの信号を送るか決められません（${signals.map((s) => s.name).join("・")}）`,
       );
     }
-    await remo(token, `/signals/${hit.id}/send`, { method: "POST" });
+    await port.command("remo.signal", { id: hit.id });
   };
 
-  const key = signalCacheKey(token, device.nativeId ?? "");
+  const key = `${port.home}:${device.nativeId}`;
   const cached = device.nativeId ? signalCache.get(key) : undefined;
   if (cached && Date.now() < cached.expiresAt) {
     try {
       await sendFrom(cached.signals);
       return;
-    } catch {
+    } catch (err) {
+      // Sent again only when Nature says that the signal does not exist; anything else may have been sent, and a second signal could undo the first.
+      if (err instanceof VendorError && err.code !== "http_404") throw err;
       signalCache.delete(key);
     }
   }
-  const appliances = await remo<RemoAppliance[]>(token, "/appliances");
-  cacheApplianceSignals(token, appliances);
+  const [answer] = await readVendor(port, "poll", [REMO_READS[1]]);
+  if (!answer.ok) throw vendorFailure(REMO_READS[1], answer);
+  const appliances = answer.data as RemoAppliance[];
+  cacheApplianceSignals(port.home, appliances);
   const appliance = appliances.find((a) => a.id === device.nativeId);
   await sendFrom(appliance?.signals ?? []);
 }

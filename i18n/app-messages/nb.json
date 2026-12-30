@@ -342,6 +342,7 @@
   "analysis.showMore": "Vis mer ({count} gjenstår)",
   "analysis.outcomeSent": "Sendt",
   "analysis.outcomeFailed": "Mislyktes",
+  "analysis.outcomeUnknown": "Ikke bekreftet",
   "analysis.outcomeSkipped": "Hoppet over",
   "analysis.outcomeCleared": "Betingelse opphevet",
   "analysis.skipConsecutive": "Hoppet over etterfølgende kjøring",

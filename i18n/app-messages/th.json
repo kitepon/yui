@@ -342,6 +342,7 @@
   "analysis.showMore": "แสดงเพิ่มเติม (เหลือ {count})",
   "analysis.outcomeSent": "ส่งแล้ว",
   "analysis.outcomeFailed": "ล้มเหลว",
+  "analysis.outcomeUnknown": "ยังไม่ยืนยัน",
   "analysis.outcomeSkipped": "ข้ามแล้ว",
   "analysis.outcomeCleared": "เงื่อนไขสิ้นสุดแล้ว",
   "analysis.skipConsecutive": "ข้ามการทำงานต่อเนื่อง",

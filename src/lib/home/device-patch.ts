@@ -5,6 +5,7 @@ import {
   FAN_SPEED_LABEL,
   FAN_SWING_LABEL,
   HUMIDIFY_HUMIDITY_CHOICES,
+  isMomentaryBot,
 } from "./types.ts";
 
 /** DeviceCommand から機器 id を除いた、機器へ送る操作。 */
@@ -130,6 +131,8 @@ export function reportsActuatorState(device: Device): boolean {
   if (device.kind === "sensor" || device.kind === "ir" || device.kind === "other") return false;
   if (device.id.startsWith("switchbot-ir:")) return false;
   if (device.connector === "odelec") return false;
+  // 押すボットには「いまの状態」が無い。条件が続くあいだ押し直すと、一度目を打ち消しうる。
+  if (isMomentaryBot(device)) return false;
   if (device.source === "demo") return true;
   if (device.connector === "daikin" || device.connector === "smartlife") return true;
   if (device.connector === "switchbot") return true;

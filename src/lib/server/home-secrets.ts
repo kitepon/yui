@@ -1,16 +1,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import type { TuyaLocalDevice } from "@/lib/home/types";
+import type { Credentials } from "@/lib/home/types";
 
-export type SecretFields = {
-  natureToken: string;
-  switchbotToken: string;
-  switchbotSecret: string;
-  tuyaAccessId: string;
-  tuyaSecret: string;
-  tuyaUid: string;
-  tuyaRegion: string;
-  tuyaLocal: Record<string, TuyaLocalDevice>;
-};
+export type SecretFields = Credentials;
 
 const EMPTY: SecretFields = {
   natureToken: "",
@@ -23,7 +14,7 @@ const EMPTY: SecretFields = {
   tuyaLocal: {},
 };
 
-type StringKey = Exclude<keyof SecretFields, "tuyaLocal">;
+type StringKey = Exclude<keyof SecretFields, "tuyaLocal" | "sealed">;
 const KEYS = (Object.keys(EMPTY) as (keyof SecretFields)[]).filter((k): k is StringKey => k !== "tuyaLocal");
 
 // The home key may come from the authentication module (see initHomeSecrets); until then, or without a module, from the environment.
@@ -32,7 +23,7 @@ const HOME_KEY = Symbol.for("yuihome.unwrappedHomeKey");
 const holder = globalThis as { [HOME_KEY]?: string };
 
 type Module = {
-  unwrap: (sock: string, wrapped: string, aad: string) => Promise<string>;
+  unwrap: (sock: string, wrapped: string, aad: string, item: string) => Promise<string>;
   wrap: (sock: string, keyText: string, aad: string) => Promise<string>;
 };
 
@@ -57,7 +48,7 @@ function defaultSleep(ms: number): Promise<void> {
 async function unwrapWithRetry(
   mod: Module,
   sock: string,
-  stored: { wrapped: string; aad: string },
+  stored: { wrapped: string; aad: string; item: string },
   opts?: InitOptions,
 ): Promise<string> {
   const waitMs = opts?.waitMs ?? DEFAULT_AUTH_WAIT_MS;
@@ -70,7 +61,7 @@ async function unwrapWithRetry(
 
   for (;;) {
     try {
-      return await mod.unwrap(sock, stored.wrapped, stored.aad);
+      return await mod.unwrap(sock, stored.wrapped, stored.aad, stored.item);
     } catch (err) {
       const remaining = deadline - now();
       if (remaining <= 0) throw err;
@@ -92,7 +83,8 @@ async function unwrapWithRetry(
  *   if the module stays unreachable past the startup wait, startup fails so Docker restarts it.
  * - YUI_RESTORE_BACKUP=1 (one start, run by hand after a lost database), with neither a key nor a home stored: the backup copy is restored with the key
  *   it carries. It wins over a rotation, and a failure ends the start: starting empty instead would hide the loss.
- * - YUI_ROTATE_HOME_KEY=1 (one start, run by hand at the release): a fresh key replaces the old one (HOME_SECRETS_KEY) everywhere, and only the new one is wrapped.
+ * - YUI_ROTATE_HOME_KEY=1 (one start, run by hand at the release): a fresh key replaces the old one everywhere, and only the new one is wrapped.
+ *   The old one is HOME_SECRETS_KEY, or the stored key while its row still names the retired item and every home's vendor keys are sealed.
  * Before rotation (no wrapped key in the database), if the module cannot answer and HOME_SECRETS_KEY is present, that value is used and a warning is logged.
  */
 export async function initHomeSecrets(
@@ -105,6 +97,7 @@ export async function initHomeSecrets(
   if (!sock) return "env";
   const database = db ?? (await import("./sqlite.ts")).getSqlite();
   const { rotateHomeKey, storedHomeKey } = await import("./home-key.ts");
+  const { RETIRED_HOME_KEY_NAME } = await import("./auth-module.ts");
   const stored = storedHomeKey(database);
   if (env.YUI_RESTORE_BACKUP === "1" && !stored && !database.prepare("SELECT 1 FROM homes LIMIT 1").get()) {
     const res = await (await import("./home-backup.ts")).restoreLatest(database, { needKey: true });
@@ -124,12 +117,39 @@ export async function initHomeSecrets(
     if (!stored) throw new Error("no wrapped home key is stored (new or lost database: deploy/README.md, YUI_RESTORE_BACKUP)");
     const text = await unwrapWithRetry(m, sock, stored, opts);
     keepHomeKey(text);
+    if (env.YUI_ROTATE_HOME_KEY === "1" && stored.item === RETIRED_HOME_KEY_NAME) return await replaceRetiredKey(database, sock, m, text);
     return "module";
   } catch (err) {
     if (stored || !env.HOME_SECRETS_KEY?.trim()) throw err;
     console.warn("[yui] the authentication module could not give the home key; using HOME_SECRETS_KEY from the environment");
     return "env";
   }
+}
+
+/** Step 3 of the switch (docs/vendor-key-contract.md). On any failure the start goes on with the stored key, and the next start tries again. */
+async function replaceRetiredKey(db: import("node:sqlite").DatabaseSync, sock: string, m: Module, text: string) {
+  const { rotateHomeKey, HOME_KEY_AAD_V2 } = await import("./home-key.ts");
+  const left = (db.prepare("SELECT credentials_enc AS c FROM homes").all() as { c: string }[]).filter((h) => !isSealed(h.c)).length;
+  if (left) {
+    console.warn(`[yui] home key not replaced: ${left} homes still hold vendor keys in the old form`);
+    return "module";
+  }
+  try {
+    const res = await rotateHomeKey(db, secretsKeyFromEnv(text), (hex) => m.wrap(sock, hex, HOME_KEY_AAD_V2));
+    keepHomeKey(res.key.toString("hex"));
+    console.warn(`[yui] home key replaced: ${res.tokens} tokens re-encrypted`);
+  } catch (err) {
+    console.error("[yui] home key not replaced; the stored key stays in use", err);
+    return "module";
+  }
+  try {
+    // The old wrapped key and the old blobs must not stay readable in freed pages or the log.
+    db.exec("VACUUM");
+    db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  } catch (err) {
+    console.error("[yui] freed database pages not cleared", err);
+  }
+  return "rotated";
 }
 
 export function keepHomeKey(text: string) {
@@ -178,34 +198,47 @@ export function decryptJson<T>(key: Buffer, packed: string): T {
   return JSON.parse(pt.toString("utf8")) as T;
 }
 
+/** Hosted homes whose vendor keys only the authentication module can open; everything else is one ciphertext under the home key (base64 never starts with "{"). */
+export function isSealed(stored: string) {
+  return stored.startsWith("{");
+}
+
+/** homes.credentials_enc -> the keys, or the module's blobs in `sealed` (docs/vendor-key-contract.md, "Stored form"). */
+export function unpackCredentials(stored: string): SecretFields {
+  if (!isSealed(stored)) return normalizeCredentials(decryptJson<Partial<SecretFields>>(secretsKeyFromEnv(), stored));
+  const { format, tuyaRegion, tuyaLocal, ...sealed } = JSON.parse(stored) as { format: number; tuyaRegion: string; tuyaLocal: SecretFields["tuyaLocal"] } & NonNullable<SecretFields["sealed"]>;
+  if (format !== 2) throw new Error(`unknown credentials format ${format}`);
+  return { ...EMPTY, tuyaRegion, tuyaLocal, sealed };
+}
+
+export function packCredentials(credentials: SecretFields): string {
+  const { sealed, tuyaRegion, tuyaLocal } = credentials;
+  return sealed ? JSON.stringify({ format: 2, ...sealed, tuyaRegion, tuyaLocal }) : encryptJson(secretsKeyFromEnv(), credentials);
+}
+
 /** 保存済みの行に無い項目（後から増えた tuyaLocal など）を埋める。 */
 export function normalizeCredentials(stored: Partial<SecretFields> | undefined): SecretFields {
   return { ...EMPTY, ...stored, tuyaLocal: stored?.tuyaLocal ?? {} };
 }
 
-/**
- * 文字列の項目は空でなければ上書きする。`tuyaLocal` は同期だけが書く server 側の値で、
- * クライアントは常に空を送るので、1 件以上あるときだけ差し替える。
- */
+/** 空でない項目だけ上書きする。`tuyaLocal` は同期だけが書くので、画面から来ても取り込まない。 */
 export function mergeIncomingCredentials(stored: SecretFields, incoming: Partial<SecretFields>): SecretFields {
   const next = normalizeCredentials(stored);
   for (const key of KEYS) {
     const value = incoming[key]?.trim() ?? "";
     if (value) next[key] = value;
   }
-  if (incoming.tuyaLocal && Object.keys(incoming.tuyaLocal).length > 0) {
-    next.tuyaLocal = incoming.tuyaLocal;
-  }
   return next;
 }
 
-export function credentialFlags(credentials: SecretFields): Record<keyof SecretFields, boolean> {
-  const flags = {} as Record<keyof SecretFields, boolean>;
+export function hasKey(credentials: SecretFields, field: StringKey): boolean {
+  return Boolean(credentials[field].trim()) || Boolean(credentials.sealed?.saved.includes(field));
+}
+
+export function credentialFlags(credentials: SecretFields): Record<Exclude<keyof SecretFields, "sealed">, boolean> {
+  const flags = {} as Record<Exclude<keyof SecretFields, "sealed">, boolean>;
   for (const key of KEYS) {
-    flags[key] =
-      key === "tuyaRegion"
-        ? Boolean(credentials.tuyaAccessId || credentials.tuyaUid)
-        : Boolean(credentials[key]);
+    flags[key] = key === "tuyaRegion" ? hasKey(credentials, "tuyaAccessId") || hasKey(credentials, "tuyaUid") : hasKey(credentials, key);
   }
   flags.tuyaLocal = Object.keys(credentials.tuyaLocal ?? {}).length > 0;
   return flags;

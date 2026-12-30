@@ -1,4 +1,4 @@
-import { HOME_KEY_NAME, moduleHttp, unwrapHomeKey } from "./auth-module.ts";
+import { HOME_KEY_NAME, RETIRED_HOME_KEY_NAME, moduleHttp, unwrapHomeKey } from "./auth-module.ts";
 import { HOME_KEY_AAD_V2, storedHomeKey, writeHomeKey } from "./home-key.ts";
 import { decryptJson, encryptJson, keepHomeKey, secretsKeyFromEnv } from "./home-secrets.ts";
 import { claimWindowOpen, hostedEnabled } from "./hosted/config.ts";
@@ -93,8 +93,8 @@ function insertRows(
   }
 }
 
-/** The state at the dump, minus every owner deleted here since. `wrappedKey` is the key the dump's credentials are encrypted under. */
-export function applyHomeDump(dump: HomeDump, sqlite = getSqlite(), wrappedKey?: string) {
+/** The state at the dump, minus every owner deleted here since. `key` is the wrapped key the dump's credentials are encrypted under. */
+export function applyHomeDump(dump: HomeDump, sqlite = getSqlite(), key?: { wrapped: string; item: string }) {
   if (dump.version !== 1 && dump.version !== 2 && dump.version !== 3 && dump.version !== BACKUP_VERSION) {
     throw new Error(`未対応のバックアップ版 ${String(dump.version)}`);
   }
@@ -132,7 +132,7 @@ export function applyHomeDump(dump: HomeDump, sqlite = getSqlite(), wrappedKey?:
       clear("lan_owner_entries");
       insertRows(sqlite, "lan_owner_entries", activeRows(dump.lan_owner_entries));
     }
-    if (wrappedKey) writeHomeKey(sqlite, wrappedKey);
+    if (key) writeHomeKey(sqlite, key.wrapped, key.item);
     clear("backup_hold");
     sqlite.exec("COMMIT");
   } catch (err) {
@@ -175,20 +175,20 @@ export function packDump(dump: HomeDump) {
 function packCopy(sqlite: ReturnType<typeof getSqlite>, dump: HomeDump) {
   const key = tableExists(sqlite, "home_key") ? storedHomeKey(sqlite) : undefined;
   const data = packDump(dump);
-  return key ? JSON.stringify({ format: 2, item: HOME_KEY_NAME, wrapped: key.wrapped, aad: key.aad, data }) : data;
+  return key ? JSON.stringify({ format: 2, item: key.item, wrapped: key.wrapped, aad: key.aad, data }) : data;
 }
 
 /** Opens a stored copy using only what the copy itself carries, as a restore after a lost database must. */
-async function openCopy(text: string): Promise<{ dump: HomeDump; key?: { wrapped: string; text: string } }> {
+async function openCopy(text: string): Promise<{ dump: HomeDump; key?: { wrapped: string; item: string; text: string } }> {
   if (!text.startsWith("{")) return { dump: unpackDump(text) };
   const copy = JSON.parse(text) as Record<string, unknown>;
-  if (copy.format !== 2 || copy.item !== HOME_KEY_NAME || copy.aad !== HOME_KEY_AAD_V2 || typeof copy.wrapped !== "string" || typeof copy.data !== "string") {
+  if (copy.format !== 2 || (copy.item !== HOME_KEY_NAME && copy.item !== RETIRED_HOME_KEY_NAME) || copy.aad !== HOME_KEY_AAD_V2 || typeof copy.wrapped !== "string" || typeof copy.data !== "string") {
     throw new Error("バックアップの形が違う");
   }
   const sock = authSock();
   if (!sock) throw new Error("このバックアップを開くには YUI_AUTH_SOCK が要る");
-  const keyText = await unwrapHomeKey(sock, copy.wrapped, HOME_KEY_AAD_V2);
-  return { dump: unpackDump(copy.data, secretsKeyFromEnv(keyText)), key: { wrapped: copy.wrapped, text: keyText } };
+  const keyText = await unwrapHomeKey(sock, copy.wrapped, HOME_KEY_AAD_V2, copy.item);
+  return { dump: unpackDump(copy.data, secretsKeyFromEnv(keyText)), key: { wrapped: copy.wrapped, item: copy.item, text: keyText } };
 }
 
 export function unpackDump(packed: string, key = secretsKeyFromEnv()): HomeDump {
@@ -267,7 +267,7 @@ async function pullLatest() {
 export async function restoreLatest(sqlite = getSqlite(), { needKey = false } = {}) {
   const { dump, key } = await pullLatest();
   if (needKey && !key) throw new Error("バックアップに家の鍵が入っていない");
-  applyHomeDump(dump, sqlite, key?.wrapped);
+  applyHomeDump(dump, sqlite, key);
   if (key) keepHomeKey(key.text);
   return { takenAt: dump.takenAt, homes: dump.homes.length };
 }
