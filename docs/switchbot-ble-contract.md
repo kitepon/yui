@@ -28,10 +28,14 @@ Yui -> `/press` -> one press at a time -> D-Bus -> `bluetoothd` -> Bot -> answer
 | Step | Limit | Why |
 |---|---|---|
 | waiting for the press before it, scan and connection together | 40 s (waiting and scan 20 s each at most) | measured 2026-12-30: scan up to 15.5 s, connection up to 13.1 s; 10 s and 8 s cut half of the attempts |
+| one connection attempt | 25 s | |
 | subscribing, answer of the Bot | 5 s each | |
 | Yui's request | 55 s | longer than the bridge, so that Yui never gives up on a press that is still going to happen |
 
-The bridge presses with a powered adapter that no other program is scanning on, if there is one: next to the Odelic bridge's scan a connection took 6.5 s instead of 2.1 s (median).
+All powered adapters try at the same time and the first one that is connected and subscribed presses; the others are cancelled before anything is written. A failed connection is tried again within the 40 s, because nothing was written yet. Why (measured 2026-12-30 on a host with a built-in adapter and a CSR dongle):
+- The dongle did not report one of the two Bots for minutes at a time while it reported other devices, so one adapter alone misses presses.
+- The built-in adapter hears a Bot only every 2 to 17 s next to the Odelic bridge's scan. BlueZ already knows the Bot there, so the bridge connects at once instead of listening first.
+- Before: up to 37 s, or not found. After: 14 of 14 connections, at most 3.7 s and 13.7 s for the two Bots.
 
 ## States
 | State | Event | Next |
