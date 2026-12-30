@@ -2,7 +2,7 @@
   "app.displayName": "Yui",
   "app.brandHeader": "YUI",
   "app.title": "Yui",
-  "app.tagline": "एकाच स्क्रीनवरून तुमच्या घरातील उपकरणे नियंत्रित करा. Nature Remo, SwitchBot, Smart Life आणि Daikin यांना जोडते.",
+  "app.tagline": "एकाच स्क्रीनवरून तुमच्या घरातील उपकरणे नियंत्रित करा. Nature Remo, SwitchBot आणि Smart Life यांना जोडते.",
   "app.version": "आवृत्ती {version}",
   "ios.localNetworkUsage": "त्याच स्थानिक नेटवर्कवरील दुसऱ्या उपकरणाशी पेअरिंगची पुष्टी करण्यासाठी वापरले जाते.",
   "ios.cameraUsage": "तुमच्या घरात नवीन उपकरण जोडताना दुसऱ्या उपकरणावर दिसणारा QR कोड स्कॅन करण्यासाठी वापरले जाते.",

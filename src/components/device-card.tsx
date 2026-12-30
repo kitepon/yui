@@ -41,7 +41,7 @@ function statusLine(device: Device, t: (key: string, params?: Record<string, str
     ].filter(Boolean);
     return bits.join(" · ") || t("device.measuring");
   }
-  if (device.kind === "ac") return acStatusLine(device);
+  if (device.kind === "ac") return acStatusLine(device, t);
   if (device.kind === "curtain") {
     return device.position === 0 ? t("device.closed") : t("device.curtainOpenPct", { percent: device.position ?? 0 });
   }

@@ -2,7 +2,7 @@
   "app.displayName": "Yui",
   "app.brandHeader": "YUI",
   "app.title": "Yui",
-  "app.tagline": "Pilotez les appareils de votre logement depuis un seul écran. Compatible avec Nature Remo, SwitchBot, Smart Life et Daikin.",
+  "app.tagline": "Pilotez les appareils de votre logement depuis un seul écran. Compatible avec Nature Remo, SwitchBot et Smart Life.",
   "app.version": "Version {version}",
   "ios.localNetworkUsage": "Utilisé pour confirmer l'association avec un autre appareil sur le même réseau local.",
   "ios.cameraUsage": "Utilisé pour scanner le QR code affiché sur un autre appareil lors de son ajout au logement.",

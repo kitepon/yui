@@ -2,7 +2,7 @@
   "app.displayName": "Yui",
   "app.brandHeader": "YUI",
   "app.title": "Yui",
-  "app.tagline": "Ohjaa kodin laitteita yhdeltä näytöltä. Yhdistää Nature Remon, SwitchBotin, Smart Lifen ja Daikinin.",
+  "app.tagline": "Ohjaa kodin laitteita yhdeltä näytöltä. Yhdistää Nature Remon, SwitchBotin ja Smart Lifen.",
   "app.version": "Versio {version}",
   "ios.localNetworkUsage": "Käytetään laiteparin muodostuksen vahvistamiseen toisen samassa lähiverkossa olevan laitteen kanssa.",
   "ios.cameraUsage": "Käytetään toisessa laitteessa näkyvän QR-koodin lukemiseen, kun lisäät laitteen kotiisi.",
