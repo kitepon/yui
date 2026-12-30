@@ -80,8 +80,8 @@ struct AnalysisChartCard: View {
                     ForEach(events) { event in
                         if let date = event.date {
                             RuleMark(x: .value(L("common.run"), date))
-                                .foregroundStyle(event.outcome == "failed" ? YuiTheme.warning.opacity(0.8) : YuiTheme.accent.opacity(0.4))
-                                .lineStyle(StrokeStyle(lineWidth: 1, dash: event.outcome == "failed" ? [3, 3] : []))
+                                .foregroundStyle(event.isFailure ? YuiTheme.warning.opacity(0.8) : YuiTheme.accent.opacity(0.4))
+                                .lineStyle(StrokeStyle(lineWidth: 1, dash: event.isFailure ? [3, 3] : []))
                         }
                     }
                 }

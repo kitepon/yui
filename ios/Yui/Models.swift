@@ -373,6 +373,13 @@ struct AnalysisEvent: Decodable, Identifiable {
 
     var date: Date? { AnalysisDate.formatter.date(from: ts) }
 
+    /// "unknown": the command was handed over but its result could not be confirmed, so it is shown like a failure.
+    var isFailure: Bool { outcome == "failed" || outcome == "unknown" }
+
+    var outcomeText: String {
+        ["sent": L("analysis.outcomeSent"), "failed": L("analysis.outcomeFailed"), "unknown": L("analysis.outcomeUnknown"), "skipped": L("analysis.outcomeSkipped"), "left": L("analysis.outcomeCleared")][outcome] ?? outcome
+    }
+
     var reasonText: String? {
         if reason == "stopped_by" {
             guard let data = detail?.data(using: .utf8) else { return L("analysis.skipStoppedDetailErr") }
