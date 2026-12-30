@@ -342,6 +342,7 @@
   "analysis.showMore": "Показать ещё (осталось: {count})",
   "analysis.outcomeSent": "Отправлено",
   "analysis.outcomeFailed": "Ошибка",
+  "analysis.outcomeUnknown": "Не подтверждено",
   "analysis.outcomeSkipped": "Пропущено",
   "analysis.outcomeCleared": "Условие снято",
   "analysis.skipConsecutive": "Пропущен повторный запуск подряд",

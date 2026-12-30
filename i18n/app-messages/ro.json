@@ -342,6 +342,7 @@
   "analysis.showMore": "Afișează mai mult ({count} rămase)",
   "analysis.outcomeSent": "Trimis",
   "analysis.outcomeFailed": "Eșuat",
+  "analysis.outcomeUnknown": "Neconfirmat",
   "analysis.outcomeSkipped": "Omis",
   "analysis.outcomeCleared": "Condiție anulată",
   "analysis.skipConsecutive": "Rularea consecutivă a fost omisă",

@@ -342,6 +342,7 @@
   "analysis.showMore": "കൂടുതൽ കാണിക്കുക ({count} ബാക്കിയുണ്ട്)",
   "analysis.outcomeSent": "അയച്ചു",
   "analysis.outcomeFailed": "പരാജയപ്പെട്ടു",
+  "analysis.outcomeUnknown": "സ്ഥിരീകരിച്ചിട്ടില്ല",
   "analysis.outcomeSkipped": "ഒഴിവാക്കി",
   "analysis.outcomeCleared": "വ്യവസ്ഥ ഒഴിവായി",
   "analysis.skipConsecutive": "തുടർച്ചയായ പ്രവർത്തനം ഒഴിവാക്കി",

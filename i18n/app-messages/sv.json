@@ -342,6 +342,7 @@
   "analysis.showMore": "Visa mer ({count} kvar)",
   "analysis.outcomeSent": "Skickad",
   "analysis.outcomeFailed": "Misslyckades",
+  "analysis.outcomeUnknown": "Inte bekräftat",
   "analysis.outcomeSkipped": "Hoppades över",
   "analysis.outcomeCleared": "Villkor upphört",
   "analysis.skipConsecutive": "Hoppade över efterföljande körning",

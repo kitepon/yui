@@ -342,6 +342,7 @@
   "analysis.showMore": "顯示更多（尚餘 {count} 筆）",
   "analysis.outcomeSent": "已傳送",
   "analysis.outcomeFailed": "失敗",
+  "analysis.outcomeUnknown": "未確認",
   "analysis.outcomeSkipped": "已略過",
   "analysis.outcomeCleared": "條件已解除",
   "analysis.skipConsecutive": "已略過連續執行",

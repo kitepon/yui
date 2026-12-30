@@ -342,6 +342,7 @@
   "analysis.showMore": "Prikaži več (preostane: {count})",
   "analysis.outcomeSent": "Poslano",
   "analysis.outcomeFailed": "Neuspešno",
+  "analysis.outcomeUnknown": "Ni potrjeno",
   "analysis.outcomeSkipped": "Preskočeno",
   "analysis.outcomeCleared": "Pogoj prenehal",
   "analysis.skipConsecutive": "Preskočen zaporedni zagon",

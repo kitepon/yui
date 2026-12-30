@@ -242,23 +242,24 @@ test("エアコン kt は温度とモードの DP を機器の語彙のまま送
 });
 
 test("機器一覧の local_key を拾う。16 文字でないものは鍵として使えないので拾わない", () => {
-  const keys = new Map<string, string>();
+  const keys = new Map<string, { localKey?: string; sealed?: string }>();
   collectLocalKeys(
     [
       { id: "eb70", local_key: "0123456789abcdef" },
       { device_id: "ab12", local_key: "short" },
       { id: "cd34" },
+      { id: "ef56", sealedLocal: "v1.k.blob" },
     ],
     keys,
   );
-  assert.deepEqual([...keys], [["eb70", "0123456789abcdef"]]);
+  assert.deepEqual([...keys], [["eb70", { localKey: "0123456789abcdef" }], ["ef56", { sealed: "v1.k.blob" }]]);
 });
 
 test("Tuya の新しい機器一覧の localKey と isOnline を読む", () => {
   const raw = { id: "new", localKey: "0123456789abcdef", isOnline: true, category: "cz", productName: "コンセント" };
-  const keys = new Map<string, string>();
+  const keys = new Map<string, { localKey?: string; sealed?: string }>();
   collectLocalKeys([raw], keys);
-  assert.equal(keys.get("new"), "0123456789abcdef");
+  assert.deepEqual(keys.get("new"), { localKey: "0123456789abcdef" });
   const [device] = mapTuyaDevices([raw]);
   assert.equal(device.online, true);
   assert.equal(device.name, "コンセント");

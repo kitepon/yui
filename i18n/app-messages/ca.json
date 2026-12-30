@@ -342,6 +342,7 @@
   "analysis.showMore": "Mostra'n més ({count} restants)",
   "analysis.outcomeSent": "Enviat",
   "analysis.outcomeFailed": "Fallat",
+  "analysis.outcomeUnknown": "Sense confirmar",
   "analysis.outcomeSkipped": "Omès",
   "analysis.outcomeCleared": "Condició netejada",
   "analysis.skipConsecutive": "Execució consecutiva omesa",

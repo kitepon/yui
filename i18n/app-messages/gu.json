@@ -342,6 +342,7 @@
   "analysis.showMore": "વધુ બતાવો ({count} બાકી)",
   "analysis.outcomeSent": "મોકલાયું",
   "analysis.outcomeFailed": "નિષ્ફળ",
+  "analysis.outcomeUnknown": "પુષ્ટિ થઈ નથી",
   "analysis.outcomeSkipped": "છોડાયું",
   "analysis.outcomeCleared": "શરત દૂર થઈ",
   "analysis.skipConsecutive": "સતત ચાલવું છોડાયું",

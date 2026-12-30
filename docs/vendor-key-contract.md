@@ -1,6 +1,6 @@
-# Vendor keys on hosted Yui: function, data-flow and state contract (design, not built)
+# Vendor keys on hosted Yui: function, data-flow and state contract 
 
-Owner's choice, 2026-12-30: on hosted Yui a user's vendor keys are opened and used only inside the BellTeam authentication module. Audited 2026-12-30 (`privacy-protection/privacy/yui-keys-audit`, CONDITIONAL_PASS); its findings K2, K5, K7 and K8 are in this text.
+Owner's choice, 2026-12-30: on hosted Yui a user's vendor keys are opened and used only inside the BellTeam authentication module. Design audited 2026-12-30 (`privacy-protection/privacy/yui-keys-audit`). Code: `src/lib/home/vendor-port.ts` (port, `direct`), `src/lib/server/vendor-keys.ts` (stored form, `sealed`, switch).
 
 - Module side (port, actions, audit lines): `auth-mediation/yui-vendor-keys.md` (Rai). This file does not repeat it.
 - Self-hosted Yui is unchanged: it has no module, keeps `HOME_SECRETS_KEY` and calls the vendors itself.
@@ -31,7 +31,7 @@ flowchart LR
 
 | Function | Job | Input | Output |
 |---|---|---|---|
-| vendor port | the one way to a vendor. Reads go out as `batch`, at most 256 per call, each read with its own sealed blob. The runner sends one `poll` batch per home and tick for all vendors together (a home has 25 s, a batch up to 20 s; Tuya's per-device fallback runs inside it). A `sync` is split when longer and asks once more for the reads that came back as `timeout`. Two implementations of the same typed actions: `direct` and `sealed` | home id, stored keys, action | projected fields, or an error code |
+| vendor port | the one way to a vendor. Reads go out as `batch`, at most 256 per call, each read with its own sealed blob. The runner sends one `poll` batch per home and tick for all vendors together (a home has 25 s, a batch up to 20 s; for the Tuya chunks whose status batch failed, Yui sends one more batch that reads their devices one by one). A `sync` is split when longer and asks once more for the reads that came back as `timeout`. Two implementations of the same typed actions: `direct` and `sealed` | home id, stored keys, action | projected fields, or an error code |
 | device mapping (`switchbot.ts`, `remo.ts`, `tuya.ts`) | turns answers into devices and a change into a command. Shared by both builds; loses its `fetch` and its key parameters | projected fields | devices, commands |
 | vendor-keys | saves what the user typed: hosted seals it at once and drops the plain text | typed fields, stored blob | new stored form |
 | LAN client (`tuya-lan.ts`) | keeps discovery, per-device order and the DP map; asks the port to encode and decode frames | device, DP values | device state |
@@ -40,13 +40,13 @@ flowchart LR
 | Build | `homes.credentials_enc` |
 |---|---|
 | self-hosted | as today: AES-256-GCM of the whole JSON under `HOME_SECRETS_KEY` |
-| hosted | JSON `{"format":2,"switchbot","remo","tuya","tuyaRegion","tuyaLocal":{"<deviceId>":{"sealed","dps"}}}`. Every key is a module blob bound to `homes.id` and its kind |
+| hosted | JSON `{"format":2,"saved":["<field name>"],"switchbot","remo","tuya","tuyaRegion","tuyaLocal":{"<deviceId>":{"sealed","dps"}}}`. `saved` names the fields that are filled (for the "saved" flags), never a value. Every key is a module blob bound to `homes.id` and its kind |
 
 - Same column, so deletion, joining entries, claims and the backup copy cover it with no further code. `homes.id` survives all of them; the owner id does not, so it is not used in the aad.
 - The Tuya user id is an account identifier of a person. It is sealed inside `tuya`, not stored in the clear. The region and the DP map are not personal and stay readable.
-- Local keys are kept only for the LAN owner's home. Today every home that syncs Smart Life stores them, though no other home can use them.
+- Local keys are kept only for the LAN owner's home. Sealing drops them in every other home, which cannot use them.
 - When the module answers with `resealed` (its key was rotated), Yui replaces that blob only if the stored one is still the one it sent.
-- Order of a module key rotation: new key added, Yui reseals every blob (`reseal`), pushes the backup and reads it back, and only then tells Rai that the old key may go. Until then the copy may still hold blobs of the old key.
+- Order of a module key rotation (a pass over every blob is not built; blobs in use renew themselves, so build it when Rai plans a rotation): new key added, Yui reseals every blob (`reseal`), pushes the backup and reads it back, and only then tells Rai that the old key may go. Until then the copy may still hold blobs of the old key.
 - A sync writes only what it learned (region, local keys), never the user's keys, so a key saved during a slow sync is not undone.
 
 ## States of one stored key (hosted)
@@ -55,7 +55,7 @@ flowchart LR
 | none | user saves a key, sealed | sealed |
 | none | user saves, module unavailable | none; the screen says the key was not saved, the typed text stays in the field |
 | sealed | user saves some fields, leaves others empty | sealed; the module merges them into the blob, Yui never sees the rest |
-| sealed | the module answers `bad_blob` | sealed, shown as "enter this key again"; the blob is not deleted. No other answer leads here |
+| sealed | the module answers `bad_blob` | sealed, shown as "enter this key again"; the blob is not deleted. A complete new set replaces it, a partial one is refused. No other answer leads here |
 | sealed | `unavailable`, `refused`, an untyped error | sealed, shown as a fault on our side; the user is never asked for the key |
 | sealed | home deleted | gone, and out of the backup copy at once |
 | old form (before the switch) | migration | sealed |
@@ -79,20 +79,20 @@ flowchart LR
 | typed vendor code (`vendor_<n>`, `http_<status>`) or another typed refusal | failed | the reason; saved state unchanged |
 | `unknown`; or, once the request was written: the socket closed, Yui's own time limit, "Timed out.", any untyped error | **unknown** | "could not be confirmed, check the device"; saved state unchanged; recorded as unknown, not as failed |
 
-An unknown command may have been carried out, so Yui does not send it again by itself. One exception: an automation whose condition still holds may repeat a command that sets a state (on, off, temperature), because repeating it changes nothing. It does not repeat a press or an infrared signal, which could undo the first one, until the condition is met anew. A lost read is `unavailable`. The Remo client resends a signal after any failure today; it will do so only when the vendor answered that the signal does not exist.
+An unknown command may have been carried out, so Yui does not send it again by itself. One exception: an automation whose condition still holds may repeat a command that sets a state (on, off, temperature), because repeating it changes nothing. It does not repeat a press or an infrared signal, which could undo the first one, until the condition is met anew. A lost read is `unavailable`. The Remo client resends a signal only when the vendor answered that the signal does not exist.
 
 ## Switch and migration (hosted, one release)
-The home key's item name becomes part of the stored row and of the copy's `item` field; a copy or row that names another item than the current one is refused, except in step 3 itself.
+The home key's item name is part of the stored row and of the copy's `item` field. Until step 5, `yui-home` is still accepted in both, so that the old row can be opened and replaced; any other name is refused.
 
 1. The new version reads both forms. It seals nothing until told: `YUI_SEAL_VENDOR_KEYS` names one home id for the trial (the Owner's), then `all`. At start, before requests are answered, it seals the named homes, each in one transaction. A home whose keys are sealed never goes back.
 2. Check on the live service: a poll, one control, one scene, one automation, Alexa, the Owner's LAN devices.
-3. In a start with `YUI_ROTATE_HOME_KEY=1`, while the stored row still names `yui-home` and no old form is left (otherwise the start logs how many are left and goes on with the current key): make a new home key, wrapped under the **new** module item `wrapkey yui-backup` (Sakura makes it and its grants), store it in one transaction with the re-encryption of `apple_login_tokens` (they exist until 2027-01-02), clear the freed pages (`VACUUM`, WAL checkpoint), push the backup and read it back. A test restore from it must open a home and must hold vendor keys only as sealed blobs. `rotateHomeKey` must skip format 2 homes: today it decrypts every home and rolls back on the first sealed one. A crash after the transaction is covered by the hourly push; step 4 waits for the read-back.
+3. In a start with `YUI_ROTATE_HOME_KEY=1`, while the stored row still names `yui-home` and no old form is left (otherwise the start logs how many are left and goes on with the current key): make a new home key, wrapped under the **new** module item `wrapkey yui-backup` (Sakura makes it and its grants), store it in one transaction with the re-encryption of `apple_login_tokens` (they exist until 2027-01-02), clear the freed pages (`VACUUM`, WAL checkpoint), push the backup and read it back. A test restore from it must open a home and must hold vendor keys only as sealed blobs. `rotateHomeKey` skips format 2 homes. A crash after the transaction is covered by the hourly push; step 4 waits for the read-back.
 4. Yui's `wrap` and `unwrap` grants on `yui-home` are revoked. A new home key alone would not be enough: every older copy and database file carries its own wrapped key, so whoever may unwrap `yui-home` could still open them (Miranda, 2026-12-30). Sakura retires the item once no copy depends on it.
-5. Remove the code that reads the old form in the next release.
+5. Next release: remove the code that seals old forms and accepts `yui-home`, and `YUI_SEAL_VENDOR_KEYS` with it (hosted then always seals). Self-hosted keeps its form.
 
 Going back to the previous version is possible until step 1 has sealed a home. After that the way back is a fix in the new version, so `all` is set only after the trial home has passed step 2.
 
-## Tests this design needs
+## Tests (`vendor-keys.test.ts`, `automation-priority-runner.test.mjs`)
 - A command cut after the request was written (socket closed, Yui's time limit, "Timed out.", untyped error) is recorded as unknown, and a held automation does not repeat a press or an infrared signal. Cut before writing: not sent.
 - Only `bad_blob` asks for the key again.
 - One tick sends one poll batch for a home with all three vendors; a sync repeats only the reads that timed out.

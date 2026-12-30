@@ -7,7 +7,7 @@ export const ON_METRIC = "on";
 export const ANALYSIS_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 
 export type AnalysisSource = "tick" | "control" | "scene" | "alexa" | "manual";
-export type AnalysisOutcome = "sent" | "failed" | "skipped" | "left";
+export type AnalysisOutcome = "sent" | "failed" | "unknown" | "skipped" | "left";
 export type AnalysisUnit = "celsius" | "percent" | "lux" | "on";
 export type HeldSkipReason = "already_applied" | "unreadable";
 

@@ -16,6 +16,7 @@ import {
 import { userIdForAlexaAccess } from "./alexa-oauth";
 import { executeDevice, executeScene } from "./execute";
 import { loadHome, loadHomeRecord, saveDeviceReadings } from "./home-db";
+import { lanVaults } from "./vendor-keys";
 import { homeBelongsToLanOwner } from "./lan-owner";
 import { tuyaLanReadDevice, tuyaLanTargetOf } from "@/lib/home/tuya-lan";
 import { fireDeviceOnServer, fireSceneOnServer } from "./runner";
@@ -73,7 +74,7 @@ export async function handleAlexaEvent(event: AlexaEvent) {
 
   if (intent.type === "report") {
     // Tuya LAN relay reaches operator LAN RFC1918:6668; only the LAN owner's home may read through it (SEC-252).
-    const lan = homeBelongsToLanOwner((await loadHomeRecord(homeId))?.ownerUserId ?? "") ? tuyaLanTargetOf(device, snap.credentials.tuyaLocal) : undefined;
+    const lan = homeBelongsToLanOwner((await loadHomeRecord(homeId))?.ownerUserId ?? "") ? tuyaLanTargetOf(device, snap.credentials.tuyaLocal, lanVaults(homeId)) : undefined;
     if (lan) {
       try {
         const actual = await tuyaLanReadDevice(lan, device);

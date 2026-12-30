@@ -342,6 +342,7 @@
   "analysis.showMore": "Näytä lisää ({count} jäljellä)",
   "analysis.outcomeSent": "Lähetetty",
   "analysis.outcomeFailed": "Epäonnistui",
+  "analysis.outcomeUnknown": "Ei vahvistettu",
   "analysis.outcomeSkipped": "Ohitettu",
   "analysis.outcomeCleared": "Ehto poistui",
   "analysis.skipConsecutive": "Peräkkäinen suoritus ohitettiin",

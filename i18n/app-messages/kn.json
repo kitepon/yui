@@ -342,6 +342,7 @@
   "analysis.showMore": "ಇನ್ನಷ್ಟು ತೋರಿಸಿ ({count} ಉಳಿದಿವೆ)",
   "analysis.outcomeSent": "ಕಳುಹಿಸಲಾಗಿದೆ",
   "analysis.outcomeFailed": "ವಿಫಲವಾಗಿದೆ",
+  "analysis.outcomeUnknown": "ದೃಢೀಕರಿಸಲಾಗಿಲ್ಲ",
   "analysis.outcomeSkipped": "ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ",
   "analysis.outcomeCleared": "ಷರತ್ತು ತೆರವುಗೊಂಡಿದೆ",
   "analysis.skipConsecutive": "ಸತತ ಚಾಲನೆಯನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ",

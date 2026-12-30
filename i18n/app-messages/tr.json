@@ -342,6 +342,7 @@
   "analysis.showMore": "Daha fazla göster ({count} kaldı)",
   "analysis.outcomeSent": "Gönderildi",
   "analysis.outcomeFailed": "Başarısız",
+  "analysis.outcomeUnknown": "Doğrulanmadı",
   "analysis.outcomeSkipped": "Atlandı",
   "analysis.outcomeCleared": "Koşul kalktı",
   "analysis.skipConsecutive": "Ardışık çalıştırma atlandı",

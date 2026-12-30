@@ -342,6 +342,7 @@
   "analysis.showMore": "Tunjukkan lagi (baki {count})",
   "analysis.outcomeSent": "Dihantar",
   "analysis.outcomeFailed": "Gagal",
+  "analysis.outcomeUnknown": "Tidak disahkan",
   "analysis.outcomeSkipped": "Dilangkau",
   "analysis.outcomeCleared": "Syarat tamat",
   "analysis.skipConsecutive": "Jalanan berturut-turut dilangkau",

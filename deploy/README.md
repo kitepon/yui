@@ -31,6 +31,7 @@ DockerfileとCIは22.23.4を使う。[2026年10月のNode.js保安更新](https:
 | `YUI_BACKUP_URL` / `YUI_BACKUP_SECRET` | 任意 | 家データを外部へ定期退避する場合（`YUI_AUTH_SOCK` がある公式の配備では使わない。認証モジュールの項目 `yui-backup` が宛先と鍵を持ち、op `http` で送る） |
 | `YUI_OPS_BACKUP_SECRET` | 任意 | `/api/ops/backup` で予備を手で押す・戻すための合言葉。無い間、この口は 401 を返す |
 | `YUI_RESTORE_BACKUP` | 公式 hosted 版で一度だけ | データベースを失った後、`1` を付けて一度起こすと予備から戻す（下の「予備の復旧」） |
+| `YUI_SEAL_VENDOR_KEYS` | 公式 hosted 版だけ | 起動時に、家電サービスの鍵を認証モジュールだけが開ける形へ替える家。家の ID 1つ（試す時）か `all`。替えた家は元に戻らない（[docs/vendor-key-contract.md](../docs/vendor-key-contract.md)） |
 | `YUI_AUTH_SOCK` / `YUI_AUTH_CALLER_DIR` | 任意 | BellTeam の認証仲介が家の鍵を解く場合だけ。ソケットの場所と、そのフォルダ（[docs/home-key-contract.md](../docs/home-key-contract.md)） |
 | `BETTER_AUTH_URL` | 必須 | 外から見た公開 URL（例 `https://yui.example.com`） |
 | `YUI_LAN_OWNER` | LAN 直結を使うなら必須 | この結の持ち主のメール。**この人だけ**が LAN 直結を使える |

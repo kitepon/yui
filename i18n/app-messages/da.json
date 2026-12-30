@@ -342,6 +342,7 @@
   "analysis.showMore": "Vis flere ({count} tilbage)",
   "analysis.outcomeSent": "Sendt",
   "analysis.outcomeFailed": "Mislykkedes",
+  "analysis.outcomeUnknown": "Ikke bekræftet",
   "analysis.outcomeSkipped": "Sprunget over",
   "analysis.outcomeCleared": "Betingelse ophævet",
   "analysis.skipConsecutive": "Sprang efterfølgende kørsel over",

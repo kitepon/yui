@@ -342,6 +342,7 @@
   "analysis.showMore": "Hiển thị thêm (còn {count})",
   "analysis.outcomeSent": "Đã gửi",
   "analysis.outcomeFailed": "Thất bại",
+  "analysis.outcomeUnknown": "Chưa xác nhận",
   "analysis.outcomeSkipped": "Đã bỏ qua",
   "analysis.outcomeCleared": "Đã hết điều kiện",
   "analysis.skipConsecutive": "Đã bỏ qua lần chạy liên tiếp",

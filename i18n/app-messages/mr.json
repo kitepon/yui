@@ -342,6 +342,7 @@
   "analysis.showMore": "अधिक दाखवा ({count} शिल्लक)",
   "analysis.outcomeSent": "पाठवले",
   "analysis.outcomeFailed": "अयशस्वी",
+  "analysis.outcomeUnknown": "पुष्टी झाली नाही",
   "analysis.outcomeSkipped": "वगळले",
   "analysis.outcomeCleared": "अट दूर झाली",
   "analysis.skipConsecutive": "सलग चालणे वगळले",

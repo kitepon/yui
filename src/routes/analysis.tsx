@@ -45,6 +45,7 @@ const PREFERRED = ["室温", "外気温", "湿度", "水温"];
 const OUTCOME_KEY: Record<string, string> = {
   sent: "analysis.outcomeSent",
   failed: "analysis.outcomeFailed",
+  unknown: "analysis.outcomeUnknown",
   skipped: "analysis.outcomeSkipped",
   left: "analysis.outcomeCleared",
 };
@@ -349,7 +350,7 @@ export function AnalysisPage() {
     : rightExtent;
   const overlayEvents = (data?.events ?? []).filter((ev) => {
     if (!ev.automationId || !autoIds.includes(ev.automationId)) return false;
-    if (ev.outcome !== "sent" && ev.outcome !== "failed") return false;
+    if (ev.outcome !== "sent" && ev.outcome !== "failed" && ev.outcome !== "unknown") return false;
     const t = Date.parse(ev.ts);
     return t >= xDomain[0] && t <= xDomain[1];
   });
