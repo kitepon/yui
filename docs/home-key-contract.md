@@ -2,6 +2,8 @@
 
 Scope: the key that encrypts the device credentials of every home (`homes.credentials_enc`) and the stored Apple login refresh tokens (`apple_login_tokens.refresh_token_enc`). Owner rule 2026-11-28: no key leaves the BellTeam authentication module; the module uses keys itself. Self-hosted Yui is unchanged: with `YUI_AUTH_SOCK` unset the key is `HOME_SECRETS_KEY` from the environment.
 
+Planned: vendor keys leave this key ([vendor-key-contract.md](vendor-key-contract.md)); it then encrypts only the backup copy.
+
 ## Connections
 | Connection | Direction | Contract |
 |---|---|---|
