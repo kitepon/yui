@@ -24,6 +24,8 @@ struct MainTabs: View {
                             Label(sections[index].title, systemImage: sections[index].symbol)
                                 .foregroundStyle(selection == index ? YuiTheme.accent : YuiTheme.fg)
                                 .padding(.vertical, 5)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)

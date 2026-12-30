@@ -146,7 +146,7 @@ export async function ensureHome(ownerUserId: string): Promise<{ id: string; sna
   const imported = await maybeImportLegacy(ownerUserId);
   if (imported) return imported;
 
-  const snap = { ...emptySnapshot(), pairPin: newPin(), devices: [], automations: [] };
+  const snap = { ...emptySnapshot(), pairPin: newPin() };
   const id = randomUUID();
   persistRow(id, ownerUserId, snap);
   return { id, snap };

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
 
@@ -37,9 +38,10 @@ const hooks = registerHooks({ resolve(specifier, context, next) {
   if (url) return { url: mocks.has(url) ? fixture : url, shortCircuit: true };
   return next(specifier, context);
 } });
+const { DEMO_CLIMATE } = await import("../src/lib/home/demo.ts");
 const { emptySnapshot } = await import("../src/lib/home/snapshot.ts");
 const { encryptJson } = await import("../src/lib/server/home-secrets.ts");
-const { loadHomeRecord, saveHome, saveDeviceState, saveDeviceReadings, replaceHome } = await import("../src/lib/server/home-db.ts");
+const { loadHome, loadHomeRecord, saveHome, saveDeviceState, saveDeviceReadings, replaceHome } = await import("../src/lib/server/home-db.ts");
 const { executeDevice } = await import("../src/lib/server/execute.ts");
 hooks.deregister();
 
@@ -54,6 +56,26 @@ function seed() {
   return snap;
 }
 const flush = () => new Promise(resolve => setImmediate(resolve));
+
+test("新しい家と、見本の値が残る家は、測っていない室温を返さない", async () => {
+  const unread = { temperature: null, humidity: null, lux: null };
+  db.exec("DELETE FROM homes");
+  const { id, snap } = await loadHome("new-owner");
+  assert.deepEqual(snap.devices, []);
+  assert.deepEqual(snap.climate, unread);
+
+  const setClimate = db.prepare("UPDATE homes SET body_json = json_set(body_json, '$.climate', json(?)), updated_at = 'old'");
+  const migration = readFileSync(new URL("../migrations/sqlite/0016_clear_demo_climate.sql", import.meta.url), "utf8");
+  setClimate.run(JSON.stringify(DEMO_CLIMATE));
+  db.exec(migration);
+  assert.deepEqual((await loadHomeRecord(id)).snap.climate, unread);
+  assert.notEqual(db.prepare("SELECT updated_at FROM homes").get().updated_at, "old");
+
+  const real = { ...DEMO_CLIMATE, temperature: 21.3 };
+  setClimate.run(JSON.stringify(real));
+  db.exec(migration);
+  assert.deepEqual((await loadHomeRecord(id)).snap.climate, real);
+});
 
 test("登録0台の家へスキャン結果を全部保存し、再登録で重複させない", async () => {
   seed();

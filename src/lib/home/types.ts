@@ -97,7 +97,8 @@ export interface Climate {
   temperature: number | null;
   humidity: number | null;
   lux: number | null;
-  label: string;
+  /** 値の出どころ。まだ読んでいない家には無く、アプリは自分の文を出す。 */
+  label?: string;
 }
 
 export interface Scene {

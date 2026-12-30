@@ -1,4 +1,4 @@
-import { DEMO_CLIMATE, DEMO_DEVICES, SCENES } from "./demo";
+import { SCENES } from "./demo";
 import {
   DEFAULT_ROOMS,
   EMPTY_CREDENTIALS,
@@ -59,8 +59,8 @@ export function emptyConnectors(): Record<Brand, ConnectorStatus> {
 export function emptySnapshot(): HomeSnapshot {
   return {
     credentials: { ...EMPTY_CREDENTIALS },
-    devices: DEMO_DEVICES,
-    climate: DEMO_CLIMATE,
+    devices: [],
+    climate: { temperature: null, humidity: null, lux: null },
     connectors: emptyConnectors(),
     rooms: [...DEFAULT_ROOMS],
     overrides: {},
