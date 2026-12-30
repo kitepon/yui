@@ -9,7 +9,7 @@ Owner's choice, 2026-12-30: on hosted Yui a user's vendor keys are opened and us
 | Connection | Direction | Contract |
 |---|---|---|
 | App, browser | in | a key is typed once (`POST /api/home`, `credentials` or `push`); it is never sent back, only a "saved" flag |
-| Authentication module, socket `/auth/yuihome.sock` | out | op `vendor` (typed actions), hosted only. The existing `yui-home` wrap stays for the backup copy ([home-key-contract.md](home-key-contract.md)) |
+| Authentication module, socket `/auth/yuihome.sock` | out | op `vendor` (typed actions), hosted only. Plus `wrap`/`unwrap` of the home key, which then encrypts only the backup copy ([home-key-contract.md](home-key-contract.md)): item `yui-home` until step 4 of the switch, a new item afterwards |
 | SwitchBot, Nature Remo, Tuya cloud | out, self-hosted only | in-process calls with the user's key |
 | LAN relay `yuihome-tuya-lan` | out | finished frames only, as today; LAN owner's home only |
 | SQLite `homes.credentials_enc` | in/out | see "Stored form" |
@@ -66,14 +66,17 @@ flowchart LR
 | scene, automation | the failed device is recorded, the others go on, as today | next tick or tap; a time trigger that passed is not repeated |
 | runner sensor read | last values stay, and conditions are judged on them, as today when a vendor is down | next tick |
 | sync | the card shows the error, devices stay | the user syncs again |
-| server start | needs `yui-home` for the backup copy, as today | Docker restarts it until the module is up |
+| server start | needs the home key for the backup copy, as today | Docker restarts it until the module is up |
 
 A command whose answer did not arrive in time may have been carried out. The message says that it could not be confirmed, and Yui does not send it again. The Remo client resends a signal after any failure today; it will do so only when the vendor answered that the signal does not exist.
 
 ## Switch and migration (hosted, one release)
+The home key's item name becomes part of the stored row and of the copy's `item` field; a copy or row that names another item than the current one is refused, except in step 3 itself.
+
 1. The new version reads both forms. It seals nothing until told: `YUI_SEAL_VENDOR_KEYS` names one home id for the trial (the Owner's), then `all`. At start, before requests are answered, it seals the named homes, each in one transaction. A home whose keys are sealed never goes back.
 2. Check on the live service: a poll, one control, one scene, one automation, Alexa, the Owner's LAN devices.
-3. When no old form is left: replace the home key (`YUI_ROTATE_HOME_KEY` learns to rotate again) and push the backup. Any older copy of the old form can then no longer be opened by Yui. `VACUUM` and a WAL checkpoint clear the freed pages.
-4. Remove the code that reads the old form in the next release.
+3. When no old form is left: make a new home key, wrapped under a **new** module item (Sakura makes it and its grants), store it, clear the freed pages (`VACUUM`, WAL checkpoint), push the backup and read it back. A test restore from it must open a home and must hold vendor keys only as sealed blobs.
+4. Yui's `wrap` and `unwrap` grants on `yui-home` are revoked. A new home key alone would not be enough: every older copy and database file carries its own wrapped key, so whoever may unwrap `yui-home` could still open them (Miranda, 2026-12-30). Sakura retires the item once no copy depends on it.
+5. Remove the code that reads the old form in the next release.
 
 Going back to the previous version is possible until step 1 has sealed a home. After that the way back is a fix in the new version, so `all` is set only after the trial home has passed step 2.
