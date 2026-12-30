@@ -220,7 +220,8 @@ function blePost(socketPath: string, body: string): Promise<{ status: number; te
       res.on("data", (chunk) => chunks.push(chunk));
       res.on("end", () => resolve({ status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString("utf8") }));
     });
-    req.setTimeout(25000, () => req.destroy(new Error("SwitchBot 直結が応答しません（timeout）")));
+    // Longer than the bridge's own limits (40 s to reach the Bot, 5 s twice for its answers).
+    req.setTimeout(55000, () => req.destroy(new Error("SwitchBot 直結が応答しません（timeout）")));
     req.on("error", reject);
     req.end(body);
   });

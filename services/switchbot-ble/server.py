@@ -9,6 +9,7 @@ import json
 import os
 import re
 import threading
+import time
 from collections.abc import Coroutine
 import socketserver
 from http.server import BaseHTTPRequestHandler
@@ -16,6 +17,10 @@ from typing import Any, TypeVar
 
 WRITE_CHAR = "cba20002-224d-11e6-9fb8-0002a5d5c51b"
 READ_CHAR = "cba20003-224d-11e6-9fb8-0002a5d5c51b"
+# Everything before the Bot moves: waiting for the press before it, scan and connection. A Bot was measured at 15.5 s for the scan and
+# 13 s for the connection, so they share one limit. Yui waits 55 s (switchbot.ts), longer than this and the two answers.
+REACH_SECONDS = 40
+ANSWER_SECONDS = 5
 PRESS = bytes.fromhex("570100")
 MAC_RE = re.compile(r"[^0-9A-Fa-f]")
 
@@ -78,31 +83,34 @@ class BleLoop:
             self.loop.close()
 
 
-async def press(mac: str) -> None:
+async def press(mac: str, reach: float) -> None:
     from bleak import BleakClient, BleakScanner
 
     address = normalize_mac(mac)
-    # Phase-3 §9(3)/F22: bound total BLE press <= 22s so Node's 25s HTTP timeout
-    # never aborts early and causes a user retry to double-press the Bot.
-    device = await BleakScanner.find_device_by_address(address, timeout=10)
+    loop = asyncio.get_running_loop()
+    end = loop.time() + reach
+    adapter = await asyncio.wait_for(free_adapter(), timeout=3)
+    device = await BleakScanner.find_device_by_address(address, timeout=reach / 2, adapter=adapter)
     if device is None:
         raise RuntimeError(f"{address} が見つかりません。ボットがサーバーの近くにあるか確認してください")
-    client = BleakClient(device, timeout=8)
-    await client.connect()
+    client = BleakClient(device, timeout=end - loop.time(), adapter=adapter)
+    try:
+        await client.connect()
+    except TimeoutError as exc:
+        raise RuntimeError("ボットは見つかりましたが、時間内につながりませんでした") from exc
     result: bytes | None = None
     written = False
     try:
-        loop = asyncio.get_running_loop()
         done: asyncio.Future[bytes] = loop.create_future()
 
         def on_notify(_sender: object, data: bytearray) -> None:
             if not done.done():
                 done.set_result(bytes(data))
 
-        await client.start_notify(READ_CHAR, on_notify)
+        await asyncio.wait_for(client.start_notify(READ_CHAR, on_notify), timeout=ANSWER_SECONDS)
         written = True
         await client.write_gatt_char(WRITE_CHAR, PRESS, response=False)
-        result = await asyncio.wait_for(asyncio.shield(done), timeout=5)
+        result = await asyncio.wait_for(asyncio.shield(done), timeout=ANSWER_SECONDS)
     except BaseException as exc:
         if written:
             raise Unconfirmed("ボットが応答しませんでした") from exc
@@ -125,12 +133,17 @@ press_lock = threading.Lock()
 def run_press(mac: str) -> None:
     if ble_loop is None:
         raise RuntimeError("BLE ループが未起動です")
-    with press_lock:
-        ble_loop.run(asyncio.wait_for(press(mac), timeout=22))
+    end = time.monotonic() + REACH_SECONDS
+    if not press_lock.acquire(timeout=REACH_SECONDS / 2):
+        raise RuntimeError("ほかのボットを押している途中です。少し待ってからもう一度お試しください")
+    try:
+        ble_loop.run(press(mac, end - time.monotonic()))
+    finally:
+        press_lock.release()
 
 
-async def check_bluez() -> None:
-    """A new call on its own connection: bleak answers from its cache even after bluetoothd has died."""
+async def free_adapter() -> str:
+    """The powered adapter to press with, such as "hci1". Asks BlueZ on its own connection: bleak answers from its cache even after bluetoothd has died."""
     from dbus_fast import BusType, Message, MessageFlag, MessageType
     from dbus_fast.aio import MessageBus
 
@@ -148,9 +161,12 @@ async def check_bluez() -> None:
         )
         if reply is None or reply.message_type is not MessageType.METHOD_RETURN:
             raise RuntimeError(f"BlueZ が答えません（{reply.error_name if reply else 'no reply'}）")
-        adapters = [i["org.bluez.Adapter1"] for i in reply.body[0].values() if "org.bluez.Adapter1" in i]
-        if not any(a["Powered"].value for a in adapters if "Powered" in a):
+        adapters = {path: i["org.bluez.Adapter1"] for path, i in reply.body[0].items() if "org.bluez.Adapter1" in i}
+        powered = sorted(path for path, a in adapters.items() if a["Powered"].value)
+        if not powered:
             raise RuntimeError("電源の入った Bluetooth アダプタがありません")
+        # One that another program keeps scanning on (the Odelic bridge) takes several times longer to connect.
+        return min(powered, key=lambda path: adapters[path]["Discovering"].value).rsplit("/", 1)[-1]
     finally:
         # Connections are limited per uid, so none may be left open.
         with contextlib.suppress(Exception):
@@ -158,10 +174,10 @@ async def check_bluez() -> None:
 
 
 def run_health() -> None:
-    """Does not take press_lock: a press may hold it for 22 s."""
+    """Does not take press_lock: a press may hold it for 45 s."""
     if ble_loop is None:
         raise RuntimeError("BLE ループが未起動です")
-    ble_loop.run(asyncio.wait_for(check_bluez(), timeout=3))
+    ble_loop.run(asyncio.wait_for(free_adapter(), timeout=3))
 
 
 MAX_PRESS_BODY_BYTES = 4096

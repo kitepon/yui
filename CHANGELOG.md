@@ -4,6 +4,7 @@
 
 - Smart Life の機器2台以上をクラウドからまとめて読む処理が、署名の誤りでいつも失敗し、1台ずつ読み直していたのを直した。
 - SwitchBot のボットを Bluetooth で押せなくなっていたのを直した。2026-12-03 の権限の変更（SEC-140）から、ホストの D-Bus に断られていた。中継はホストの nobody として動き、ネットワークを持たない（[docs/switchbot-ble-contract.md](docs/switchbot-ble-contract.md)）。
+- ボットを探す時間とつなぐ時間の制限が短すぎて（2026-12-18 から 10 秒と 8 秒）、届くボットでも途中で打ち切っていたのを直した。ほかのプログラムが使っていない Bluetooth アダプタを選んで押す。
 - 配備の確認は、中継が Bluetooth のアダプタまで届く時だけ通る。以前は届かなくても通っていた。
 - ボットへ渡したが返事が無かった操作は、失敗ではなく「届いたか不明」と記録する。
 - 公式版で、SwitchBot・Nature Remo・Smart Life の鍵を、認証モジュールだけが開けて使う形にできるようにした。結が持つのは封をした塊だけになる。替える家は `YUI_SEAL_VENDOR_KEYS` で選ぶ（[docs/vendor-key-contract.md](docs/vendor-key-contract.md)）。self-hosted 版の保存の形は変わらない。
