@@ -34,8 +34,6 @@ function ask(sock: string, request: Record<string, unknown>, timeoutMs = 20000):
 
 /** The item the home key is wrapped under. The key then opens only the backup copy: hosted vendor keys are sealed by the module itself. */
 export const HOME_KEY_NAME = "yui-backup";
-/** The item before it. Read only until the home key is replaced (docs/vendor-key-contract.md, step 3). */
-export const RETIRED_HOME_KEY_NAME = "yui-home";
 
 export type VendorReply = { outcome: string; code?: string; result?: unknown; resealed?: string };
 
