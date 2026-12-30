@@ -14,7 +14,7 @@ public sealed class SettingsPage : ContentPage
 		("natureToken", $"Nature Remo {AppStrings.T("settings.accessToken")}"), ("switchbotToken", $"SwitchBot {AppStrings.T("settings.token")}"), ("switchbotSecret", $"SwitchBot {AppStrings.T("settings.secret")}"),
 		("tuyaAccessId", "Smart Life Access ID"), ("tuyaSecret", "Smart Life Secret"), ("tuyaUid", "Smart Life UID"),
 	];
-	private static (string Id, string Label)[] Regions => [("auto", AppStrings.T("common.auto")), ("us", "America"), ("eu", "Europe"), ("jp", "Japan"), ("we", "Western Europe"), ("in", "India"), ("cn", "China")];
+	private static (string Id, string Label)[] Regions => [("auto", AppStrings.T("common.auto")), ("us", "America"), ("eu", "Europe"), ("we", "Western Europe"), ("in", "India"), ("cn", "China")];
 
 	private readonly Dictionary<string, Entry> entries = [];
 	private readonly Dictionary<string, Label> saved = [];

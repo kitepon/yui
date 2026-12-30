@@ -7,8 +7,10 @@ import {
   encryptJson,
   mergeIncomingCredentials,
   normalizeCredentials,
+  packCredentials,
   publicCredentials,
   secretsKeyFromEnv,
+  unpackCredentials,
 } from "./home-secrets.ts";
 
 const empty = publicCredentials();
@@ -31,8 +33,18 @@ test("empty incoming credentials do not wipe stored tokens", () => {
 });
 
 test("a screen that never touched the keys does not overwrite the stored Smart Life region", () => {
-  const next = mergeIncomingCredentials({ ...empty, tuyaRegion: "jp" }, { ...EMPTY_CREDENTIALS });
-  assert.equal(next.tuyaRegion, "jp");
+  const next = mergeIncomingCredentials({ ...empty, tuyaRegion: "eu" }, { ...EMPTY_CREDENTIALS });
+  assert.equal(next.tuyaRegion, "eu");
+});
+
+test("the region Japan, which does not exist, is taken as auto and never replaces a region that works", () => {
+  const region = (stored: string, incoming: string) => mergeIncomingCredentials({ ...empty, tuyaRegion: stored }, { tuyaRegion: incoming }).tuyaRegion;
+  assert.deepEqual([region("", "jp"), region("jp", ""), region("us", "jp"), region("jp", "eu")], ["auto", "auto", "us", "eu"]);
+  process.env.HOME_SECRETS_KEY = "ab".repeat(32);
+  for (const sealed of [undefined, { saved: [] }]) {
+    assert.equal(unpackCredentials(packCredentials({ ...empty, tuyaRegion: "jp", sealed })).tuyaRegion, "auto");
+  }
+  delete process.env.HOME_SECRETS_KEY;
 });
 
 test("public credentials are empty and flags mark saved secrets", () => {

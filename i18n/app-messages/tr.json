@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "E-posta ile bir geliştirici hesabı kaydedin ve oturum açın (Smart Life uygulamasından ayrıdır)",
   "help.tuyaSec2": "2. Bulut projesi",
   "help.tuyaStep2a": "Geliştirme Yöntemi'ni Smart Home olarak ayarlayın",
-  "help.tuyaStep2b": "Veri Merkezi'ni uygulama bölgenizle eşleştirin (Japan hesapları için önce Western America, ardından Central Europe veya Japan deneyin)",
+  "help.tuyaStep2b": "Veri Merkezi'ni uygulama bölgenizle eşleştirin (Japan hesapları için önce Western America, ardından Central Europe deneyin)",
   "help.tuyaStep2c": "Oluşturduktan sonra API izinlerinde Smart Home Basic Service hizmetine yetki verin",
   "help.tuyaSec3": "3. Access ID ve gizli anahtar",
   "help.tuyaStep3a": "Projenizde Genel Bakış bölümünü açın",

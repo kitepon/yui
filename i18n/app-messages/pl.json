@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "Zarejestruj konto dewelopera za pomocą adresu e-mail i zaloguj się (oddzielnie od aplikacji Smart Life)",
   "help.tuyaSec2": "2. Projekt chmurowy",
   "help.tuyaStep2a": "Ustaw metodę tworzenia na Smart Home",
-  "help.tuyaStep2b": "Dopasuj centrum danych do regionu aplikacji (dla kont z Japonii wypróbuj Western America, a następnie Central Europe lub Japan)",
+  "help.tuyaStep2b": "Dopasuj centrum danych do regionu aplikacji (dla kont z Japonii wypróbuj Western America, a następnie Central Europe)",
   "help.tuyaStep2c": "Po utworzeniu autoryzuj Smart Home Basic Service w uprawnieniach API",
   "help.tuyaSec3": "3. Access ID i klucz tajny",
   "help.tuyaStep3a": "Otwórz przegląd w swoim projekcie",

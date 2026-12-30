@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "使用电子邮箱注册开发者账户并登录（与 Smart Life 应用账户独立）",
   "help.tuyaSec2": "2. 云项目",
   "help.tuyaStep2a": "将开发方式设为 Smart Home",
-  "help.tuyaStep2b": "将数据中心与您的应用区域匹配（Japan 账户建议先试 Western America，再试 Central Europe 或 Japan）",
+  "help.tuyaStep2b": "将数据中心与您的应用区域匹配（Japan 账户建议先试 Western America，再试 Central Europe）",
   "help.tuyaStep2c": "创建完成后，在 API 权限中授权 Smart Home Basic Service",
   "help.tuyaSec3": "3. Access ID 与密钥",
   "help.tuyaStep3a": "打开您项目中的概览页面",

@@ -43,7 +43,7 @@ flowchart LR
 | hosted | JSON `{"format":2,"saved":["<field name>"],"switchbot","remo","tuya","tuyaRegion","tuyaLocal":{"<deviceId>":{"sealed","dps"}}}`. `saved` names the fields that are filled (for the "saved" flags), never a value. Every key is a module blob bound to `homes.id` and its kind |
 
 - Same column, so deletion, joining entries, claims and the backup copy cover it with no further code. `homes.id` survives all of them; the owner id does not, so it is not used in the aad.
-- The Tuya user id is an account identifier of a person. It is sealed inside `tuya`, not stored in the clear. The region and the DP map are not personal and stay readable.
+- The Tuya user id is an account identifier of a person. It is sealed inside `tuya`, not stored in the clear. The region and the DP map are not personal and stay readable. The regions are `TUYA_REGIONS`; `jp`, which apps up to 1.1 offer, does not exist: stored it reads as `auto`, and sent it never replaces a stored region.
 - Local keys are kept only for the LAN owner's home. Every other home stores none, because it cannot use them.
 - When the module answers with `resealed` (its key was rotated), Yui replaces that blob only if the stored one is still the one it sent.
 - Order of a module key rotation (a pass over every blob is not built; blobs in use renew themselves, so build it when Rai plans a rotation): new key added, Yui reseals every blob (`reseal`), pushes the backup and reads it back, and only then tells Rai that the old key may go. Until then the copy may still hold blobs of the old key.

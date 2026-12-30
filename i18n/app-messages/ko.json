@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "이메일로 개발자 계정을 등록하고 로그인(Smart Life 앱과 별도)",
   "help.tuyaSec2": "2. 클라우드 프로젝트",
   "help.tuyaStep2a": "개발 방식을 Smart Home으로 설정",
-  "help.tuyaStep2b": "데이터 센터를 앱 지역과 일치시킴(Japan 계정은 Western America 먼저, 다음으로 Central Europe 또는 Japan 시도)",
+  "help.tuyaStep2b": "데이터 센터를 앱 지역과 일치시킴(Japan 계정은 Western America 먼저, 다음으로 Central Europe 시도)",
   "help.tuyaStep2c": "생성 후 API 권한에서 Smart Home Basic Service 승인",
   "help.tuyaSec3": "3. Access ID 및 시크릿",
   "help.tuyaStep3a": "프로젝트에서 개요 열기",

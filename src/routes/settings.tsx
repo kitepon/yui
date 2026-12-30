@@ -416,7 +416,6 @@ export function SettingsPage() {
               <option value="auto">{t("common.auto")}</option>
               <option value="us">America</option>
               <option value="eu">Europe</option>
-              <option value="jp">Japan</option>
               <option value="we">Western Europe</option>
               <option value="in">India</option>
               <option value="cn">China</option>

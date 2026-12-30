@@ -12,7 +12,7 @@ import { newCredentials, saveSyncedTuya, saveTypedKeys, vendorPort } from "./ven
 type Db = ReturnType<typeof testDb>;
 const g = globalThis as { __yuiSqlite__?: Db };
 const KEY = "ab".repeat(32);
-const KEYS = { ...EMPTY_CREDENTIALS, natureToken: "remo-secret", tuyaAccessId: "tuya-id", tuyaSecret: "tuya-secret", tuyaUid: "tuya-uid", tuyaRegion: "jp" };
+const KEYS = { ...EMPTY_CREDENTIALS, natureToken: "remo-secret", tuyaAccessId: "tuya-id", tuyaSecret: "tuya-secret", tuyaUid: "tuya-uid", tuyaRegion: "we" };
 let mod: Awaited<ReturnType<typeof fakeAuthModule>>;
 let db: Db;
 
@@ -40,7 +40,7 @@ afterEach(() => {
 
 test("a new hosted home is sealed from the start; no typed key is left readable", async () => {
   for (const c of [load("h1"), load("h2")]) {
-    assert.deepEqual([c.natureToken, c.tuyaSecret, c.tuyaUid, c.tuyaRegion], ["", "", "", "jp"]);
+    assert.deepEqual([c.natureToken, c.tuyaSecret, c.tuyaUid, c.tuyaRegion], ["", "", "", "we"]);
     assert.deepEqual([credentialFlags(c).natureToken, credentialFlags(c).tuyaUid, credentialFlags(c).switchbotToken], [true, true, false]);
     assert.equal(mod.state.vendor.open(c.sealed?.remo)?.token, "remo-secret");
   }
@@ -70,7 +70,7 @@ test("a blob that no longer opens is replaced by a complete new set only", async
 });
 
 test("a key saved during a sync or a renewal is not undone", async () => {
-  await saveSyncedTuya("h1", "jp", { d1: { sealed: "v1.k1.local", dps: { "1": "switch_1" } } });
+  await saveSyncedTuya("h1", "we", { d1: { sealed: "v1.k1.local", dps: { "1": "switch_1" } } });
   let typed = false;
   mod.state.vendor.override = (r) => {
     if (r.action !== "batch") return undefined;
@@ -112,8 +112,8 @@ test("one batch carries all vendors, each read with its own blob; a bad id does 
   mod.state.vendor.calls.length = 0;
   const answers = await vendorPort("h1", load("h1")).read("poll", [
     { action: "remo.devices", args: {} },
-    { action: "tuya.read", args: { kind: "status_batch", region: "jp", ids: ["d1"] } },
-    { action: "tuya.read", args: { kind: "status", region: "jp", id: "../x" } },
+    { action: "tuya.read", args: { kind: "status_batch", region: "we", ids: ["d1"] } },
+    { action: "tuya.read", args: { kind: "status", region: "we", id: "../x" } },
     { action: "switchbot.status", args: { id: "s1" } },
   ]);
   assert.deepEqual(answers.map((a) => (a.ok ? "ok" : a.code)), ["ok", "ok", "refused", "no_key"]);

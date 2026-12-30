@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "ইমেল দিয়ে একটি ডেভেলপার অ্যাকাউন্ট নিবন্ধন করুন এবং সাইন ইন করুন (Smart Life অ্যাপ থেকে আলাদা)",
   "help.tuyaSec2": "২. ক্লাউড প্রজেক্ট",
   "help.tuyaStep2a": "ডেভেলপমেন্ট পদ্ধতি হিসেবে Smart Home সেট করুন",
-  "help.tuyaStep2b": "আপনার অ্যাপের অঞ্চলের সাথে ডেটা সেন্টার মেলান (Japan অ্যাকাউন্টের জন্য প্রথমে Western America, তারপর Central Europe বা Japan চেষ্টা করুন)",
+  "help.tuyaStep2b": "আপনার অ্যাপের অঞ্চলের সাথে ডেটা সেন্টার মেলান (Japan অ্যাকাউন্টের জন্য প্রথমে Western America, তারপর Central Europe চেষ্টা করুন)",
   "help.tuyaStep2c": "তৈরি হওয়ার পর, API অনুমতিতে Smart Home Basic Service অনুমোদন করুন",
   "help.tuyaSec3": "৩. Access ID এবং সিক্রেট",
   "help.tuyaStep3a": "আপনার প্রজেক্টে সংক্ষিপ্ত বিবরণ খুলুন",

@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "使用電子郵件註冊開發者帳號並登入（與 Smart Life 應用程式帳號分開）",
   "help.tuyaSec2": "2. 雲端專案",
   "help.tuyaStep2a": "將開發方式設為 Smart Home",
-  "help.tuyaStep2b": "將資料中心配合您的應用程式區域（Japan 帳號建議先試 Western America，其次嘗試 Central Europe 或 Japan）",
+  "help.tuyaStep2b": "將資料中心配合您的應用程式區域（Japan 帳號建議先試 Western America，其次嘗試 Central Europe）",
   "help.tuyaStep2c": "建立完成後，於 API 權限中授權 Smart Home Basic Service",
   "help.tuyaSec3": "3. Access ID 與密鑰",
   "help.tuyaStep3a": "開啟您專案中的「概覽」",

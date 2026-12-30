@@ -584,7 +584,7 @@
   "help.tuyaStep1b": "ลงทะเบียนบัญชีนักพัฒนาด้วยอีเมลและลงชื่อเข้าใช้ (แยกต่างหากจากแอป Smart Life)",
   "help.tuyaSec2": "2. โปรเจกต์คลาวด์",
   "help.tuyaStep2a": "ตั้งค่าวิธีการพัฒนาเป็น Smart Home",
-  "help.tuyaStep2b": "เลือกศูนย์ข้อมูลให้ตรงกับภูมิภาคแอปของคุณ (สำหรับบัญชี Japan ให้ลอง Western America จากนั้น Central Europe หรือ Japan)",
+  "help.tuyaStep2b": "เลือกศูนย์ข้อมูลให้ตรงกับภูมิภาคแอปของคุณ (สำหรับบัญชี Japan ให้ลอง Western America จากนั้น Central Europe)",
   "help.tuyaStep2c": "หลังจากสร้างแล้ว ให้อนุญาต Smart Home Basic Service ในสิทธิ์ API",
   "help.tuyaSec3": "3. Access ID และรหัสลับ",
   "help.tuyaStep3a": "เปิดหน้าภาพรวมในโปรเจกต์ของคุณ",
