@@ -4,23 +4,20 @@ import { remoControl } from "../home/remo.ts";
 import { EMPTY_CREDENTIALS, type Device } from "../home/types.ts";
 import { isUnknownResult, readVendor, VendorError, type VendorAnswer, type VendorPort } from "../home/vendor-port.ts";
 import { pushBackup } from "./home-backup.ts";
-import { storedHomeKey, writeHomeKey } from "./home-key.ts";
-import { credentialFlags, decryptJson, encryptJson, initHomeSecrets, resetHomeSecretsForTests, secretsKeyFromEnv, unpackCredentials } from "./home-secrets.ts";
+import { credentialFlags, decryptJson, encryptJson, initHomeSecrets, packCredentials, resetHomeSecretsForTests, secretsKeyFromEnv, unpackCredentials } from "./home-secrets.ts";
 import { fakeAuthModule } from "./hosted/fake-auth-module.ts";
 import { addHome, addUser, testDb } from "./hosted/test-db.ts";
-import { saveSyncedTuya, saveTypedKeys, sealStoredKeys, vendorPort } from "./vendor-keys.ts";
+import { newCredentials, saveSyncedTuya, saveTypedKeys, vendorPort } from "./vendor-keys.ts";
 
 type Db = ReturnType<typeof testDb>;
 const g = globalThis as { __yuiSqlite__?: Db };
 const KEY = "ab".repeat(32);
-const LOCAL = { d1: { localKey: "0123456789abcdef", dps: { "1": "switch_1" } } };
-const KEYS = { ...EMPTY_CREDENTIALS, natureToken: "remo-secret", tuyaAccessId: "tuya-id", tuyaSecret: "tuya-secret", tuyaUid: "tuya-uid", tuyaRegion: "jp", tuyaLocal: LOCAL };
+const KEYS = { ...EMPTY_CREDENTIALS, natureToken: "remo-secret", tuyaAccessId: "tuya-id", tuyaSecret: "tuya-secret", tuyaUid: "tuya-uid", tuyaRegion: "jp" };
 let mod: Awaited<ReturnType<typeof fakeAuthModule>>;
 let db: Db;
 
 const stored = (id: string) => (db.prepare("SELECT credentials_enc c FROM homes WHERE id = ?").get(id) as { c: string }).c;
 const load = (id: string) => unpackCredentials(stored(id));
-const setKeys = (id: string, value: object) => db.prepare("UPDATE homes SET credentials_enc = ? WHERE id = ?").run(encryptJson(secretsKeyFromEnv(), value), id);
 
 beforeEach(async () => {
   mod = await fakeAuthModule();
@@ -30,53 +27,29 @@ beforeEach(async () => {
   db = g.__yuiSqlite__ = testDb();
   for (const id of ["h1", "h2"]) {
     addHome(db, `${id}-owner`, id);
-    setKeys(id, KEYS);
+    db.prepare("UPDATE homes SET credentials_enc = ? WHERE id = ?").run(packCredentials(newCredentials(EMPTY_CREDENTIALS)), id);
+    await saveTypedKeys(id, KEYS);
   }
 });
 afterEach(() => {
   mod.close();
   g.__yuiSqlite__ = undefined;
   resetHomeSecretsForTests();
-  for (const name of ["YUI_AUTH_SOCK", "HOME_SECRETS_KEY", "YUI_LAN_OWNER", "YUI_SEAL_VENDOR_KEYS"]) delete process.env[name];
+  for (const name of ["YUI_AUTH_SOCK", "HOME_SECRETS_KEY", "YUI_LAN_OWNER"]) delete process.env[name];
 });
-async function sealEverything() {
-  process.env.YUI_SEAL_VENDOR_KEYS = "all";
-  assert.deepEqual(await sealStoredKeys(), { sealed: 2, refused: 0, left: 0 });
-}
 
-test("the switch seals the named home only, then all; no key is left readable and local keys stay only with the LAN owner", async () => {
-  assert.deepEqual(await sealStoredKeys(), { sealed: 0, refused: 0, left: 0 }, "nothing is sealed until told");
-  process.env.YUI_SEAL_VENDOR_KEYS = "h1";
-  await sealStoredKeys();
-  assert.deepEqual([stored("h1").startsWith("{"), stored("h2").startsWith("{")], [true, false]);
-  process.env.YUI_SEAL_VENDOR_KEYS = "all";
-  assert.equal((await sealStoredKeys()).sealed, 1);
-  const [own, other] = [load("h1"), load("h2")];
-  for (const c of [own, other]) {
+test("a new hosted home is sealed from the start; no typed key is left readable", async () => {
+  for (const c of [load("h1"), load("h2")]) {
     assert.deepEqual([c.natureToken, c.tuyaSecret, c.tuyaUid, c.tuyaRegion], ["", "", "", "jp"]);
     assert.deepEqual([credentialFlags(c).natureToken, credentialFlags(c).tuyaUid, credentialFlags(c).switchbotToken], [true, true, false]);
+    assert.equal(mod.state.vendor.open(c.sealed?.remo)?.token, "remo-secret");
   }
-  assert.doesNotMatch(stored("h1") + stored("h2"), /remo-secret|tuya-secret|tuya-uid|0123456789abcdef/);
-  assert.deepEqual(own.tuyaLocal.d1.dps, LOCAL.d1.dps);
-  assert.equal(own.tuyaLocal.d1.localKey, undefined);
-  assert.equal(mod.state.vendor.open(own.tuyaLocal.d1.sealed)?.localKey, LOCAL.d1.localKey);
-  assert.deepEqual(other.tuyaLocal, {});
-});
-
-test("the switch stops at an unavailable module, and passes over a home whose keys are refused", async () => {
-  process.env.YUI_SEAL_VENDOR_KEYS = "all";
-  const before = [stored("h1"), stored("h2")];
-  mod.state.silent = true;
-  assert.deepEqual(await sealStoredKeys(), { sealed: 0, refused: 0, left: 2 });
-  assert.deepEqual([stored("h1"), stored("h2")], before);
-  mod.state.silent = false;
-  mod.state.vendor.override = (r) => (r.home === "h1" ? { outcome: "error", code: "refused" } : undefined);
-  assert.deepEqual(await sealStoredKeys(), { sealed: 1, refused: 1, left: 0 });
-  assert.equal(stored("h1"), before[0]);
+  assert.doesNotMatch(stored("h1") + stored("h2"), /remo-secret|tuya-secret|tuya-uid/);
+  delete process.env.YUI_AUTH_SOCK;
+  assert.equal(newCredentials(EMPTY_CREDENTIALS).sealed, undefined, "self-hosted has no module");
 });
 
 test("a typed key is merged inside the module; without the module nothing is saved", async () => {
-  await sealEverything();
   await saveTypedKeys("h1", { tuyaSecret: "new-secret", natureToken: "  " });
   const tuya = mod.state.vendor.open(load("h1").sealed?.tuya);
   assert.deepEqual([tuya?.accessId, tuya?.secret, tuya?.uid], ["tuya-id", "new-secret", "tuya-uid"]);
@@ -90,7 +63,6 @@ test("a typed key is merged inside the module; without the module nothing is sav
 });
 
 test("a blob that no longer opens is replaced by a complete new set only", async () => {
-  await sealEverything();
   mod.state.vendor.override = (r) => (r.args.base ? { outcome: "error", code: "bad_blob" } : undefined);
   await assert.rejects(saveTypedKeys("h1", { tuyaSecret: "s2" }), /もう一度入れて/);
   await saveTypedKeys("h1", { tuyaAccessId: "a2", tuyaSecret: "s2", tuyaUid: "u2" });
@@ -98,7 +70,7 @@ test("a blob that no longer opens is replaced by a complete new set only", async
 });
 
 test("a key saved during a sync or a renewal is not undone", async () => {
-  await sealEverything();
+  await saveSyncedTuya("h1", "jp", { d1: { sealed: "v1.k1.local", dps: { "1": "switch_1" } } });
   let typed = false;
   mod.state.vendor.override = (r) => {
     if (r.action !== "batch") return undefined;
@@ -118,7 +90,6 @@ test("a key saved during a sync or a renewal is not undone", async () => {
 });
 
 test("a command cut after it was handed over is unknown; before that it was not sent", async () => {
-  await sealEverything();
   const port = vendorPort("h1", load("h1"));
   const code = async () => {
     const err = await port.command("remo.signal", { id: "s" }).then(() => undefined, (e) => e);
@@ -138,7 +109,6 @@ test("a command cut after it was handed over is unknown; before that it was not 
 });
 
 test("one batch carries all vendors, each read with its own blob; a bad id does not refuse the others", async () => {
-  await sealEverything();
   mod.state.vendor.calls.length = 0;
   const answers = await vendorPort("h1", load("h1")).read("poll", [
     { action: "remo.devices", args: {} },
@@ -189,21 +159,12 @@ test("an infrared signal is sent again only when the vendor says that it does no
   assert.equal(sent, 3);
 });
 
-test("the home key moves to its new item only after every home is sealed; the blobs and the Apple token survive", async () => {
+test("a rotation of the home key leaves the sealed blobs as they are and carries the Apple token over", async () => {
   addUser(db, "u1");
   db.prepare("INSERT INTO apple_login_tokens VALUES ('u1', ?, 'a')").run(encryptJson(secretsKeyFromEnv(), { refreshToken: "r1" }));
-  const wrapped = Buffer.from(["yui-home", "yuihome:home-secrets-v2", Buffer.from(KEY).toString("base64")].join("|")).toString("base64");
-  writeHomeKey(db, wrapped, "yui-home");
-  delete process.env.HOME_SECRETS_KEY;
-  const start = () => initHomeSecrets({ YUI_AUTH_SOCK: mod.sock, YUI_ROTATE_HOME_KEY: "1" } as never, undefined, db);
-  assert.equal(await start(), "module", "an old form is left");
-  assert.equal(storedHomeKey(db)?.item, "yui-home");
-
-  await sealEverything();
   const blobs = [stored("h1"), stored("h2")];
-  resetHomeSecretsForTests();
+  const start = () => initHomeSecrets({ YUI_AUTH_SOCK: mod.sock, HOME_SECRETS_KEY: KEY, YUI_ROTATE_HOME_KEY: "1" } as never, undefined, db);
   assert.equal(await start(), "rotated");
-  assert.equal(storedHomeKey(db)?.item, "yui-backup");
   assert.notEqual(secretsKeyFromEnv().toString("hex"), KEY);
   assert.deepEqual([stored("h1"), stored("h2")], blobs);
   const token = db.prepare("SELECT refresh_token_enc t FROM apple_login_tokens").get() as { t: string };

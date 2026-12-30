@@ -1,10 +1,8 @@
-import type { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
 import { directPort, VendorError, vendorMessage, type VendorAnswer, type VendorKind, type VendorPort } from "../home/vendor-port.ts";
 import type { LanVaults } from "../home/tuya-lan.ts";
 import { moduleVendor, type VendorReply } from "./auth-module.ts";
-import { isSealed, mergeIncomingCredentials, packCredentials, unpackCredentials, type SecretFields } from "./home-secrets.ts";
-import { homeBelongsToLanOwner } from "./lan-owner.ts";
+import { mergeIncomingCredentials, packCredentials, unpackCredentials, type SecretFields } from "./home-secrets.ts";
 import { getSqlite } from "./sqlite.ts";
 
 /**
@@ -192,58 +190,7 @@ export function lanVaults(home: string): LanVaults {
   };
 }
 
-/* ---------- the switch ---------- */
-
-/** `YUI_SEAL_VENDOR_KEYS`: one home id (the trial), then "all". Self-hosted Yui has no module and never seals. */
-function sealing(homeId: string) {
-  const value = authSock() && process.env.YUI_SEAL_VENDOR_KEYS?.trim();
-  return value === "all" || value === homeId;
-}
-
-/** The first stored value of a new home. */
-export function newCredentials(homeId: string, credentials: SecretFields): SecretFields {
-  return sealing(homeId) ? { ...credentials, sealed: { saved: [] } } : credentials;
-}
-
-async function sealAll(sock: string, home: string, owner: string, old: SecretFields, db: DatabaseSync): Promise<SecretFields> {
-  const sealed: NonNullable<SecretFields["sealed"]> = { saved: [] };
-  for (const kind of KINDS) {
-    const filled = fieldsOf(kind).filter(([field]) => old[field]);
-    if (!filled.length) continue;
-    sealed[kind] = await seal(sock, home, { kind, ...Object.fromEntries(filled.map(([field, name]) => [name, old[field]])) });
-    sealed.saved.push(...filled.map(([field]) => field));
-  }
-  // Only the LAN owner's home can use local keys; the others lose theirs here.
-  const tuyaLocal: SecretFields["tuyaLocal"] = {};
-  if (homeBelongsToLanOwner(owner, db)) {
-    for (const [deviceId, { localKey, dps }] of Object.entries(old.tuyaLocal)) {
-      if (localKey) tuyaLocal[deviceId] = { sealed: await seal(sock, home, { kind: "tuya-local", deviceId, localKey }), dps };
-    }
-  }
-  return { ...mergeIncomingCredentials({} as SecretFields, { tuyaRegion: old.tuyaRegion }), tuyaLocal, sealed };
-}
-
-/** At server start, before requests: each named home in one write. A home whose keys are sealed never goes back. */
-export async function sealStoredKeys(db: DatabaseSync = getSqlite()) {
-  const sock = authSock();
-  const rows = (db.prepare("SELECT id, owner_user_id AS owner, credentials_enc AS c FROM homes").all() as { id: string; owner: string; c: string }[])
-    .filter((row) => !isSealed(row.c) && sealing(row.id));
-  const result = { sealed: 0, refused: 0, left: 0 };
-  for (const [i, row] of rows.entries()) {
-    try {
-      const next = await sealAll(sock, row.id, row.owner, unpackCredentials(row.c), db);
-      db.prepare("UPDATE homes SET credentials_enc = ? WHERE id = ? AND credentials_enc = ?").run(packCredentials(next), row.id, row.c);
-      result.sealed++;
-    } catch (err) {
-      if (err instanceof VendorError && err.code === "unavailable") {
-        // Requests wait for the start to end, so it does not wait for the module: the next start goes on from here.
-        result.left = rows.length - i;
-        break;
-      }
-      result.refused++;
-      console.error("[yui] vendor keys of one home not sealed", row.id, err instanceof VendorError ? err.code : "unreadable");
-    }
-  }
-  if (rows.length) console.warn(`[yui] vendor keys sealed: ${result.sealed} homes, refused ${result.refused}, left for the next start ${result.left}`);
-  return result;
+/** The first stored value of a new home. Hosted: from the start, only the authentication module opens its keys. */
+export function newCredentials(credentials: SecretFields): SecretFields {
+  return authSock() ? { ...credentials, sealed: { saved: [] } } : credentials;
 }

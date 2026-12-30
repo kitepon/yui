@@ -137,7 +137,7 @@ export async function ensureHome(ownerUserId: string): Promise<{ id: string; sna
 
   const id = randomUUID();
   const empty = emptySnapshot();
-  const snap = { ...empty, credentials: newCredentials(id, empty.credentials), pairPin: newPin() };
+  const snap = { ...empty, credentials: newCredentials(empty.credentials), pairPin: newPin() };
   persistRow(id, ownerUserId, snap);
   return { id, snap };
 }

@@ -84,7 +84,7 @@ async function unwrapWithRetry(
  * - YUI_RESTORE_BACKUP=1 (one start, run by hand after a lost database), with neither a key nor a home stored: the backup copy is restored with the key
  *   it carries. It wins over a rotation, and a failure ends the start: starting empty instead would hide the loss.
  * - YUI_ROTATE_HOME_KEY=1 (one start, run by hand at the release): a fresh key replaces the old one everywhere, and only the new one is wrapped.
- *   The old one is HOME_SECRETS_KEY, or the stored key while its row still names the retired item and every home's vendor keys are sealed.
+ *   The old one is HOME_SECRETS_KEY. Ignored once a key is stored.
  * Before rotation (no wrapped key in the database), if the module cannot answer and HOME_SECRETS_KEY is present, that value is used and a warning is logged.
  */
 export async function initHomeSecrets(
@@ -97,7 +97,6 @@ export async function initHomeSecrets(
   if (!sock) return "env";
   const database = db ?? (await import("./sqlite.ts")).getSqlite();
   const { rotateHomeKey, storedHomeKey } = await import("./home-key.ts");
-  const { RETIRED_HOME_KEY_NAME } = await import("./auth-module.ts");
   const stored = storedHomeKey(database);
   if (env.YUI_RESTORE_BACKUP === "1" && !stored && !database.prepare("SELECT 1 FROM homes LIMIT 1").get()) {
     const res = await (await import("./home-backup.ts")).restoreLatest(database, { needKey: true });
@@ -117,39 +116,12 @@ export async function initHomeSecrets(
     if (!stored) throw new Error("no wrapped home key is stored (new or lost database: deploy/README.md, YUI_RESTORE_BACKUP)");
     const text = await unwrapWithRetry(m, sock, stored, opts);
     keepHomeKey(text);
-    if (env.YUI_ROTATE_HOME_KEY === "1" && stored.item === RETIRED_HOME_KEY_NAME) return await replaceRetiredKey(database, sock, m, text);
     return "module";
   } catch (err) {
     if (stored || !env.HOME_SECRETS_KEY?.trim()) throw err;
     console.warn("[yui] the authentication module could not give the home key; using HOME_SECRETS_KEY from the environment");
     return "env";
   }
-}
-
-/** Step 3 of the switch (docs/vendor-key-contract.md). On any failure the start goes on with the stored key, and the next start tries again. */
-async function replaceRetiredKey(db: import("node:sqlite").DatabaseSync, sock: string, m: Module, text: string) {
-  const { rotateHomeKey, HOME_KEY_AAD_V2 } = await import("./home-key.ts");
-  const left = (db.prepare("SELECT credentials_enc AS c FROM homes").all() as { c: string }[]).filter((h) => !isSealed(h.c)).length;
-  if (left) {
-    console.warn(`[yui] home key not replaced: ${left} homes still hold vendor keys in the old form`);
-    return "module";
-  }
-  try {
-    const res = await rotateHomeKey(db, secretsKeyFromEnv(text), (hex) => m.wrap(sock, hex, HOME_KEY_AAD_V2));
-    keepHomeKey(res.key.toString("hex"));
-    console.warn(`[yui] home key replaced: ${res.tokens} tokens re-encrypted`);
-  } catch (err) {
-    console.error("[yui] home key not replaced; the stored key stays in use", err);
-    return "module";
-  }
-  try {
-    // The old wrapped key and the old blobs must not stay readable in freed pages or the log.
-    db.exec("VACUUM");
-    db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
-  } catch (err) {
-    console.error("[yui] freed database pages not cleared", err);
-  }
-  return "rotated";
 }
 
 export function keepHomeKey(text: string) {

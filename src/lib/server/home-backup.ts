@@ -1,4 +1,4 @@
-import { HOME_KEY_NAME, RETIRED_HOME_KEY_NAME, moduleHttp, unwrapHomeKey } from "./auth-module.ts";
+import { HOME_KEY_NAME, moduleHttp, unwrapHomeKey } from "./auth-module.ts";
 import { HOME_KEY_AAD_V2, storedHomeKey, writeHomeKey } from "./home-key.ts";
 import { decryptJson, encryptJson, keepHomeKey, secretsKeyFromEnv } from "./home-secrets.ts";
 import { claimWindowOpen, hostedEnabled } from "./hosted/config.ts";
@@ -182,7 +182,7 @@ function packCopy(sqlite: ReturnType<typeof getSqlite>, dump: HomeDump) {
 async function openCopy(text: string): Promise<{ dump: HomeDump; key?: { wrapped: string; item: string; text: string } }> {
   if (!text.startsWith("{")) return { dump: unpackDump(text) };
   const copy = JSON.parse(text) as Record<string, unknown>;
-  if (copy.format !== 2 || (copy.item !== HOME_KEY_NAME && copy.item !== RETIRED_HOME_KEY_NAME) || copy.aad !== HOME_KEY_AAD_V2 || typeof copy.wrapped !== "string" || typeof copy.data !== "string") {
+  if (copy.format !== 2 || copy.item !== HOME_KEY_NAME || copy.aad !== HOME_KEY_AAD_V2 || typeof copy.wrapped !== "string" || typeof copy.data !== "string") {
     throw new Error("バックアップの形が違う");
   }
   const sock = authSock();
