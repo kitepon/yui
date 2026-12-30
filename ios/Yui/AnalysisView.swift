@@ -161,7 +161,7 @@ struct AnalysisView: View {
         }
         let overlays = analysis.events.filter {
             guard let id = $0.automationId else { return false }
-            return selectedAutomationIDs.contains(id) && ($0.outcome == "sent" || $0.outcome == "failed")
+            return selectedAutomationIDs.contains(id) && ($0.outcome == "sent" || $0.isFailure)
         }
         return VStack(alignment: .leading, spacing: 15) {
             if selected.isEmpty {
@@ -280,8 +280,7 @@ struct AnalysisView: View {
     }
 
     private func eventTitle(_ event: AnalysisEvent) -> String {
-        let outcome = ["sent": L("analysis.outcomeSent"), "failed": L("analysis.outcomeFailed"), "skipped": L("analysis.outcomeSkipped"), "left": L("analysis.outcomeCleared")][event.outcome] ?? event.outcome
-        return ([outcome, event.automationName, event.deviceName] as [String?])
+        ([event.outcomeText, event.automationName, event.deviceName] as [String?])
             .compactMap { $0 }.joined(separator: " · ")
     }
 

@@ -97,6 +97,15 @@ final class YuiAutomationTests: XCTestCase {
         XCTAssertEqual(event.reasonText, "グループが操作を止めている")
     }
 
+    func test届いたか不明の記録は言葉で示し失敗と同じに扱う() {
+        let events = ["unknown", "failed", "sent"].map {
+            AnalysisEvent(id: $0, ts: "2026-12-30T00:00:00.000Z", source: "tick", automationId: nil, deviceName: nil,
+                          automationName: nil, outcome: $0, reason: nil, detail: nil)
+        }
+        XCTAssertEqual(events.map(\.outcomeText), ["届いたか不明", "送れなかった", "送った"])
+        XCTAssertEqual(events.map(\.isFailure), [true, true, false])
+    }
+
     private func trigger(op: String = "gte", width: Double? = nil) throws -> AutomationTrigger {
         var json: [String: Any] = ["type": "sensor", "deviceId": "sensor", "metric": "temperature",
                                   "op": op, "value": 28, "valueMax": 30]
