@@ -21,6 +21,7 @@ function ask(sock: string, request: Record<string, unknown>, timeoutMs = 20000):
       }
     });
     s.on("error", reject);
+    s.on("close", () => reject(new Error("the authentication module closed the connection without an answer")));
     s.write(JSON.stringify(request) + "\n");
   });
 }

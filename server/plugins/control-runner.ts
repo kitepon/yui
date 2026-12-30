@@ -15,8 +15,7 @@ import { initHomeSecrets } from "../../src/lib/server/home-secrets";
 import { pushBackup } from "../../src/lib/server/home-backup";
 import { startControlRunner } from "../../src/lib/server/runner";
 
-// The home key is unwrapped by the authentication module before the first request and the first tick.
-export default definePlugin(async () => {
+async function start() {
   try {
     const result = await initHomeSecrets();
     startControlRunner();
@@ -27,4 +26,11 @@ export default definePlugin(async () => {
     console.error("[yui] home secrets initialization failed; exiting for restart", err);
     process.exit(1);
   }
+}
+
+// The home key is unwrapped (or a lost database restored) before the first request and the first tick.
+// Nitro calls a plugin without awaiting it and then listens, so requests wait here: an app takes a 401 from a half-started server as "signed out".
+export default definePlugin((app) => {
+  const ready = start();
+  app.hooks!.hook("request", () => ready);
 });

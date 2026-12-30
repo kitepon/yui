@@ -90,6 +90,8 @@ async function unwrapWithRetry(
  * - the database holds a wrapped key: wait for the module to unwrap it; it lives in memory only.
  *   Never falls back to HOME_SECRETS_KEY once rotated (the old key cannot decrypt the database);
  *   if the module stays unreachable past the startup wait, startup fails so Docker restarts it.
+ * - YUI_RESTORE_BACKUP=1 (one start, run by hand after a lost database), with neither a key nor a home stored: the backup copy is restored with the key
+ *   it carries. It wins over a rotation, and a failure ends the start: starting empty instead would hide the loss.
  * - YUI_ROTATE_HOME_KEY=1 (one start, run by hand at the release): a fresh key replaces the old one (HOME_SECRETS_KEY) everywhere, and only the new one is wrapped.
  * Before rotation (no wrapped key in the database), if the module cannot answer and HOME_SECRETS_KEY is present, that value is used and a warning is logged.
  */
@@ -101,12 +103,16 @@ export async function initHomeSecrets(
 ) {
   const sock = env.YUI_AUTH_SOCK?.trim();
   if (!sock) return "env";
-  let stored: { wrapped: string; aad: string } | undefined;
+  const database = db ?? (await import("./sqlite.ts")).getSqlite();
+  const { rotateHomeKey, storedHomeKey } = await import("./home-key.ts");
+  const stored = storedHomeKey(database);
+  if (env.YUI_RESTORE_BACKUP === "1" && !stored && !database.prepare("SELECT 1 FROM homes LIMIT 1").get()) {
+    const res = await (await import("./home-backup.ts")).restoreLatest(database, { needKey: true });
+    console.warn(`[yui] backup restored: ${res.homes} homes, taken ${res.takenAt}. Remove YUI_RESTORE_BACKUP now`);
+    return "restored";
+  }
   try {
     const m = mod ?? (await loadModule());
-    const database = db ?? (await import("./sqlite.ts")).getSqlite();
-    const { rotateHomeKey, storedHomeKey } = await import("./home-key.ts");
-    stored = storedHomeKey(database);
     if (env.YUI_ROTATE_HOME_KEY === "1" && !stored) {
       const oldKey = secretsKeyFromEnv(env.HOME_SECRETS_KEY);
       const { HOME_KEY_AAD_V2 } = await import("./home-key.ts");
@@ -115,16 +121,20 @@ export async function initHomeSecrets(
       console.warn(`[yui] home key rotated: ${res.homes} homes, ${res.tokens} tokens re-encrypted`);
       return "rotated";
     }
-    if (!stored) throw new Error("no wrapped home key is stored");
+    if (!stored) throw new Error("no wrapped home key is stored (new or lost database: deploy/README.md, YUI_RESTORE_BACKUP)");
     const text = await unwrapWithRetry(m, sock, stored, opts);
-    secretsKeyFromEnv(text); // a value that is not a key is refused before it is kept
-    holder[HOME_KEY] = text;
+    keepHomeKey(text);
     return "module";
   } catch (err) {
     if (stored || !env.HOME_SECRETS_KEY?.trim()) throw err;
     console.warn("[yui] the authentication module could not give the home key; using HOME_SECRETS_KEY from the environment");
     return "env";
   }
+}
+
+export function keepHomeKey(text: string) {
+  secretsKeyFromEnv(text); // a value that is not a key is refused before it is kept
+  holder[HOME_KEY] = text;
 }
 
 async function loadModule(): Promise<Module> {

@@ -39,6 +39,8 @@ function applySqliteMigrations(db: DatabaseSync) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS _migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))",
   );
+  // One row: this database is new, so it may have taken the place of a lost one. home-backup.ts then leaves an existing copy alone.
+  db.exec("CREATE TABLE IF NOT EXISTS backup_hold (id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1))");
   const applied = db.prepare("SELECT name FROM _migrations").all() as Array<{ name: string }>;
   const done = new Set(applied.map((row) => row.name));
   const files = import.meta.glob("../../../migrations/sqlite/*.sql", {
@@ -56,7 +58,9 @@ function applySqliteMigrations(db: DatabaseSync) {
     try {
       db.exec(sql);
       if (fkOff && db.prepare("PRAGMA foreign_key_check").all().length) throw new Error(`migration ${name} broke a foreign key`);
+      if (!done.size) db.exec("INSERT INTO backup_hold (id) VALUES (1)"); // with the first migration, so a start cut short keeps it
       db.prepare("INSERT INTO _migrations (name) VALUES (?)").run(name);
+      done.add(name);
       db.exec("COMMIT");
     } catch (err) {
       db.exec("ROLLBACK");

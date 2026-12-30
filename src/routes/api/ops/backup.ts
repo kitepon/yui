@@ -37,7 +37,7 @@ export const Route = createFileRoute("/api/ops/backup")({
           body = {};
         }
         if (body.op === "backup") {
-          const info = await pushBackup();
+          const info = await pushBackup({ replace: true });
           return Response.json(info);
         }
         if (body.op === "restore") {

@@ -1,4 +1,5 @@
 import { BodyTooLargeError, MAX_API_BODY_BYTES, payloadTooLargeResponse, readBoundedBytes } from "../body-limit.ts";
+import { pushBackupAfterRemoval } from "../home-backup.ts";
 import { getSqlite } from "../sqlite.ts";
 import { handleEntryEvent, type EntryEvent } from "./entry-events.ts";
 import { HOSTED_APP_ID, hostedOrigin } from "./config.ts";
@@ -26,7 +27,10 @@ export function getKeyholes() {
       appId: HOSTED_APP_ID,
       origin: hostedOrigin(),
       store: new SqliteKeyholeStore(db),
-      onEvent: (event: EntryEvent) => handleEntryEvent(db, event),
+      onEvent: (event: EntryEvent) => {
+        handleEntryEvent(db, event);
+        if (event.type !== "added") pushBackupAfterRemoval();
+      },
     });
   })();
   return keyholes;
