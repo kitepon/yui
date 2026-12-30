@@ -205,8 +205,8 @@ public sealed class AnalysisPage : ContentPage
 			chartsHost.Children.Add(Ui.Note(AppStrings.T("analysis.selectItems")));
 			return;
 		}
-		var overlays = d.Events.Where(e => e.AutomationId is { } a && automations.Contains(a) && e.Outcome is "sent" or "failed")
-			.Select(e => (Time: AnalysisView.ParseTime(e.Ts), Failed: e.Outcome == "failed")).Where(e => e.Time is not null).Select(e => (e.Time!.Value, e.Failed)).ToList();
+		var overlays = d.Events.Where(e => e.AutomationId is { } a && automations.Contains(a) && e.Outcome is "sent" or "failed" or "unknown")
+			.Select(e => (Time: AnalysisView.ParseTime(e.Ts), Failed: e.Outcome != "sent")).Where(e => e.Time is not null).Select(e => (e.Time!.Value, e.Failed)).ToList();
 		foreach (var unit in AnalysisView.Units)
 		{
 			var grouped = selected.Where(s => s.Unit == unit).ToList();

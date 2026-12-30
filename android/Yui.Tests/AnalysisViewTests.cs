@@ -62,6 +62,7 @@ public class AnalysisViewTests
     public void LabelsAndDefaults()
     {
         Assert.Equal("送った · 夜間 · エアコン", AnalysisView.EventTitle(new("e", "t", AutomationName: "夜間", DeviceName: "エアコン", Outcome: "sent")));
+        Assert.Equal(AppStrings.T("analysis.outcomeUnknown"), AnalysisView.EventTitle(new("e", "t", Outcome: "unknown")));
         Assert.Equal("21.5°", AnalysisView.ValueLabel("celsius", 21.54));
         Assert.Equal("入", AnalysisView.ValueLabel("on", 1));
         Assert.Equal(0, AnalysisView.Priority("室温"));

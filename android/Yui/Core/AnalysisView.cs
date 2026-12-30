@@ -10,7 +10,7 @@ public static class AnalysisView
 {
     public static readonly string[] Units = ["celsius", "percent", "lux", "on"];
     private static readonly string[] Preferred = ["室温", "外気温", "湿度", "水温"];
-    private static readonly Dictionary<string, string> Outcomes = new() { ["sent"] = "analysis.outcomeSent", ["failed"] = "analysis.outcomeFailed", ["skipped"] = "analysis.outcomeSkipped", ["left"] = "analysis.outcomeCleared" };
+    private static readonly Dictionary<string, string> Outcomes = new() { ["sent"] = "analysis.outcomeSent", ["failed"] = "analysis.outcomeFailed", ["unknown"] = "analysis.outcomeUnknown", ["skipped"] = "analysis.outcomeSkipped", ["left"] = "analysis.outcomeCleared" };
     private static readonly Dictionary<string, string> Reasons = new()
     {
         ["skip_continuous"] = "analysis.skipConsecutive",
