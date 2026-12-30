@@ -83,6 +83,19 @@ class UnixHTTPConnection(HTTPConnection):
         self.sock.connect(self.path)
 
 
+def bluez(*adapters: str, powered: bool = True) -> dict:
+    value = types.SimpleNamespace(value=powered)
+    return {f"/org/bluez/{name}": {"org.bluez.Adapter1": {"Powered": value}} for name in adapters}
+
+
+def fake_bleak(client: type, scanner: type) -> dict:
+    return {
+        "bleak": types.SimpleNamespace(BleakClient=client, BleakScanner=scanner),
+        "bleak.backends": types.SimpleNamespace(),
+        "bleak.backends.device": types.SimpleNamespace(BLEDevice=lambda *_a: object()),
+    }
+
+
 class RunPressTest(unittest.TestCase):
     def setUp(self) -> None:
         self.loop = server.BleLoop()
@@ -150,17 +163,21 @@ class RunPressTest(unittest.TestCase):
             thread.join(timeout=5)
 
     def test_health_is_what_bluez_answers_even_during_a_press(self) -> None:
-        async def fine() -> str:
-            return "hci0"
+        async def fine() -> dict:
+            return bluez("hci0")
 
-        async def refused() -> str:
+        async def off() -> dict:
+            return bluez("hci0", powered=False)
+
+        async def refused() -> dict:
             raise ConnectionRefusedError(111, "Connection refused")
 
         with server.press_lock:
-            self.assertEqual(self._get("GET", "/health", free_adapter=fine), (200, {"ok": True}))
-        status, body = self._get("GET", "/health", free_adapter=refused)
+            self.assertEqual(self._get("GET", "/health", bluez_objects=fine), (200, {"ok": True}))
+        status, body = self._get("GET", "/health", bluez_objects=refused)
         self.assertEqual(status, 502)
         self.assertIn("起こし直して", body["error"])
+        self.assertEqual(self._get("GET", "/health", bluez_objects=off)[0], 502)
 
     def test_unconfirmed_press_is_unknown(self) -> None:
         async def lost(mac: str, reach: float) -> None:
@@ -192,16 +209,47 @@ class RunPressTest(unittest.TestCase):
             async def find_device_by_address(*_a: object, **_k: object) -> object:
                 return object()
 
-        async def adapter() -> str:
-            return "hci1"
+        async def objects() -> dict:
+            return bluez("hci1")
 
-        bleak = types.SimpleNamespace(BleakClient=Client, BleakScanner=Scanner)
-        with patch.dict("sys.modules", {"bleak": bleak}), patch.object(server, "free_adapter", adapter):
+        with patch.dict("sys.modules", fake_bleak(Client, Scanner)), patch.object(server, "bluez_objects", objects):
             with self.assertRaises(server.Unconfirmed):
                 server.run_press("d382f7434eb5")
             Client.fail_connect = True
-            with self.assertRaisesRegex(RuntimeError, "no connection"):
+            with patch.object(server, "REACH_SECONDS", 1.5), self.assertRaisesRegex(RuntimeError, "no connection"):
                 server.run_press("d382f7434eb5")
+
+    def test_the_other_adapter_connects_when_the_first_one_cannot(self) -> None:
+        tried: list[str] = []
+
+        class Client:
+            def __init__(self, _device: object, timeout: float, adapter: str) -> None:
+                self.adapter = adapter
+            async def connect(self) -> None:
+                tried.append(self.adapter)
+                if self.adapter == "hci0":
+                    raise TimeoutError
+                await asyncio.sleep(0.05)
+            async def start_notify(self, _char: str, notify: object) -> None:
+                self.notify = notify
+            async def write_gatt_char(self, *_a: object, **_k: object) -> None:
+                tried.append("write")
+                self.notify(None, bytearray(b"\x01"))
+            async def disconnect(self) -> None: ...
+
+        class Scanner:
+            @staticmethod
+            async def find_device_by_address(_address: str, timeout: float, adapter: str) -> object:
+                self.assertEqual(adapter, "hci1")  # hci0 knows the Bot, so it does not listen first
+                return object()
+
+        async def objects() -> dict:
+            known = {"/org/bluez/hci0/dev_D3_82_F7_43_4E_B5": {"org.bluez.Device1": {}}}
+            return bluez("hci0", "hci1") | known
+
+        with patch.dict("sys.modules", fake_bleak(Client, Scanner)), patch.object(server, "bluez_objects", objects):
+            server.run_press("d382f7434eb5")
+        self.assertEqual(tried, ["hci0", "hci1", "write"])
 
     def test_handler_source_has_no_asyncio_run(self) -> None:
         self.assertNotIn("asyncio.run", inspect.getsource(server.Handler.do_POST))
