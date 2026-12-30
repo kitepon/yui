@@ -96,7 +96,6 @@ struct SettingsView: View {
                         Text(L("common.auto")).tag("auto")
                         Text("America").tag("us")
                         Text("Europe").tag("eu")
-                        Text("Japan").tag("jp")
                         Text("Western Europe").tag("we")
                         Text("India").tag("in")
                         Text("China").tag("cn")
