@@ -90,10 +90,11 @@ final class SessionStore: ObservableObject {
     /// F8: an error with no mapped sentence never shows its raw code or system text.
     static let fallbackWords = ServerWords.fallback
 
-    /// The library's three causes of a failed local connection (its LocalWords), in the app's language.
+    /// The library's codes the person can act on, in the app's language.
     static func localWords(_ code: String) -> String? {
         ["local_network_denied": "join.errLanDenied", "not_answering": "join.errNotAnswering",
-         "unreachable_same_wifi": "join.errNotSameLan"][code].map { L($0) }
+         "unreachable_same_wifi": "join.errNotSameLan",
+         "other_account": "join.errOtherAccount", "signer_not_parent": "join.errNotAdmin"][code].map { L($0) }
     }
 
     static func words(_ error: Error) -> String {

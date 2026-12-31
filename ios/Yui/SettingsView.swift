@@ -280,6 +280,10 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L("settings.devices"))
                 .font(.system(size: 11, weight: .bold)).foregroundStyle(YuiTheme.muted)
+            if session.role == nil {
+                Text(L("settings.roleUnknown"))
+                    .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
+            }
             if session.role == .parent {
                 Text(L("settings.backupDeviceHint"))
                     .font(.system(size: 12)).foregroundStyle(YuiTheme.muted)
