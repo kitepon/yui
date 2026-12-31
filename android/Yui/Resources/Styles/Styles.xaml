@@ -10,7 +10,6 @@
     <Style TargetType="TabbedPage" ApplyToDerivedTypes="True">
         <Setter Property="BackgroundColor" Value="{StaticResource Bg}" />
         <Setter Property="BarBackgroundColor" Value="{StaticResource Surface}" />
-        <Setter Property="BarTextColor" Value="{StaticResource Accent}" />
         <Setter Property="SelectedTabColor" Value="{StaticResource Accent}" />
         <Setter Property="UnselectedTabColor" Value="{StaticResource Muted}" />
     </Style>
