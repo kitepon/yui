@@ -11,6 +11,11 @@ final class YuiOfflineWordsTests: XCTestCase {
         XCTAssertFalse(SessionStore.words(LoginBillingError(code: "network")).contains("network"))
     }
 
+    func testRefusedJoinsSayWhatToDoNext() {
+        XCTAssertEqual(SessionStore.words(LoginBillingError(code: "other_account")), L("join.errOtherAccount"))
+        XCTAssertEqual(SessionStore.words(LoginBillingError(code: "signer_not_parent")), L("join.errNotAdmin"))
+    }
+
     /// F8: an unmapped code or a foreign error never reaches the screen raw.
     func testUnmappedErrorsUseFallbackWords() {
         XCTAssertEqual(SessionStore.words(LoginBillingError(code: "zz_unknown_code")), SessionStore.fallbackWords)

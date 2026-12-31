@@ -1,5 +1,6 @@
 import CoreImage.CIFilterBuiltins
 import LoginBilling
+import os
 import SwiftUI
 
 func qrImage(_ text: String) -> Image? {
@@ -260,6 +261,8 @@ struct JoinAnswerView: View {
                 try await Hosted.shared.form.signInLocal(provider)
             }
             ready = true
+        } catch let failure as LoginBillingError where failure.code == "signin_cancelled" {
+            // A cancel is not a failure: the choice of the vendor stays on screen.
         } catch {
             message = SessionStore.words(error)
         }
@@ -287,7 +290,9 @@ struct JoinAnswerView: View {
                 }
             case .declined: message = L("join.admitCancelled")
             case .returnLink(let link, let cause):
-                message = cause.flatMap(SessionStore.localWords) ?? L("join.returnOtherDevice")
+                // The link is the way on, so the cause goes to the log, not beside it.
+                if let cause { Logger(subsystem: "dev.kitepon.yuihome", category: "join").notice("return link: \(cause, privacy: .public)") }
+                message = L("join.returnOtherDevice")
                 returnLink = URL(string: link)
             }
         } catch {

@@ -17,9 +17,13 @@ public static class Ui
 		_ => null,
 	};
 
+	/// <summary>The person closed the sign-in themselves: not a failure. "cancelled" is what GoogleToken and the .NET layer throw.</summary>
+	private static bool SignInCancelled(LoginBillingException e) => e.Code is "signin_cancelled" or "cancelled";
+
 	public static string Describe(Exception e) => e switch
 	{
 		YuiApiException y => y.Message,
+		LoginBillingException l when SignInCancelled(l) => AppStrings.T("join.loginCancelled"),
 		LoginBillingException { Code: "other_account" } => AppStrings.T("join.errOtherAccount"),
 		LoginBillingException { Code: "signer_not_parent" } => NotParent,
 		LoginBillingException { Code: "billing_unavailable" } => AppStrings.T("error.playConnectFailed"),
@@ -35,6 +39,7 @@ public static class Ui
 	{
 		try { await work(); }
 		catch (YuiApiException e) when (e.Status == 401 && e.Code != "time_off") { Restart(); }
+		catch (LoginBillingException e) when (SignInCancelled(e)) { }
 		catch (Exception e) when (e is YuiApiException or LoginBillingException or HttpRequestException)
 		{
 			await page.DisplayAlertAsync(AppStrings.T("common.failedTitle"), Describe(e), "OK");
