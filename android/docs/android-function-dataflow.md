@@ -19,6 +19,20 @@ Before 1.0.6 (v1): sign-in, home control, vendor credentials, paid date, admit a
 
 ## 2. Functions
 
+```mermaid
+flowchart LR
+  BootPage --> Account_StateAsync[Account.StateAsync]
+  BootPage --> StartPage & TabsPage
+  StartPage --> StartHereAsync --> StartFlow_ClaimFirstAsync[StartFlow.ClaimFirstAsync] --> ClaimPage & TabsPage
+  StartPage --> JoinPage[JoinRequest]
+  TabsPage --> HomePage & ScenesPage & AnalysisPage & SettingsPage
+  HomePage & ScenesPage --> HomeStore --> YuiApi
+  AnalysisPage & SettingsPage --> YuiApi
+  SettingsPage --> AdmitDevice & JoinPage & RecoverParent & SignOut & DeleteAccount & Subscribe
+  StartHereAsync & JoinPage & AdmitDevice & RecoverParent & Subscribe --> Library[Kitepon.LoginBilling]
+  ReportPaidUntil --> Library & YuiApi
+```
+
 | Function | Job | Input | Output / connection |
 |---|---|---|---|
 | Android launch branding | Draw the Yui lantern on the launcher and the startup screen | Play Store artwork and a dark warm background | Android launcher (including adaptive masks) and `Maui.SplashTheme` |
@@ -44,6 +58,18 @@ Before 1.0.6 (v1): sign-in, home control, vendor credentials, paid date, admit a
 | `DeleteAccount` | delete an entry, in this order | user confirm | `AccountDeletion.RunAsync` first asks `keys/me` for the live role. Unknown role, 401 or unreachable: nothing is deleted, the person sees one inline sentence and retries. Parent: 1 `DELETE /api/account-data`; 2 `SignOutOthersAsync`; 3 `LeaveAsync`; 4 `DeleteKey` + `SignOutLocal` + `Forget`. Child: only 3 and 4 (the home and other devices stay; the server also answers 403 `not_parent` to a child's step 1). Step 1 fails: stop, the person retries. A later step fails: the data is already gone, retry the rest. The Settings caption and the dialog follow the role; an unknown role shows neither a parent caption nor a dialog |
 
 ## 3. Data flows
+
+```mermaid
+flowchart LR
+  Person --> App
+  Play[Google Play] -->|purchases, offers| Library[login/billing library] --> App
+  IdP[Apple / Google sign-in] -->|proof| Library
+  Keystore[(Android Keystore)] <--> Library
+  App -->|signed requests, paid-until| Yui[Yui hosted API]
+  Yui -->|HomeSnapshot, analysis, link code, export| App
+  App -->|claim: second ID token or e-mail| Yui
+  Child[joining device] <-->|QR, LAN or return link| Parent[parent device]
+```
 
 0. **Launch.** `BootPage` asks `keys/me` once (`Account.StateAsync`, which remembers Ready); the paid-date report that follows, and every foreground return, use that remembered state (`CachedStateAsync`) and ask again only when nothing is remembered (signed out locally) or after a 401 (`Account.Forget`). The claim-before-home order of Start is untouched.
 1. **Start.** Primary tap → library Play entitlement or paid purchase → unbound Android Keystore key → signed start and paid date → home. Yui receives no identity-provider token on this path.
