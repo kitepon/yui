@@ -69,8 +69,8 @@ public static class Joins
 				break;
 			case LocalAnswered.ReturnLink:
 				await Clipboard.SetTextAsync(answered.ReturnLink);
-				var cause = Ui.LibraryWords(answered.Cause ?? "");
-				status.Text = (cause is null ? "" : cause + "\n") + AppStrings.T("join.replyLinkCopied");
+				Android.Util.Log.Info("Yui", $"answer fell back to a return link: {answered.Cause}");
+				status.Text = AppStrings.T("join.replyLinkCopied");
 				break;
 		}
 	}
