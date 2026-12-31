@@ -4,7 +4,7 @@
   "loginTitle": "Iniciar sessão no Yui | Yui",
   "loginHeading": "Iniciar sessão no Yui",
   "loginSubtitle": "Subscreva na aplicação Yui para iPhone, iPad, Mac ou Android e aprove este navegador na aplicação para controlar a sua casa (novas compras apenas na aplicação).",
-  "priceCopy": "500 JPY/mês ou 5 000 JPY/ano (1 semana de teste gratuito na App Store / Google Play)",
+  "priceCopy": "{monthly} JPY por mês ou {annual} JPY por ano no Japão (impostos incluídos, renovação automática). Nos outros países, o valor é cobrado na moeda local. Subscreva na app através da App Store (iPhone, iPad, Mac) ou do Google Play (Android). O ecrã de compra da loja mostra o seu preço e se existe um período de teste gratuito.",
   "appleSignIn": "Iniciar sessão com a Apple e aguardar aprovação",
   "googleSignIn": "Iniciar sessão com o Google e aguardar aprovação",
   "qrHint": "Leia o código QR acima com a aplicação Yui no telemóvel para abrir o ecrã de aprovação.",

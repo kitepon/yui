@@ -4,7 +4,7 @@
   "loginTitle": "Đăng nhập Yui | Yui",
   "loginHeading": "Đăng nhập Yui",
   "loginSubtitle": "Đăng ký gói trên ứng dụng Yui dành cho iPhone, iPad, Mac hoặc Android, sau đó phê duyệt trình duyệt này từ ứng dụng để điều khiển ngôi nhà của bạn (không mua mới trên web).",
-  "priceCopy": "500 JPY/tháng hoặc 5.000 JPY/năm (dùng thử miễn phí 1 tuần qua App Store / Google Play)",
+  "priceCopy": "{monthly} JPY mỗi tháng hoặc {annual} JPY mỗi năm tại Nhật Bản (đã gồm thuế, tự động gia hạn). Ở các quốc gia khác, phí được tính bằng tiền tệ địa phương. Hãy đăng ký trong ứng dụng qua App Store (iPhone, iPad, Mac) hoặc Google Play (Android). Màn hình mua hàng của cửa hàng cho biết mức giá của bạn và có dùng thử miễn phí hay không.",
   "appleSignIn": "Đăng nhập bằng Apple và chờ phê duyệt",
   "googleSignIn": "Đăng nhập bằng Google và chờ phê duyệt",
   "qrHint": "Quét mã QR ở trên bằng ứng dụng Yui trên điện thoại để mở màn hình phê duyệt.",

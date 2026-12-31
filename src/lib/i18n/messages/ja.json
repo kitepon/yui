@@ -4,7 +4,7 @@
   "loginTitle": "結に入る | 結 Yui",
   "loginHeading": "結に入る",
   "loginSubtitle": "iPhone・iPad・Mac または Android の結アプリで購読を始めたあと、アプリからこのブラウザを承認して同じ家を操作できます（Web上での新規購入はできません）。",
-  "priceCopy": "月額 ¥500 / 年額 ¥5,000（初回 1 週間無料・App Store / Google Play 課金）",
+  "priceCopy": "月額{monthly}円または年額{annual}円（税込・自動更新）。App Store（iPhone・iPad・Mac）または Google Play（Android）のアプリ内でお申し込みください（無料体験の有無と条件は各ストアの購入画面に表示されます）。",
   "appleSignIn": "Apple でサインインして承認を待つ",
   "googleSignIn": "Google でサインインして承認を待つ",
   "qrHint": "スマホの結アプリで上の QR コードを読み取ると、自動で画面が開きます。",

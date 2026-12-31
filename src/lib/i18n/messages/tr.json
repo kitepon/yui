@@ -4,7 +4,7 @@
   "loginTitle": "Yui'ye Giriş Yap | Yui",
   "loginHeading": "Yui'ye Giriş Yap",
   "loginSubtitle": "iPhone, iPad, Mac veya Android için Yui uygulamasında abonelik başlattıktan sonra evinizi kontrol etmek için bu tarayıcıyı uygulamadan onaylayın (yeni satın alımlar yalnızca uygulama içindedir).",
-  "priceCopy": "Aylık 500 JPY / Yıllık 5.000 JPY (App Store / Google Play üzerinden 1 hafta ücretsiz deneme)",
+  "priceCopy": "Japonya'da aylık {monthly} JPY veya yıllık {annual} JPY (vergiler dahil, otomatik yenilenir). Diğer ülkelerde ücret yerel para biriminde alınır. Uygulama içinden App Store (iPhone, iPad, Mac) veya Google Play (Android) üzerinden abone olun. Size uygulanan fiyat ve ücretsiz deneme olup olmadığı mağazanın satın alma ekranında gösterilir.",
   "appleSignIn": "Apple ile giriş yap ve onay bekle",
   "googleSignIn": "Google ile giriş yap ve onay bekle",
   "qrHint": "Onay ekranını açmak için telefonunuzdaki Yui uygulamasıyla yukarıdaki QR kodunu tarayın.",

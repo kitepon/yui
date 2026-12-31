@@ -19,4 +19,9 @@ export const ANNUAL_YEN_LABEL = `${BILLING.annualYen.toLocaleString("ja-JP")}円
 
 /** 公式hosted版の料金案内（ポリ法務裁定 2026-12-17 正本）。 */
 export const HOSTED_PRICE_COPY =
-  "月額100円または年額1,000円（税込・自動更新）。App Store（iPhone・iPad・Mac）または Google Play（Android）のアプリ内でお申し込みください（無料体験の有無と条件は各ストアの購入画面に表示されます）。";
+  `月額${MONTHLY_YEN_LABEL}または年額${ANNUAL_YEN_LABEL}（税込・自動更新）。App Store（iPhone・iPad・Mac）または Google Play（Android）のアプリ内でお申し込みください（無料体験の有無と条件は各ストアの購入画面に表示されます）。`;
+
+/** 43言語の案内文に正本の金額を入れる。桁区切りは言語で意味が変わる（1.000 / 1,000）ので付けない。 */
+export function fillPrice(copy: string): string {
+  return copy.replace("{monthly}", String(BILLING.monthlyYen)).replace("{annual}", String(BILLING.annualYen));
+}

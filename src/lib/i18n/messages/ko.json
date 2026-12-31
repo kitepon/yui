@@ -4,7 +4,7 @@
   "loginTitle": "Yui 들어가기 | Yui",
   "loginHeading": "Yui 들어가기",
   "loginSubtitle": "iPhone, iPad, Mac 또는 Android의 Yui 앱에서 구독을 시작한 뒤 앱에서 이 브라우저를 승인하면 같은 집을 제어할 수 있습니다(웹 신규 구매 불가).",
-  "priceCopy": "월 ¥500 / 연 ¥5,000 (최초 1주 무료 체험, App Store / Google Play 결제)",
+  "priceCopy": "일본 가격은 월 {monthly}엔 또는 연 {annual}엔입니다(세금 포함, 자동 갱신). 다른 국가에서는 현지 통화로 청구됩니다. 앱에서 App Store(iPhone, iPad, Mac) 또는 Google Play(Android)를 통해 구독하세요. 실제 가격과 무료 체험 제공 여부는 스토어의 구매 화면에 표시됩니다.",
   "appleSignIn": "Apple로 로그인하고 승인 기다리기",
   "googleSignIn": "Google로 로그인하고 승인 기다리기",
   "qrHint": "휴대폰 Yui 앱으로 위 QR 코드를 스캔하면 승인 화면이 자동으로 열립니다.",

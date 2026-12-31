@@ -4,7 +4,7 @@
   "loginTitle": "Přihlásit se do Yui | Yui",
   "loginHeading": "Přihlásit se do Yui",
   "loginSubtitle": "Spusťte předplatné v aplikaci Yui na iPhonu, iPadu, Macu nebo Androidu a schvalte tento prohlížeč v aplikaci (nové nákupy jen v aplikaci).",
-  "priceCopy": "500 JPY/měsíc nebo 5 000 JPY/rok (1 týden zdarma přes App Store / Google Play)",
+  "priceCopy": "{monthly} JPY měsíčně nebo {annual} JPY ročně v Japonsku (včetně daně, automatické obnovení). V ostatních zemích se platí v místní měně. Předplatné si pořídíte v aplikaci přes App Store (iPhone, iPad, Mac) nebo Google Play (Android). Vaši cenu a případnou bezplatnou zkušební dobu ukáže nákupní obrazovka obchodu.",
   "appleSignIn": "Přihlásit se přes Apple a počkat na schválení",
   "googleSignIn": "Přihlásit se přes Google a počkat na schválení",
   "qrHint": "Naskenujte výše uvedený QR kód v aplikaci Yui v telefonu a otevře se obrazovka schválení.",

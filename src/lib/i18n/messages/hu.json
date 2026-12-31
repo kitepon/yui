@@ -4,7 +4,7 @@
   "loginTitle": "Bejelentkezés a Yui-ba | Yui",
   "loginHeading": "Bejelentkezés a Yui-ba",
   "loginSubtitle": "Indítson előfizetést az iPhone, iPad, Mac vagy Android Yui alkalmazásban, majd hagyja jóvá ezt a böngészőt az alkalmazásból (új vásárlás csak az alkalmazásban).",
-  "priceCopy": "500 JPY/hó vagy 5 000 JPY/év (1 hét ingyenes próba az App Store / Google Play áruházban)",
+  "priceCopy": "Japánban havi {monthly} JPY vagy évi {annual} JPY (adóval együtt, automatikusan megújul). Más országokban a díjat a helyi pénznemben számítják fel. Előfizetni az alkalmazásban lehet az App Store-on (iPhone, iPad, Mac) vagy a Google Playen (Android) keresztül. Az Önre érvényes ár és az esetleges ingyenes próbaidő az áruház vásárlási képernyőjén látható.",
   "appleSignIn": "Bejelentkezés Apple-lel és várakozás jóváhagyásra",
   "googleSignIn": "Bejelentkezés Google-lal és várakozás jóváhagyásra",
   "qrHint": "Olvassa be a fenti QR-kódot a telefonos Yui alkalmazással a jóváhagyási képernyő megnyitásához.",

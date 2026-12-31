@@ -4,7 +4,7 @@
   "loginTitle": "Bei Yui anmelden | Yui",
   "loginHeading": "Bei Yui anmelden",
   "loginSubtitle": "Starten Sie ein Abo in der Yui-App auf iPhone, iPad, Mac oder Android und geben Sie diesen Browser in der App frei, um Ihr Zuhause zu steuern (Neukäufe nur in der App).",
-  "priceCopy": "500 JPY/Monat oder 5.000 JPY/Jahr (1 Woche kostenlos testen über App Store / Google Play)",
+  "priceCopy": "{monthly} JPY pro Monat oder {annual} JPY pro Jahr in Japan (inkl. Steuern, automatische Verlängerung). In anderen Ländern wird in der jeweiligen Landeswährung abgerechnet. Das Abo schließt du in der App über den App Store (iPhone, iPad, Mac) oder Google Play (Android) ab. Dein Preis und ein mögliches kostenloses Probeabo stehen auf der Kaufseite des Stores.",
   "appleSignIn": "Mit Apple anmelden und auf Freigabe warten",
   "googleSignIn": "Mit Google anmelden und auf Freigabe warten",
   "qrHint": "Scannen Sie den obigen QR-Code mit der Yui-App auf Ihrem Smartphone, um die Freigabe zu öffnen.",

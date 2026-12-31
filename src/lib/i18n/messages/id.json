@@ -4,7 +4,7 @@
   "loginTitle": "Masuk ke Yui | Yui",
   "loginHeading": "Masuk ke Yui",
   "loginSubtitle": "Mulai langganan di aplikasi Yui pada iPhone, iPad, Mac, atau Android, lalu setujui browser ini dari aplikasi untuk mengontrol rumah Anda (pembelian baru hanya di aplikasi).",
-  "priceCopy": "JPY 500/bulan atau JPY 5.000/tahun (uji coba gratis 1 minggu via App Store / Google Play)",
+  "priceCopy": "JPY {monthly} per bulan atau JPY {annual} per tahun di Jepang (termasuk pajak, diperpanjang otomatis). Di negara lain, biaya ditagih dalam mata uang setempat. Berlangganan di aplikasi melalui App Store (iPhone, iPad, Mac) atau Google Play (Android). Layar pembelian toko menampilkan harga Anda dan apakah tersedia uji coba gratis.",
   "appleSignIn": "Masuk dengan Apple dan tunggu persetujuan",
   "googleSignIn": "Masuk dengan Google dan tunggu persetujuan",
   "qrHint": "Pindai kode QR di atas dengan aplikasi Yui di ponsel Anda untuk membuka layar persetujuan.",
