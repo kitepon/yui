@@ -4,7 +4,7 @@
   "loginTitle": "进入 Yui | Yui",
   "loginHeading": "进入 Yui",
   "loginSubtitle": "在 iPhone、iPad、Mac 或 Android 的 Yui 应用中开始订阅后，从应用批准此浏览器即可控制同一个家（网页端不支持新购）。",
-  "priceCopy": "月付 ¥500 / 年付 ¥5,000（首次免费试用 1 周，通过 App Store / Google Play 订阅）",
+  "priceCopy": "日本的价格为每月 {monthly} 日元或每年 {annual} 日元（含税，自动续订）。其他国家和地区以当地货币计费。请在应用内通过 App Store（iPhone、iPad、Mac）或 Google Play（Android）订阅。您的价格以及是否提供免费试用，以商店的购买页面为准。",
   "appleSignIn": "使用 Apple 登录并等待批准",
   "googleSignIn": "使用 Google 登录并等待批准",
   "qrHint": "使用手机上的 Yui 应用扫描上方二维码，将自动打开批准界面。",

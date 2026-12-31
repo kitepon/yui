@@ -4,7 +4,7 @@
   "loginTitle": "Kirjaudu Yui-palveluun | Yui",
   "loginHeading": "Kirjaudu Yui-palveluun",
   "loginSubtitle": "Aloita tilaus iPhonen, iPadin, Macin tai Androidin Yui-sovelluksessa ja hyväksy tämä selain sovelluksesta kodin hallintaan (uudet ostot vain sovelluksessa).",
-  "priceCopy": "500 JPY/kk tai 5 000 JPY/vuosi (1 viikon maksuton kokeilu App Store / Google Play)",
+  "priceCopy": "Japanissa {monthly} JPY kuukaudessa tai {annual} JPY vuodessa (sisältää verot, uusiutuu automaattisesti). Muissa maissa veloitus tehdään paikallisessa valuutassa. Tee tilaus sovelluksessa App Storen (iPhone, iPad, Mac) tai Google Playn (Android) kautta. Kaupan ostonäyttö kertoo sinun hintasi ja sen, onko maksuton kokeilu tarjolla.",
   "appleSignIn": "Kirjaudu Apple-tilillä ja odota hyväksyntää",
   "googleSignIn": "Kirjaudu Google-tilillä ja odota hyväksyntää",
   "qrHint": "Skannaa yllä oleva QR-koodi puhelimesi Yui-sovelluksella avataksesi hyväksyntänäkymän.",

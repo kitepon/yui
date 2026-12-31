@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { authClient, authEnabled, signInWithGoogle } from "@/lib/auth/client";
-import { HOSTED_PRICE_COPY } from "@/lib/billing-plan";
+import { fillPrice, HOSTED_PRICE_COPY } from "@/lib/billing-plan";
 import {
   HOSTED_WEB_ENABLED,
   hostedBrowserErrorMessage,
@@ -101,7 +101,7 @@ export function HostedBrowserLogin({
         <h1 className="mt-3 font-display text-3xl leading-tight text-fg sm:text-4xl">{t.loginHeading}</h1>
         <p className="mt-2 text-sm leading-6 text-muted">{t.loginSubtitle}</p>
         <p className="mt-4 mb-6 text-sm leading-6 text-fg">
-          {locale === DEFAULT_LOCALE ? HOSTED_PRICE_COPY : t.priceCopy}
+          {locale === DEFAULT_LOCALE ? HOSTED_PRICE_COPY : fillPrice(t.priceCopy)}
         </p>
         {req ? (
           <div className="space-y-4">

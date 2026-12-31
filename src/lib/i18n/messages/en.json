@@ -4,7 +4,7 @@
   "loginTitle": "Sign in to Yui | Yui",
   "loginHeading": "Sign in to Yui",
   "loginSubtitle": "Start a subscription in the Yui app on iPhone, iPad, Mac, or Android, then approve this browser from the app to control your home (new purchases are in-app only).",
-  "priceCopy": "JPY 500/month or JPY 5,000/year (1-week free trial via App Store / Google Play)",
+  "priceCopy": "JPY {monthly} per month or JPY {annual} per year in Japan (tax included, renews automatically). Other countries are charged in their own currency. Subscribe in the app through the App Store (iPhone, iPad, Mac) or Google Play (Android). The store's purchase screen shows your price and whether a free trial is offered.",
   "appleSignIn": "Sign in with Apple to await approval",
   "googleSignIn": "Sign in with Google to await approval",
   "qrHint": "Scan the QR code above with the Yui app on your phone to open the approval screen.",

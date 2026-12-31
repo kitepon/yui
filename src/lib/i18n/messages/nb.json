@@ -4,7 +4,7 @@
   "loginTitle": "Logg inn i Yui | Yui",
   "loginHeading": "Logg inn i Yui",
   "loginSubtitle": "Start et abonnement i Yui-appen på iPhone, iPad, Mac eller Android, og godkjenn denne nettleseren fra appen for å styre hjemmet ditt (nye kjøp kun i appen).",
-  "priceCopy": "500 JPY/mnd eller 5 000 JPY/år (1 ukes gratis prøveperiode via App Store / Google Play)",
+  "priceCopy": "{monthly} JPY per måned eller {annual} JPY per år i Japan (inkl. avgifter, fornyes automatisk). I andre land betaler du i lokal valuta. Abonner i appen via App Store (iPhone, iPad, Mac) eller Google Play (Android). Kjøpsskjermen i butikken viser prisen din og om det finnes en gratis prøveperiode.",
   "appleSignIn": "Logg inn med Apple og vent på godkjenning",
   "googleSignIn": "Logg inn med Google og vent på godkjenning",
   "qrHint": "Skann QR-koden over med Yui-appen på telefonen for å åpne godkjenningsskjermen.",

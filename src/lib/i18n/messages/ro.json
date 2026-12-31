@@ -4,7 +4,7 @@
   "loginTitle": "Conectare la Yui | Yui",
   "loginHeading": "Conectare la Yui",
   "loginSubtitle": "Începeți un abonament în aplicația Yui pe iPhone, iPad, Mac sau Android, apoi aprobați acest browser din aplicație pentru a controla locuința (achiziții noi doar în aplicație).",
-  "priceCopy": "500 JPY/lună sau 5.000 JPY/an (1 săptămână gratuită prin App Store / Google Play)",
+  "priceCopy": "{monthly} JPY pe lună sau {annual} JPY pe an în Japonia (taxe incluse, reînnoire automată). În celelalte țări, plata se face în moneda locală. Abonați-vă în aplicație prin App Store (iPhone, iPad, Mac) sau Google Play (Android). Ecranul de cumpărare al magazinului arată prețul dvs. și dacă există o perioadă de probă gratuită.",
   "appleSignIn": "Conectați-vă cu Apple și așteptați aprobarea",
   "googleSignIn": "Conectați-vă cu Google și așteptați aprobarea",
   "qrHint": "Scanați codul QR de mai sus cu aplicația Yui de pe telefon pentru a deschide ecranul de aprobare.",
