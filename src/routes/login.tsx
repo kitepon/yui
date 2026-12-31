@@ -193,7 +193,7 @@ export function HostedBrowserLogin({
             >
               {t.googleSignIn}
             </Button>
-            {error ? <p role="alert" className="text-sm text-red-400">{t[error]}</p> : null}
+            {error ? <p role="alert" className="text-sm text-danger">{t[error]}</p> : null}
           </div>
         )}
         <div className="mt-8 space-y-2 border-t border-border pt-4 text-xs text-muted">
@@ -341,7 +341,7 @@ function SelfHostedLogin({ next }: { next: string }) {
                 className="h-12 w-full rounded-md border border-border bg-bg px-3 text-base text-fg"
               />
             </label>
-            {error ? <p className="text-sm text-red-400">{error}</p> : null}
+            {error ? <p className="text-sm text-danger">{error}</p> : null}
             <Button type="submit" className="h-12 w-full" disabled={busy}>
               {mode === "up" ? "アカウントを作る" : "入る"}
             </Button>
