@@ -7,7 +7,7 @@
   "priceCopy": "{monthly} JPY pe lună sau {annual} JPY pe an în Japonia (taxe incluse, reînnoire automată). În celelalte țări, plata se face în moneda locală. Abonați-vă în aplicație prin App Store (iPhone, iPad, Mac) sau Google Play (Android). Ecranul de cumpărare al magazinului arată prețul dvs. și dacă există o perioadă de probă gratuită.",
   "appleSignIn": "Conectați-vă cu Apple și așteptați aprobarea",
   "googleSignIn": "Conectați-vă cu Google și așteptați aprobarea",
-  "qrHint": "Scanați codul QR de mai sus cu aplicația Yui de pe telefon pentru a deschide ecranul de aprobare.",
+  "qrHint": "Scanați codul QR de mai sus cu aplicația Yui de pe dispozitivul administrator pentru a deschide ecranul de aprobare.",
   "openInApp": "Deschideți în aplicația Yui pe acest dispozitiv",
   "copyCodeHint": "Dacă nu puteți folosi camera, copiați acest cod și lipiți-l în Adăugați alt dispozitiv din aplicația Yui.",
   "copyCode": "Copiați codul",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "Textul juridic de mai jos este afișat în originalul oficial în limba japoneză.",
   "notFoundTitle": "Pagina nu a fost găsită",
   "notFoundBody": "Pagina pe care o căutați a fost mutată sau ștearsă.",
-  "backToTop": "Înapoi la început"
+  "backToTop": "Înapoi la început",
+  "signInCancelled": "Conectarea a fost anulată. Încercați din nou.",
+  "signInExpired": "Conectarea a expirat sau a fost întreruptă. Începeți din nou cu butonul.",
+  "signInUnconfirmed": "Rezultatul conectării nu a putut fi confirmat. Încercați din nou.",
+  "signInAddress": "Adresa acestei pagini nu a putut fi confirmată. Deschideți-o din nou de la https://yuihome.kitepon.dev/login.",
+  "signInFailed": "Conectarea nu a reușit. Încercați din nou mai târziu."
 }

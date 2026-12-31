@@ -7,7 +7,7 @@
   "priceCopy": "{monthly} JPY na mesec ali {annual} JPY na leto na Japonskem (davek vključen, samodejno podaljševanje). V drugih državah se zaračuna v lokalni valuti. Naročite se v aplikaciji prek trgovine App Store (iPhone, iPad, Mac) ali Google Play (Android). Nakupni zaslon trgovine prikaže vašo ceno in ali je na voljo brezplačen preizkus.",
   "appleSignIn": "Prijavite se z Apple in počakajte na odobritev",
   "googleSignIn": "Prijavite se z Google in počakajte na odobritev",
-  "qrHint": "Skenirajte zgornjo kodo QR z aplikacijo Yui na telefonu, da odprete zaslon za odobritev.",
+  "qrHint": "Zgornjo kodo QR optično preberite z aplikacijo Yui v skrbniški napravi, da odprete zaslon za odobritev.",
   "openInApp": "Odpri v aplikaciji Yui v tej napravi",
   "copyCodeHint": "Če kamera ni na voljo, kopirajte to kodo in jo prilepite v Dodaj drugo napravo v aplikaciji Yui.",
   "copyCode": "Kopiraj kodo",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "Spodnje pravno besedilo je prikazano v uradnem japonskem izvirniku.",
   "notFoundTitle": "Strani ni mogoče najti",
   "notFoundBody": "Stran, ki jo iščete, je bila morda premaknjena ali izbrisana.",
-  "backToTop": "Nazaj na vrh"
+  "backToTop": "Nazaj na vrh",
+  "signInCancelled": "Prijava je bila preklicana. Poskusite znova.",
+  "signInExpired": "Prijava je potekla ali bila prekinjena. Začnite znova z gumbom.",
+  "signInUnconfirmed": "Rezultata prijave ni bilo mogoče potrditi. Poskusite znova.",
+  "signInAddress": "Naslova te strani ni bilo mogoče potrditi. Znova jo odprite z naslova https://yuihome.kitepon.dev/login.",
+  "signInFailed": "Prijava ni uspela. Poskusite znova pozneje."
 }

@@ -7,7 +7,7 @@
   "priceCopy": "{monthly} JPY mesačne alebo {annual} JPY ročne v Japonsku (vrátane dane, automatické obnovenie). V ostatných krajinách sa platí v miestnej mene. Predplatné si zakúpite v aplikácii cez App Store (iPhone, iPad, Mac) alebo Google Play (Android). Vašu cenu a prípadné bezplatné skúšobné obdobie ukáže nákupná obrazovka obchodu.",
   "appleSignIn": "Prihlásiť sa cez Apple a čakať na schválenie",
   "googleSignIn": "Prihlásiť sa cez Google a čakať na schválenie",
-  "qrHint": "Naskenujte QR kód vyššie v aplikácii Yui v telefóne, čím otvoríte obrazovku schválenia.",
+  "qrHint": "Naskenujte vyššie uvedený QR kód aplikáciou Yui na zariadení správcu a otvorí sa obrazovka schválenia.",
   "openInApp": "Otvoriť v aplikácii Yui na tomto zariadení",
   "copyCodeHint": "Ak kamera nie je dostupná, skopírujte tento kód a vložte ho do Pridať ďalšie zariadenie v aplikácii Yui.",
   "copyCode": "Kopírovať kód",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "Nasledujúci právny text sa zobrazuje v oficiálnom japonskom origináli.",
   "notFoundTitle": "Stránka sa nenašla",
   "notFoundBody": "Hľadaná stránka mohla byť presunutá alebo odstránená.",
-  "backToTop": "Späť na začiatok"
+  "backToTop": "Späť na začiatok",
+  "signInCancelled": "Prihlásenie bolo zrušené. Skúste to znova.",
+  "signInExpired": "Prihlásenie vypršalo alebo bolo prerušené. Začnite znova pomocou tlačidla.",
+  "signInUnconfirmed": "Výsledok prihlásenia sa nepodarilo overiť. Skúste to znova.",
+  "signInAddress": "Adresu tejto stránky sa nepodarilo overiť. Otvorte ju znova z https://yuihome.kitepon.dev/login.",
+  "signInFailed": "Prihlásenie sa nepodarilo. Skúste to znova neskôr."
 }

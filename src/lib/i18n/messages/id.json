@@ -7,7 +7,7 @@
   "priceCopy": "JPY {monthly} per bulan atau JPY {annual} per tahun di Jepang (termasuk pajak, diperpanjang otomatis). Di negara lain, biaya ditagih dalam mata uang setempat. Berlangganan di aplikasi melalui App Store (iPhone, iPad, Mac) atau Google Play (Android). Layar pembelian toko menampilkan harga Anda dan apakah tersedia uji coba gratis.",
   "appleSignIn": "Masuk dengan Apple dan tunggu persetujuan",
   "googleSignIn": "Masuk dengan Google dan tunggu persetujuan",
-  "qrHint": "Pindai kode QR di atas dengan aplikasi Yui di ponsel Anda untuk membuka layar persetujuan.",
+  "qrHint": "Pindai kode QR di atas dengan aplikasi Yui di perangkat admin untuk membuka layar persetujuan.",
   "openInApp": "Buka di aplikasi Yui pada perangkat ini",
   "copyCodeHint": "Jika kamera tidak tersedia, salin kode ini dan tempel ke Tambah perangkat lain di aplikasi Yui.",
   "copyCode": "Salin kode",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "Teks hukum di bawah ini ditampilkan dalam bahasa Jepang asli yang resmi.",
   "notFoundTitle": "Halaman tidak ditemukan",
   "notFoundBody": "Halaman yang Anda cari mungkin telah dipindahkan atau dihapus.",
-  "backToTop": "Kembali ke beranda"
+  "backToTop": "Kembali ke beranda",
+  "signInCancelled": "Proses masuk dibatalkan. Silakan coba lagi.",
+  "signInExpired": "Proses masuk kedaluwarsa atau terputus. Silakan mulai lagi dengan tombol.",
+  "signInUnconfirmed": "Hasil proses masuk tidak dapat dikonfirmasi. Silakan coba lagi.",
+  "signInAddress": "Alamat halaman ini tidak dapat dikonfirmasi. Silakan buka lagi dari https://yuihome.kitepon.dev/login.",
+  "signInFailed": "Gagal masuk. Silakan coba lagi nanti."
 }

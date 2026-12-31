@@ -7,7 +7,7 @@
   "priceCopy": "JPY {monthly} sebulan atau JPY {annual} setahun di Jepun (termasuk cukai, diperbaharui secara automatik). Di negara lain, bayaran dikenakan dalam mata wang tempatan. Langgan dalam aplikasi melalui App Store (iPhone, iPad, Mac) atau Google Play (Android). Skrin pembelian gedung aplikasi memaparkan harga anda dan sama ada percubaan percuma ditawarkan.",
   "appleSignIn": "Log masuk dengan Apple dan tunggu kelulusan",
   "googleSignIn": "Log masuk dengan Google dan tunggu kelulusan",
-  "qrHint": "Imbas kod QR di atas dengan aplikasi Yui pada telefon anda untuk membuka skrin kelulusan.",
+  "qrHint": "Imbas kod QR di atas dengan aplikasi Yui pada peranti pentadbir untuk membuka skrin kelulusan.",
   "openInApp": "Buka dalam aplikasi Yui pada peranti ini",
   "copyCodeHint": "Jika kamera tidak tersedia, salin kod ini dan tampal ke dalam Tambah peranti lain pada aplikasi Yui.",
   "copyCode": "Salin kod",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "Teks undang-undang di bawah dipaparkan dalam bahasa Jepun asal yang rasmi.",
   "notFoundTitle": "Halaman tidak ditemui",
   "notFoundBody": "Halaman yang anda cari mungkin telah dialihkan atau dipadamkan.",
-  "backToTop": "Kembali ke atas"
+  "backToTop": "Kembali ke atas",
+  "signInCancelled": "Log masuk dibatalkan. Sila cuba lagi.",
+  "signInExpired": "Log masuk telah tamat tempoh atau terganggu. Sila mulakan semula dengan butang.",
+  "signInUnconfirmed": "Keputusan log masuk tidak dapat disahkan. Sila cuba lagi.",
+  "signInAddress": "Alamat halaman ini tidak dapat disahkan. Sila buka semula dari https://yuihome.kitepon.dev/login.",
+  "signInFailed": "Log masuk tidak berjaya. Sila cuba lagi kemudian."
 }

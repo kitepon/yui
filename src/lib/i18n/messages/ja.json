@@ -7,7 +7,7 @@
   "priceCopy": "月額{monthly}円または年額{annual}円（税込・自動更新）。App Store（iPhone・iPad・Mac）または Google Play（Android）のアプリ内でお申し込みください（無料体験の有無と条件は各ストアの購入画面に表示されます）。",
   "appleSignIn": "Apple でサインインして承認を待つ",
   "googleSignIn": "Google でサインインして承認を待つ",
-  "qrHint": "スマホの結アプリで上の QR コードを読み取ると、自動で画面が開きます。",
+  "qrHint": "管理者の端末の結アプリで上の QR コードを読み取ると、承認画面が開きます。",
   "openInApp": "この端末の結アプリで開く",
   "copyCodeHint": "カメラが使えない時は、このコードをコピーして、スマホの結アプリ「他の端末を追加」に貼り付けます。",
   "copyCode": "コードをコピー",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "法的本文は日本語の正本をそのまま表示しています。",
   "notFoundTitle": "ページが見つかりません",
   "notFoundBody": "お探しのページは移動または削除された可能性があります。",
-  "backToTop": "トップへ戻る"
+  "backToTop": "トップへ戻る",
+  "signInCancelled": "サインインをキャンセルしました。もう一度お試しください。",
+  "signInExpired": "サインインの期限が切れたか、途中で中断されました。ボタンからやり直してください。",
+  "signInUnconfirmed": "サインインの結果を確認できませんでした。もう一度お試しください。",
+  "signInAddress": "このページのアドレスを確認できませんでした。https://yuihome.kitepon.dev/login から開き直してください。",
+  "signInFailed": "サインインできませんでした。時間をおいてもう一度お試しください。"
 }

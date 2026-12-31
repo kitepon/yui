@@ -7,7 +7,7 @@
   "priceCopy": "{monthly} JPY pr. måned eller {annual} JPY pr. år i Japan (inkl. moms, fornyes automatisk). I andre lande betales der i den lokale valuta. Tegn abonnement i appen via App Store (iPhone, iPad, Mac) eller Google Play (Android). Butikkens købsskærm viser din pris, og om der er en gratis prøveperiode.",
   "appleSignIn": "Log ind med Apple og afvent godkendelse",
   "googleSignIn": "Log ind med Google og afvent godkendelse",
-  "qrHint": "Scan QR-koden ovenfor med Yui-appen på din telefon for at åbne godkendelsesskærmen.",
+  "qrHint": "Scan QR-koden ovenfor med Yui-appen på administratorenheden for at åbne godkendelsesskærmen.",
   "openInApp": "Åbn i Yui-appen på denne enhed",
   "copyCodeHint": "Hvis kameraet ikke er tilgængeligt, kopiér denne kode og indsæt den under Tilføj en anden enhed i Yui-appen.",
   "copyCode": "Kopiér kode",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "Den juridiske tekst nedenfor vises i sin officielle japanske original.",
   "notFoundTitle": "Siden blev ikke fundet",
   "notFoundBody": "Siden, du leder efter, kan være flyttet eller slettet.",
-  "backToTop": "Tilbage til toppen"
+  "backToTop": "Tilbage til toppen",
+  "signInCancelled": "Login blev annulleret. Prøv igen.",
+  "signInExpired": "Login er udløbet eller blev afbrudt. Start forfra med knappen.",
+  "signInUnconfirmed": "Resultatet af login kunne ikke bekræftes. Prøv igen.",
+  "signInAddress": "Adressen på denne side kunne ikke bekræftes. Åbn den igen fra https://yuihome.kitepon.dev/login.",
+  "signInFailed": "Login mislykkedes. Prøv igen senere."
 }

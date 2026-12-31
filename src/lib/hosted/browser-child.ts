@@ -3,6 +3,8 @@
  * Loads `@kitepon/login-billing/web` dynamically so self-hosted builds stay library-free.
  */
 
+import { isLocale, type LocaleId } from "../i18n/locales.ts";
+
 export const HOSTED_WEB_ENABLED = import.meta.env?.VITE_YUI_HOSTED === "1";
 
 const HOSTED_APP_ID = "dev.kitepon.yuihome";
@@ -57,36 +59,60 @@ async function getDevice(): Promise<BrowserDeviceLike> {
   return devicePromise;
 }
 
-export function hostedBrowserErrorMessage(err: unknown): string {
-  const code =
-    err && typeof err === "object" && "code" in err && typeof (err as { code?: unknown }).code === "string"
-      ? (err as { code: string }).code
-      : "";
-  switch (code) {
-    case "google_client_missing":
-      return "Google サインインの設定がまだ完了していません。時間をおいてもう一度お試しください。";
-    case "hosted_web_disabled":
-      return "この環境ではブラウザからの参加に対応していません。";
-    case "provider_error":
-    case "cancelled":
-    case "access_denied":
-      return "サインインがキャンセルされました。もう一度お試しください。";
-    case "expired":
+export type SignInErrorKey = "signInCancelled" | "signInExpired" | "signInUnconfirmed" | "signInAddress" | "signInFailed";
+
+/** The catalog key for a failed sign-in. The codes are the ones login-billing 0.31.8 throws on this path. */
+export function hostedBrowserErrorKey(err: unknown): SignInErrorKey {
+  switch ((err as { code?: unknown } | null | undefined)?.code) {
+    case "sign_in_cancelled":
+      return "signInCancelled";
+    case "sign_in_timeout":
     case "state_mismatch":
-    case "nonce_mismatch":
-      return "サインインの有効期限が切れました。もう一度ボタンからやり直してください。";
+    case "no_key":
+    case "account_changed":
+      return "signInExpired";
     case "token_invalid":
-    case "provider_invalid":
-      return "サインイン結果を確認できませんでした。もう一度お試しください。";
-    case "origin_invalid":
+      return "signInUnconfirmed";
     case "url_invalid":
-      return "接続先を確認できませんでした。公式の URL から開き直してください。";
-    case "not_signed_in":
-      return "このブラウザはまだ承認されていません。もう一度サインインして QR コードを表示してください。";
-    case "network":
-      return "結のサーバーに接続できません。通信を確かめてもう一度お試しください。";
+    case "origin_invalid":
+    case "redirect_uri_invalid":
+      return "signInAddress";
     default:
-      return "サインインできませんでした。時間をおいてもう一度お試しください。";
+      return "signInFailed";
+  }
+}
+
+/** True when the provider sent the person back to this address. Same test as the library's takeRedirect. */
+export function isSignInReturn({ hash, search }: Pick<Location, "hash" | "search">): boolean {
+  const h = new URLSearchParams(hash.replace(/^#/, ""));
+  const q = new URLSearchParams(search);
+  return h.has("state") || h.has("id_token") || h.has("error") || (h.size === 0 && q.has("error") && q.has("state"));
+}
+
+/** The address without what the provider added; `next` stays. */
+export function withoutSignInReturn({ pathname, search }: Pick<Location, "pathname" | "search">): string {
+  const q = new URLSearchParams(search);
+  if (q.has("error") && q.has("state")) for (const k of ["error", "error_description", "state"]) q.delete(k);
+  return pathname + (q.size ? `?${q}` : "");
+}
+
+// The provider returns to /login only, so the language is kept in this tab across the trip. Read only on a return; every start writes it.
+const LOGIN_LOCALE_KEY = "yui-login-locale";
+
+export function keepLoginLocale(locale: LocaleId): void {
+  try {
+    window.sessionStorage.setItem(LOGIN_LOCALE_KEY, locale);
+  } catch {
+    // The library needs the same storage and reports the failure.
+  }
+}
+
+export function keptLoginLocale(): LocaleId | null {
+  try {
+    const kept = window.sessionStorage.getItem(LOGIN_LOCALE_KEY);
+    return kept && isLocale(kept) ? kept : null;
+  } catch {
+    return null;
   }
 }
 

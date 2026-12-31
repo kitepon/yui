@@ -7,7 +7,7 @@
   "priceCopy": "日本的價格為每月 {monthly} 日圓或每年 {annual} 日圓（含稅，自動續訂）。其他國家和地區以當地貨幣計費。請在應用程式內透過 App Store（iPhone、iPad、Mac）或 Google Play（Android）訂閱。您的價格以及是否提供免費試用，以商店的購買畫面為準。",
   "appleSignIn": "使用 Apple 登入並等待核准",
   "googleSignIn": "使用 Google 登入並等待核准",
-  "qrHint": "使用手機上的 Yui 應用程式掃描上方行動條碼，即會自動開啟核准畫面。",
+  "qrHint": "使用管理員裝置上的 Yui 應用程式掃描上方行動條碼，即可開啟核准畫面。",
   "openInApp": "在此裝置的 Yui 應用程式中開啟",
   "copyCodeHint": "若無法使用相機，請複製此代碼並貼上至手機 Yui 應用程式的「新增其他裝置」。",
   "copyCode": "複製代碼",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "下方條款本文保留正式日文原文。",
   "notFoundTitle": "找不到頁面",
   "notFoundBody": "您尋找的頁面可能已移動或遭刪除。",
-  "backToTop": "返回首頁"
+  "backToTop": "返回首頁",
+  "signInCancelled": "登入已取消。請再試一次。",
+  "signInExpired": "登入已過期或中斷。請按按鈕重新開始。",
+  "signInUnconfirmed": "無法確認登入結果。請再試一次。",
+  "signInAddress": "無法確認此頁面的網址。請從 https://yuihome.kitepon.dev/login 重新開啟。",
+  "signInFailed": "登入失敗。請稍後再試。"
 }

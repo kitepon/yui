@@ -4,10 +4,10 @@
   "loginTitle": "Inloggen bij Yui | Yui",
   "loginHeading": "Inloggen bij Yui",
   "loginSubtitle": "Start een abonnement in de Yui-app op iPhone, iPad, Mac of Android en keur deze browser goed vanuit de app om uw huis te bedienen (nieuwe aankopen alleen in de app).",
-  "priceCopy": "{monthly} JPY per maand of {annual} JPY per jaar in Japan (inclusief belasting, automatische verlenging). In andere landen betaal je in de lokale valuta. Abonneer je in de app via de App Store (iPhone, iPad, Mac) of Google Play (Android). Op het aankoopscherm van de store zie je jouw prijs en of er een gratis proefperiode is.",
+  "priceCopy": "{monthly} JPY per maand of {annual} JPY per jaar in Japan (inclusief belasting, automatische verlenging). In andere landen betaalt u in de lokale valuta. U neemt het abonnement in de app via de App Store (iPhone, iPad, Mac) of Google Play (Android). Op het aankoopscherm van de store ziet u uw prijs en of er een gratis proefperiode is.",
   "appleSignIn": "Inloggen met Apple en wachten op goedkeuring",
   "googleSignIn": "Inloggen met Google en wachten op goedkeuring",
-  "qrHint": "Scan de bovenstaande QR-code met de Yui-app op uw telefoon om het goedkeuringsscherm te openen.",
+  "qrHint": "Scan de bovenstaande QR-code met de Yui-app op het beheerdersapparaat om het goedkeuringsscherm te openen.",
   "openInApp": "Openen in de Yui-app op dit apparaat",
   "copyCodeHint": "Als de camera niet werkt, kopieert u deze code en plakt u deze bij Nog een apparaat toevoegen in de Yui-app.",
   "copyCode": "Code kopiëren",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "De onderstaande juridische tekst wordt weergegeven in het officiële Japanse origineel.",
   "notFoundTitle": "Pagina niet gevonden",
   "notFoundBody": "De gezochte pagina is mogelijk verplaatst of verwijderd.",
-  "backToTop": "Terug naar begin"
+  "backToTop": "Terug naar begin",
+  "signInCancelled": "Het inloggen is geannuleerd. Probeer het opnieuw.",
+  "signInExpired": "Het inloggen is verlopen of onderbroken. Begin opnieuw met de knop.",
+  "signInUnconfirmed": "Het resultaat van het inloggen kon niet worden bevestigd. Probeer het opnieuw.",
+  "signInAddress": "Het adres van deze pagina kon niet worden bevestigd. Open de pagina opnieuw via https://yuihome.kitepon.dev/login.",
+  "signInFailed": "Inloggen is niet gelukt. Probeer het later opnieuw."
 }
