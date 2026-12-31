@@ -7,7 +7,7 @@
   "priceCopy": "Japánban havi {monthly} JPY vagy évi {annual} JPY (adóval együtt, automatikusan megújul). Más országokban a díjat a helyi pénznemben számítják fel. Előfizetni az alkalmazásban lehet az App Store-on (iPhone, iPad, Mac) vagy a Google Playen (Android) keresztül. Az Önre érvényes ár és az esetleges ingyenes próbaidő az áruház vásárlási képernyőjén látható.",
   "appleSignIn": "Bejelentkezés Apple-lel és várakozás jóváhagyásra",
   "googleSignIn": "Bejelentkezés Google-lal és várakozás jóváhagyásra",
-  "qrHint": "Olvassa be a fenti QR-kódot a telefonos Yui alkalmazással a jóváhagyási képernyő megnyitásához.",
+  "qrHint": "A jóváhagyási képernyő megnyitásához olvassa be a fenti QR-kódot az adminisztrátori eszközön futó Yui alkalmazással.",
   "openInApp": "Megnyitás a Yui alkalmazásban ezen az eszközön",
   "copyCodeHint": "Ha nincs kamera, másolja ki ezt a kódot, és illessze be a Másik eszköz hozzáadása menüpontba a Yui alkalmazásban.",
   "copyCode": "Kód másolása",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "Az alábbi jogi szöveg a hivatalos japán eredetiben jelenik meg.",
   "notFoundTitle": "Az oldal nem található",
   "notFoundBody": "A keresett oldal áthelyezésre vagy törlésre kerülhetett.",
-  "backToTop": "Vissza az elejére"
+  "backToTop": "Vissza az elejére",
+  "signInCancelled": "A bejelentkezés megszakítva. Próbálja újra.",
+  "signInExpired": "A bejelentkezés lejárt vagy félbeszakadt. Kezdje újra a gombbal.",
+  "signInUnconfirmed": "A bejelentkezés eredményét nem sikerült megerősíteni. Próbálja újra.",
+  "signInAddress": "Az oldal címét nem sikerült megerősíteni. Nyissa meg újra innen: https://yuihome.kitepon.dev/login.",
+  "signInFailed": "A bejelentkezés nem sikerült. Próbálja újra később."
 }

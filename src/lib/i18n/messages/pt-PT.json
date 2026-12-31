@@ -7,7 +7,7 @@
   "priceCopy": "{monthly} JPY por mês ou {annual} JPY por ano no Japão (impostos incluídos, renovação automática). Nos outros países, o valor é cobrado na moeda local. Subscreva na app através da App Store (iPhone, iPad, Mac) ou do Google Play (Android). O ecrã de compra da loja mostra o seu preço e se existe um período de teste gratuito.",
   "appleSignIn": "Iniciar sessão com a Apple e aguardar aprovação",
   "googleSignIn": "Iniciar sessão com o Google e aguardar aprovação",
-  "qrHint": "Leia o código QR acima com a aplicação Yui no telemóvel para abrir o ecrã de aprovação.",
+  "qrHint": "Leia o código QR acima com a aplicação Yui no dispositivo administrador para abrir o ecrã de aprovação.",
   "openInApp": "Abrir na aplicação Yui neste dispositivo",
   "copyCodeHint": "Se a câmara não estiver disponível, copie este código e cole-o em Adicionar outro dispositivo na aplicação Yui.",
   "copyCode": "Copiar código",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "O texto legal abaixo é apresentado na versão original oficial em japonês.",
   "notFoundTitle": "Página não encontrada",
   "notFoundBody": "A página que procura pode ter sido movida ou eliminada.",
-  "backToTop": "Voltar ao início"
+  "backToTop": "Voltar ao início",
+  "signInCancelled": "O início de sessão foi cancelado. Tente novamente.",
+  "signInExpired": "O início de sessão expirou ou foi interrompido. Recomece com o botão.",
+  "signInUnconfirmed": "Não foi possível confirmar o início de sessão. Tente novamente.",
+  "signInAddress": "Não foi possível confirmar o endereço desta página. Volte a abri-la a partir de https://yuihome.kitepon.dev/login.",
+  "signInFailed": "Não foi possível iniciar sessão. Tente novamente mais tarde."
 }

@@ -4,10 +4,10 @@
   "loginTitle": "Bei Yui anmelden | Yui",
   "loginHeading": "Bei Yui anmelden",
   "loginSubtitle": "Starten Sie ein Abo in der Yui-App auf iPhone, iPad, Mac oder Android und geben Sie diesen Browser in der App frei, um Ihr Zuhause zu steuern (Neukäufe nur in der App).",
-  "priceCopy": "{monthly} JPY pro Monat oder {annual} JPY pro Jahr in Japan (inkl. Steuern, automatische Verlängerung). In anderen Ländern wird in der jeweiligen Landeswährung abgerechnet. Das Abo schließt du in der App über den App Store (iPhone, iPad, Mac) oder Google Play (Android) ab. Dein Preis und ein mögliches kostenloses Probeabo stehen auf der Kaufseite des Stores.",
+  "priceCopy": "{monthly} JPY pro Monat oder {annual} JPY pro Jahr in Japan (inkl. Steuern, automatische Verlängerung). In anderen Ländern wird in der jeweiligen Landeswährung abgerechnet. Das Abo schließen Sie in der App über den App Store (iPhone, iPad, Mac) oder Google Play (Android) ab. Ihr Preis und ob es einen kostenlosen Testzeitraum gibt, stehen auf der Kaufseite des Stores.",
   "appleSignIn": "Mit Apple anmelden und auf Freigabe warten",
   "googleSignIn": "Mit Google anmelden und auf Freigabe warten",
-  "qrHint": "Scannen Sie den obigen QR-Code mit der Yui-App auf Ihrem Smartphone, um die Freigabe zu öffnen.",
+  "qrHint": "Scannen Sie den obigen QR-Code mit der Yui-App auf dem Admin-Gerät, um die Freigabe zu öffnen.",
   "openInApp": "In der Yui-App auf diesem Gerät öffnen",
   "copyCodeHint": "Wenn keine Kamera verfügbar ist, kopieren Sie diesen Code und fügen Sie ihn in der Yui-App unter Weiteres Gerät hinzufügen ein.",
   "copyCode": "Code kopieren",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "Der folgende Rechtstext wird im verbindlichen japanischen Original angezeigt.",
   "notFoundTitle": "Seite nicht gefunden",
   "notFoundBody": "Die gesuchte Seite wurde möglicherweise verschoben oder gelöscht.",
-  "backToTop": "Zur Startseite"
+  "backToTop": "Zur Startseite",
+  "signInCancelled": "Die Anmeldung wurde abgebrochen. Bitte versuchen Sie es erneut.",
+  "signInExpired": "Die Anmeldung ist abgelaufen oder wurde unterbrochen. Bitte starten Sie sie über die Schaltfläche neu.",
+  "signInUnconfirmed": "Das Ergebnis der Anmeldung konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.",
+  "signInAddress": "Die Adresse dieser Seite konnte nicht bestätigt werden. Bitte öffnen Sie sie erneut über https://yuihome.kitepon.dev/login.",
+  "signInFailed": "Die Anmeldung hat nicht geklappt. Bitte versuchen Sie es später erneut."
 }

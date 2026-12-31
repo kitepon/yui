@@ -7,7 +7,7 @@
   "priceCopy": "Japonya'da aylık {monthly} JPY veya yıllık {annual} JPY (vergiler dahil, otomatik yenilenir). Diğer ülkelerde ücret yerel para biriminde alınır. Uygulama içinden App Store (iPhone, iPad, Mac) veya Google Play (Android) üzerinden abone olun. Size uygulanan fiyat ve ücretsiz deneme olup olmadığı mağazanın satın alma ekranında gösterilir.",
   "appleSignIn": "Apple ile giriş yap ve onay bekle",
   "googleSignIn": "Google ile giriş yap ve onay bekle",
-  "qrHint": "Onay ekranını açmak için telefonunuzdaki Yui uygulamasıyla yukarıdaki QR kodunu tarayın.",
+  "qrHint": "Onay ekranını açmak için yönetici cihazdaki Yui uygulamasıyla yukarıdaki QR kodunu tarayın.",
   "openInApp": "Bu cihazdaki Yui uygulamasında aç",
   "copyCodeHint": "Kamera kullanılamıyorsa bu kodu kopyalayıp mobil Yui uygulamasındaki Başka cihaz ekle bölümüne yapıştırın.",
   "copyCode": "Kodu kopyala",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "Aşağıdaki yasal metin yetkili Japonca orijinal dilinde gösterilmektedir.",
   "notFoundTitle": "Sayfa bulunamadı",
   "notFoundBody": "Aradığınız sayfa taşınmış veya silinmiş olabilir.",
-  "backToTop": "Başa dön"
+  "backToTop": "Başa dön",
+  "signInCancelled": "Giriş iptal edildi. Lütfen tekrar deneyin.",
+  "signInExpired": "Girişin süresi doldu veya giriş yarıda kesildi. Lütfen düğmeyle yeniden başlayın.",
+  "signInUnconfirmed": "Giriş sonucu doğrulanamadı. Lütfen tekrar deneyin.",
+  "signInAddress": "Bu sayfanın adresi doğrulanamadı. Lütfen https://yuihome.kitepon.dev/login adresinden yeniden açın.",
+  "signInFailed": "Giriş yapılamadı. Lütfen daha sonra tekrar deneyin."
 }

@@ -4,12 +4,18 @@ import { authClient, authEnabled, signInWithGoogle } from "@/lib/auth/client";
 import { fillPrice, HOSTED_PRICE_COPY } from "@/lib/billing-plan";
 import {
   HOSTED_WEB_ENABLED,
-  hostedBrowserErrorMessage,
+  hostedBrowserErrorKey,
   hostedBrowserFinishRequest,
   hostedBrowserMe,
   hostedBrowserStartRequest,
+  isSignInReturn,
+  keepLoginLocale,
+  keptLoginLocale,
+  withoutSignInReturn,
   type HostedBrowserRequest,
+  type SignInErrorKey,
 } from "@/lib/hosted/browser-child";
+import { useAppLocale } from "@/lib/i18n/app-locale";
 import { DEFAULT_LOCALE, localizedPath, type LocaleId } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -35,33 +41,61 @@ function safeNext() {
 
 export function HostedBrowserLogin({
   next,
-  locale = DEFAULT_LOCALE,
+  locale: routeLocale = DEFAULT_LOCALE,
   basePath = "/login",
 }: {
   next: string;
   locale?: LocaleId;
   basePath?: string;
 }) {
+  // The provider returns to /login in Japanese; the kept language takes over there.
+  const [locale, setLocale] = useState(routeLocale);
+  const { setLocale: setAppLocale } = useAppLocale();
   const t = getMessages(locale);
   const [req, setReq] = useState<HostedBrowserRequest | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<SignInErrorKey | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
+    const returned = isSignInReturn(window.location);
+    const kept = returned ? keptLoginLocale() : null;
+    if (kept) {
+      setLocale(kept);
+      setAppLocale(kept);
+      document.title = getMessages(kept).loginTitle;
+    }
+    if (returned) setBusy(true);
     void (async () => {
       try {
         const finished = await hostedBrowserFinishRequest();
-        if (active && finished) setReq(finished);
+        if (!active) return;
+        if (finished) setReq(finished);
+        else if (returned) {
+          // The library took the return and left for the provider again (another account): this page is going away.
+          if (!isSignInReturn(window.location)) return;
+          setError("signInExpired");
+        }
       } catch (err) {
-        if (active) setError(hostedBrowserErrorMessage(err));
+        if (!active) return;
+        setError(hostedBrowserErrorKey(err));
+      }
+      if (returned) {
+        window.history.replaceState(window.history.state, "", withoutSignInReturn(window.location));
+        setBusy(false);
       }
     })();
+    // Back from the provider can restore this page as it was left, with the buttons off.
+    const restored = (e: PageTransitionEvent) => {
+      if (e.persisted) setBusy(false);
+    };
+    window.addEventListener("pageshow", restored);
     return () => {
       active = false;
+      window.removeEventListener("pageshow", restored);
     };
-  }, []);
+  }, [setAppLocale]);
 
   useEffect(() => {
     let active = true;
@@ -80,10 +114,11 @@ export function HostedBrowserLogin({
   async function start(provider: "google" | "apple") {
     setBusy(true);
     setError(null);
+    keepLoginLocale(locale);
     try {
       await hostedBrowserStartRequest(provider);
     } catch (err) {
-      setError(hostedBrowserErrorMessage(err));
+      setError(hostedBrowserErrorKey(err));
       setBusy(false);
     }
   }
@@ -158,7 +193,7 @@ export function HostedBrowserLogin({
             >
               {t.googleSignIn}
             </Button>
-            {error ? <p className="text-sm text-red-400">{error}</p> : null}
+            {error ? <p role="alert" className="text-sm text-red-400">{t[error]}</p> : null}
           </div>
         )}
         <div className="mt-8 space-y-2 border-t border-border pt-4 text-xs text-muted">

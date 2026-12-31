@@ -7,7 +7,7 @@
   "priceCopy": "{monthly} JPY mỗi tháng hoặc {annual} JPY mỗi năm tại Nhật Bản (đã gồm thuế, tự động gia hạn). Ở các quốc gia khác, phí được tính bằng tiền tệ địa phương. Hãy đăng ký trong ứng dụng qua App Store (iPhone, iPad, Mac) hoặc Google Play (Android). Màn hình mua hàng của cửa hàng cho biết mức giá của bạn và có dùng thử miễn phí hay không.",
   "appleSignIn": "Đăng nhập bằng Apple và chờ phê duyệt",
   "googleSignIn": "Đăng nhập bằng Google và chờ phê duyệt",
-  "qrHint": "Quét mã QR ở trên bằng ứng dụng Yui trên điện thoại để mở màn hình phê duyệt.",
+  "qrHint": "Quét mã QR ở trên bằng ứng dụng Yui trên thiết bị quản trị để mở màn hình phê duyệt.",
   "openInApp": "Mở bằng ứng dụng Yui trên thiết bị này",
   "copyCodeHint": "Nếu không dùng được máy ảnh, hãy sao chép mã này và dán vào mục Thêm thiết bị khác trong ứng dụng Yui.",
   "copyCode": "Sao chép mã",
@@ -25,5 +25,10 @@
   "legalOriginalNotice": "Nội dung pháp lý bên dưới được hiển thị nguyên văn theo bản gốc tiếng Nhật chính thức.",
   "notFoundTitle": "Không tìm thấy trang",
   "notFoundBody": "Trang bạn đang tìm có thể đã bị di chuyển hoặc xóa.",
-  "backToTop": "Về đầu trang"
+  "backToTop": "Về đầu trang",
+  "signInCancelled": "Đã hủy đăng nhập. Vui lòng thử lại.",
+  "signInExpired": "Phiên đăng nhập đã hết hạn hoặc bị gián đoạn. Vui lòng bắt đầu lại bằng nút.",
+  "signInUnconfirmed": "Không thể xác nhận kết quả đăng nhập. Vui lòng thử lại.",
+  "signInAddress": "Không thể xác nhận địa chỉ của trang này. Vui lòng mở lại từ https://yuihome.kitepon.dev/login.",
+  "signInFailed": "Không thể đăng nhập. Vui lòng thử lại sau."
 }
