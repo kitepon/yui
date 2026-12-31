@@ -18,6 +18,7 @@
   ],
   "source": [
     "src/",
+    "i18n/",
     "server/",
     "services/",
     "migrations/",
