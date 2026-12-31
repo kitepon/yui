@@ -1,4 +1,4 @@
-# Yui Android app: function and data-flow diagram
+# Yui Android app: function, data-flow and state-transition diagrams
 
 Scope: the Android app of hosted 結 (Yui), package `dev.kitepon.yuihome`, .NET 10 MAUI (Android only), minSdk 26, targetSdk 36. Owner of this file: the Android app role. The overall diagram and the server side are `docs/hosted-login-billing-contract.md`; this file is the app's own part and must agree with it.
 Library: Kitepon.LoginBilling.Android (private; pinned in `Yui.csproj` and `android/scripts/fetch-library.sh`). Login-billing screen placement follows contract 1.76.
@@ -93,3 +93,94 @@ Before 1.0.6 (v1): sign-in, home control, vendor credentials, paid date, admit a
 | `RecoverParent` | Null-safe: no kept sign-in shows a message instead of throwing | `Local.KeptSignIn()` checked |
 | `Ui.Describe` | A cancelled sign-in (`signin_cancelled` / `cancelled`) reads `join.loginCancelled` and opens no failure alert; every other unmapped error becomes plain guidance in the person's locale; no internal code in the text. Beside a return link only `join.replyLinkCopied` is shown (the cause code goes to the log) | F8 |
 | Inputs | Token, secret, IP and join-code fields: no text prediction, no spell check, a persistent visible label above each; the data-center picker is labelled | F8 |
+
+## 7. State transitions (state x event -> next state)
+
+Current behaviour of the app. A failure or a cancelled step leaves the state unchanged unless a row says otherwise. "Restart" is `Ui.Restart` (forget the cached session and home, open `BootPage`).
+
+### 7.1 Session
+
+What is stored on the device: the Keystore key (library), the kept sign-in (library), the `signed_out_locally` flag (Preferences). Registration, role and billing are the server's and are read live; `Account.ready` is a memory-only cache.
+
+| State | Meaning | First screen at launch |
+|---|---|---|
+| NO_KEY | no device key | StartPage |
+| UNREGISTERED | key kept, `keys/me` answers 401: never registered, removed by another device, or after Leave elsewhere | StartPage |
+| REGISTERED | key is in an entry, role parent or child, flag clear; the home is writable or LAPSED | TabsPage |
+| LAPSED | REGISTERED with `billing.active == false` | TabsPage with the read-only banner |
+| SIGNED_OUT | flag set; the key stays in its entry | StartPage, without asking `keys/me` for the screen |
+
+| State | Event | Next state |
+|---|---|---|
+| any with a key | launch, flag clear, `keys/me` fails (network, server) | BootPage with the sentence and Retry -> same check |
+| NO_KEY, UNREGISTERED | start: purchase found or bought, `StartAsync` ok | REGISTERED (fresh, section 7.2) |
+| NO_KEY, UNREGISTERED | start: purchase cancelled or incomplete, or any failure | unchanged, StartPage (a key made by `EnsureUnboundKey` is kept: UNREGISTERED) |
+| SIGNED_OUT | start: purchase ok, key still registered | REGISTERED (resumed; flag cleared; no claim) |
+| SIGNED_OUT | start: purchase ok, key no longer registered | REGISTERED (fresh; flag cleared) |
+| NO_KEY, UNREGISTERED, SIGNED_OUT | join approved and `SendAddAsync` ok | REGISTERED in the parent's entry (flag cleared) -> Restart |
+| REGISTERED | sign out confirmed, server reachable | SIGNED_OUT -> StartPage |
+| REGISTERED | sign out offline | unchanged, sentence beside the button |
+| REGISTERED child | Leave home confirmed, `keys/me` and leave ok | UNREGISTERED, kept sign-in dropped -> Restart |
+| REGISTERED child | hand-over approved by the old parent (`SendAddAsync` ok) | REGISTERED parent |
+| REGISTERED child | switch to admin (`RecoverParentAsync`) ok | REGISTERED parent -> Restart; prior parents are removed |
+| REGISTERED parent | approves a hand-over | REGISTERED child |
+| REGISTERED parent | sign out other devices | unchanged here; the others become UNREGISTERED |
+| REGISTERED parent | delete account: data, sign out others, leave all ok | NO_KEY -> Restart |
+| REGISTERED child | delete account: leave ok | NO_KEY -> Restart (the home stays) |
+| REGISTERED | delete account: role unknown, or data deletion fails | unchanged |
+| REGISTERED parent | delete account: a step after data deletion fails | REGISTERED, data gone; the person retries |
+| REGISTERED | 401 (not `time_off`) from a home, rooms, scenes, device, editor or analysis load or action, or a Settings row button (sync, save, link code, export, sign out, delete) | Restart -> UNREGISTERED -> StartPage |
+| REGISTERED | 401 from the paid-date report | cache forgotten; the screen stays until the next check |
+| REGISTERED | 401 from the Settings role load, or from the device-card or subscription buttons | unchanged screen, sentence inline |
+| any | 401 `time_off` | clock corrected and the request signed once more; a second refusal is a failure sentence |
+| REGISTERED | home read says `billing.active == false` | LAPSED |
+| LAPSED | write op | LAPSED, `read_only` sentence |
+| LAPSED (parent) | purchase, restore, launch or foreground with a Play purchase -> paid date accepted | REGISTERED at the next home read |
+| LAPSED (child) | a parent device states the paid date | REGISTERED at the next home read |
+| any | process killed or per-app language change | stored state only; `BootPage` decides again as in the first table |
+
+### 7.2 Start and legacy claim
+
+| State | Event | Next state |
+|---|---|---|
+| StartPage | tap start | PURCHASING (buttons disabled) |
+| PURCHASING | cancelled or failed | StartPage with the sentence |
+| PURCHASING | key already registered | paid date -> TabsPage |
+| PURCHASING | registered now (fresh), `GET /api/claim` open | ClaimPage (no home yet) |
+| PURCHASING | fresh, claim closed, 404 or unreachable | paid date makes the home -> TabsPage |
+| PURCHASING | the paid-date call fails after registration | StartPage with the sentence; the next start is "resumed" (no claim) |
+| ClaimPage | Google or e-mail proof accepted | done dialog -> paid date -> TabsPage |
+| ClaimPage | proof cancelled or refused | ClaimPage |
+| ClaimPage | skip | paid date -> TabsPage |
+| ClaimPage | process killed, or language change | TabsPage (the key is registered); the launch paid-date report makes the home, and the claim is not offered again |
+| ClaimPage | app returns to the foreground | stays; `PaidDate.ReportAsync` states the paid date, which makes the home, so a later claim is answered `entry_has_home` |
+
+### 7.3 Join and hand-over (the requesting device)
+
+The request object lives only in the page's memory.
+
+| State | Event | Next state |
+|---|---|---|
+| CHOOSE | Apple or Google (hand-over: the kept provider) and the request is made | WAITING (QR and code shown) |
+| CHOOSE | hand-over with no kept sign-in, or the sign-in is cancelled or fails | CHOOSE with the sentence |
+| WAITING | make a remote code | WAITING (bound code shown) |
+| WAITING | approval arrives (LAN, or a `#lbr1:` link -> `TakeAsync`) | SENDING |
+| WAITING | outcome without an add | CHOOSE, "approval failed" |
+| WAITING | the wait fails | request dropped, CHOOSE with the sentence |
+| SENDING | `SendAddAsync` ok | REGISTERED -> Restart (hand-over closes the modal first) |
+| SENDING | it fails | CHOOSE with the sentence (return-link path: the sentence, QR stays) |
+| CHOOSE, WAITING | back | request disposed; join: Restart; hand-over: Settings |
+| any | process killed | the request is gone; launch decides by section 7.1. A link that arrives with no join page waits in memory for the next page that takes links, and only a join page uses a return link |
+
+### 7.4 Admit (the parent device)
+
+| State | Event | Next state |
+|---|---|---|
+| READY | QR scanned, code pasted or join link tapped | CHECK |
+| READY | scan cancelled | READY |
+| CHECK | unreadable text, or this device is not a parent | READY with the sentence |
+| CHECK | no kept sign-in | pick Apple or Google -> sign in -> CONFIRM; cancel -> READY |
+| CHECK | kept sign-in | CONFIRM |
+| CONFIRM | allow | answer sent: READY "admitted", "no subscription", or return link copied |
+| CONFIRM | stop | READY "cancelled" |
+| any | failure or process killed | READY / section 7.1; nothing is kept by the app |
