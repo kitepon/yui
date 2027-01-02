@@ -1,0 +1,19 @@
+model {
+  apple-app = module 'Yui Apple app (iPhone, iPad, Mac)' {
+    description "ios/: the Swift app, StoreKit read on the device, the library's Swift part, claim, Alexa link code, deletion and export screens. Built on the Mac."
+    p_app = port 'Yui Apple app'
+  }
+
+  apple-app -[unclassified]-> server-web.p_hosted_api
+  apple-app -[unclassified]-> server-web.p_hosted_keys
+  apple-app -[unclassified]-> server-web.p_alexa_link
+  apple-app -[unclassified]-> server-web.p_account_data
+  apple-app -[unclassified]-> login-billing.p_swift
+}
+
+views {
+  view apple_app_function of apple-app {
+    title 'Yui Apple app'
+    include *, * -> apple-app, apple-app -> *
+  }
+}

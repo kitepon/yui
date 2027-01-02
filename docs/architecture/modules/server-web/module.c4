@@ -1,0 +1,19 @@
+model {
+  server-web = module 'Yui server, Web UI and deploy (hosted and self-hosted)' {
+    description 'Server API, Web UI, Alexa endpoint, LAN/BLE helpers, storage and migrations, backup worker, deploy and release. Coordinator module: contract, acceptance and main integration.'
+    p_hosted_api = port 'hosted API (/api/*: home, devices, rooms, scenes, automations)'
+    p_hosted_keys = port 'hosted keyholes and paid-until (/api/keys, /api/home/paid-until, /api/claim)'
+    p_alexa_link = port 'Alexa link code'
+    p_account_data = port 'account data deletion and export'
+    p_self_hosted_web = port 'self-hosted web UI'
+  }
+
+  server-web -[unclassified]-> login-billing.p_server
+}
+
+views {
+  view server_web_function of server-web {
+    title 'Yui server, Web UI and deploy'
+    include *, * -> server-web, server-web -> *
+  }
+}

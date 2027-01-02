@@ -1,0 +1,19 @@
+model {
+  android-app = module 'Yui Android app (.NET)' {
+    description "android/: the .NET (C#) app, Google sign-in, Play Billing read on the device, the library's Android part, home control, claim, Alexa link code, deletion and export."
+    p_app = port 'Yui Android app'
+  }
+
+  android-app -[unclassified]-> server-web.p_hosted_api
+  android-app -[unclassified]-> server-web.p_hosted_keys
+  android-app -[unclassified]-> server-web.p_alexa_link
+  android-app -[unclassified]-> server-web.p_account_data
+  android-app -[unclassified]-> login-billing.p_android
+}
+
+views {
+  view android_app_function of android-app {
+    title 'Yui Android app'
+    include *, * -> android-app, android-app -> *
+  }
+}
