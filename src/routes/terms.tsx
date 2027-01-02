@@ -12,6 +12,10 @@ export function TermsPage({ locale = DEFAULT_LOCALE }: { locale?: LocaleId }) {
   const t = getMessages(locale);
   return (
     <LegalPage title={t.terms} locale={locale} basePath="/terms">
+      <p className="text-xs text-muted">
+        制定日：2026年11月20日／改定日：2027年1月2日（受付を終えた旧アカウントからの引き継ぎの項を削りました）
+      </p>
+
       <section className="space-y-2">
         <h2 className="font-medium text-fg">サービスの内容</h2>
         <p>
@@ -51,13 +55,6 @@ export function TermsPage({ locale = DEFAULT_LOCALE }: { locale?: LocaleId }) {
         <h2 className="font-medium text-fg">すべての端末をなくしたとき</h2>
         <p>
           登録したすべての端末をなくした場合、運営サーバーに個人を特定できる情報を保存しない方針のため、サーバー上の家の内容は復旧できません（kitepon.dev 利用規約第10条）。ストアの定期購読は App Store または Google Play で管理してください。
-        </p>
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="font-medium text-fg">旧アカウントからの引き継ぎ</h2>
-        <p>
-          旧方式アカウントからのデータ引き継ぎは 2027年1月2日 9:00（日本時間）までです。期限を過ぎると、引き継がれなかった家と旧アカウント情報は削除され、復元できません。
         </p>
       </section>
 
