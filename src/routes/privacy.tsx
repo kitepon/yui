@@ -13,7 +13,7 @@ export function PrivacyPage({ locale = DEFAULT_LOCALE }: { locale?: LocaleId }) 
   return (
     <LegalPage title={t.privacy} locale={locale} basePath="/privacy">
       <p className="text-xs text-muted">
-        制定日：2026年11月20日／改定日：2026年12月30日（接続する会社の一覧を、実際の接続先に合わせました）
+        制定日：2026年11月20日／改定日：2027年1月2日（受付を終えた旧アカウントからの引き継ぎの項を削りました。引き継がれなかった家と旧アカウントのログイン情報は、2027年1月2日に削除済みです）
       </p>
 
       <section className="space-y-2">
@@ -111,14 +111,7 @@ export function PrivacyPage({ locale = DEFAULT_LOCALE }: { locale?: LocaleId }) 
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-medium text-fg">7. 旧アカウントからの引き継ぎ（2027年1月2日まで）</h2>
-        <p>
-          旧方式（メールアドレスとパスワード、Apple、Google で作成したアカウント）をご利用だった方は、2027年1月2日 9:00（日本時間）まで、アプリから旧アカウントを 1 回だけ確認して新しい端末鍵方式へ家のデータを引き継げます。引き継ぎが完了した時点で、旧アカウントのメールアドレス、名前、パスワードのハッシュ、ログイン情報、Apple のトークンはただちに削除します。期限になると、引き継がれなかった家および旧方式のログイン・課金記録はすべて削除し、データベース領域を上書き消去します。期限後は旧アカウントのデータを復元できません。
-        </p>
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="font-medium text-fg">8. 問い合わせ</h2>
+        <h2 className="font-medium text-fg">7. 問い合わせ</h2>
         <p>
           開示・削除のご相談その他のお問い合わせは、
           <a href="mailto:contact@kitepon.dev" className="underline underline-offset-4">

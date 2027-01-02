@@ -32,6 +32,37 @@ Owner: Little Mermaid (`bot-f39f4ec8`). Canonical contracts: [hosted-login-billi
   - **Browser home cache owner gate (`SEC-241`)**: `PersistHydrator` waits until `useCurrentUserState` is no longer pending, then `rehydrateHomeFor(ownerId)` sets the expected owner; the persisted store's `merge` drops any cache whose `ownerId` is another principal (never shown). `home-sync` treats an owner-tagged cache as matching only the confirmed same owner (`null` = unknown is a mismatch: clear, apply server, never push). Sign-out (user `null`, not pending) clears an owner-tagged cache.
   - **Backup transport (`home-backup.ts` -> `auth-module.ts#moduleHttp`)**: hosted (`YUI_AUTH_SOCK` set) sends `PUT`/`GET /yuihome/latest.enc` as one JSON line `{op:"http", name:"yui-backup"}` over `/auth/yuihome.sock`; the module adds the Worker bearer and returns only `{status, body}`, so `YUI_BACKUP_URL`/`YUI_BACKUP_SECRET` are not in the container. Self-hosted (no socket) keeps `fetch(YUI_BACKUP_URL)` with `Bearer YUI_BACKUP_SECRET`. Failure: refused/unreachable module -> `[yui] backup failed` (hourly retry; after a removal every 10 minutes), never a fallback to env. Object format, restore states and the hold: [home-key-contract.md](../../../home-key-contract.md).
 
+### Functions: legal pages
+
+```mermaid
+flowchart LR
+  Routes["routes: privacy.tsx, terms.tsx, support.tsx, delete-account.tsx"] -->|render| LegalPage["LegalPage: header, frame"]
+  LegalPage -->|getMessages| Messages["i18n messages"]
+  LegalPage --> LanguageSwitcher
+```
+
+### Data flow: legal pages
+
+```mermaid
+flowchart LR
+  Poli["Poli's final text (Japanese)"] -->|copied by hand| Body["page body in the route file"]
+  Body -->|same body in every locale| Html["HTML"]
+  Messages["title, notice, back link of the locale"] --> Html
+  Html --> Browser["Browser, no login"]
+```
+
+The pages read no database and hold no state.
+
+### State transitions: Legacy claim window
+
+| State | Event | Next state | Effect |
+|---|---|---|---|
+| `OPEN` (`now < YUI_CLAIM_UNTIL`) | `POST /api/claim` with a valid proof | `OPEN` | the home moves to the entry, the legacy user is deleted |
+| `OPEN` | first runner tick at or after `YUI_CLAIM_UNTIL` | `CLOSED` | `endClaimWindow` deletes every legacy row and unclaimed home; a failure rolls back and the next tick runs it again |
+| `CLOSED` (also when `YUI_CLAIM_UNTIL` is unset) | `POST /api/claim` | `CLOSED` | `404 claim_window_closed` |
+
+Production is `CLOSED` since 2027-01-02 09:00 JST, and the legal pages no longer describe the claim.
+
 ### State transitions: Legacy password claim rate limit (`SEC-237`)
 
 | State | Event | Next state | Response / Side effect |
