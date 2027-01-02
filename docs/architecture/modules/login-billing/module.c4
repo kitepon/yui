@@ -1,0 +1,8 @@
+model {
+  login-billing = external 'Shared login/billing library (external product)' {
+    description 'Another product. Yui loads it only in the hosted build; self-hosted Yui stays library-free.'
+    p_server = port 'login-billing server part (keyholes, signed requests)'
+    p_swift = port 'login-billing Swift part'
+    p_android = port 'login-billing Android (.NET) part'
+  }
+}
